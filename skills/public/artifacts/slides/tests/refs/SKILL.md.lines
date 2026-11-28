@@ -1,4 +1,4 @@
-# blob:7fd00a16ca23713d445e99438efd922d8107a82f
+# blob:eabfef0b9428c988b1cab6f896e392aab79f8485
 # Deck — presentation design and production
 ## Phase 0: choose the backend — one question decides
 > **Is the deliverable itself an editable `.pptx` file?**
@@ -27,8 +27,15 @@ When the user names a design-pack slug, load
 `assets/design-packs/{slug}.md` directly. When the user asks for a distinctive
 visual direction or a design pack, read `assets/design-packs/catalog.md`,
 recommend at most three suitable packs with a reason, or select one and state it
-when production was requested. Do not enumerate all 40 packs or load every pack.
-Apply its colors, typography, layout, charts, diagrams, and **do-not-use** rules.
+when production was requested. Do not enumerate the whole catalog or load every
+pack. Apply its colors, typography, layout, charts, diagrams, and **do-not-use**
+rules.
+`deck-*` packs are browser-presented single-file HTML decks, not marp or `.pptx`
+output: build the deck by hand as one HTML file following the pack's canvas,
+slide-type library, motion rules, and presenter-engine contract (staged builds,
+keyboard navigation, presenter view, grid overview, print export). They fit only
+requests where the deliverable is the presentation itself — never a `.pptx`
+submission.
 For ordinary slide requests that do not call for a pack, load
 `references/styles.md`. Choose among the three base styles using the **three
 substantive axes**: background brightness, title typeface, and decoration density.
@@ -120,9 +127,10 @@ silently diverges.
 | `references/styles.md` | Three styles, three substantive axes, and the **Korean font contract** |
 | `references/marp.md` | Chrome dependency, non-editable PPTX, `--allow-local-files`, and CJK stack (all measured) |
 | `references/design-slop.md` | 21 review deductions, two cause tags, deduction x cost axes, and four procurement reversals (**original work**) |
-| `assets/design-packs/catalog.md` | Forty PPT packs indexed by visual direction |
+| `assets/design-packs/catalog.md` | Sixty PPT packs and ten HTML deck packs indexed by visual direction |
 | `assets/design-packs/ppt-*.md` | Exact color, typography, layout, chart, diagram, and prohibition contracts |
-| `NOTICE` | Source of corazzon/pptx-design-styles (MIT) and our changes |
+| `assets/design-packs/deck-*.md` | Browser-presented HTML deck contracts — canvas, slide types, motion, presenter engine |
+| `NOTICE` | Sources of corazzon/pptx-design-styles (MIT) and epoko77-ai/design-diversity (MIT), and our changes |
 | `scripts/ensure_marp.js` | Three-state marp/browser availability check (Phase 1) |
 | `scripts/assemble.py` · `scripts/pdf2pptx.py` | Assembly and conversion (Phase 6) |
 | `requirements.txt` | Dependencies for both scripts, combined in one file |

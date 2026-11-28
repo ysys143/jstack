@@ -3494,12 +3494,64 @@
       "target": "skills/deck/assets/design-packs/catalog.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-acetate-overlay.md",
+      "target": "skills/deck/assets/design-packs/deck-acetate-overlay.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-code-stepper.md",
+      "target": "skills/deck/assets/design-packs/deck-code-stepper.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-exploded-launch.md",
+      "target": "skills/deck/assets/design-packs/deck-exploded-launch.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-explorable-lab.md",
+      "target": "skills/deck/assets/design-packs/deck-explorable-lab.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-flap-board.md",
+      "target": "skills/deck/assets/design-packs/deck-flap-board.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-kinetic-manifesto.md",
+      "target": "skills/deck/assets/design-packs/deck-kinetic-manifesto.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-observatory-timeline.md",
+      "target": "skills/deck/assets/design-packs/deck-observatory-timeline.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-proof-compare.md",
+      "target": "skills/deck/assets/design-packs/deck-proof-compare.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-scrolly-brief.md",
+      "target": "skills/deck/assets/design-packs/deck-scrolly-brief.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/deck-zoom-atlas.md",
+      "target": "skills/deck/assets/design-packs/deck-zoom-atlas.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-altezza-ultramodern-keynote.md",
+      "target": "skills/deck/assets/design-packs/ppt-altezza-ultramodern-keynote.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-archival-index-deck.md",
       "target": "skills/deck/assets/design-packs/ppt-archival-index-deck.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-bain-results-deck.md",
+      "target": "skills/deck/assets/design-packs/ppt-bain-results-deck.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-bauhaus-geometric.md",
       "target": "skills/deck/assets/design-packs/ppt-bauhaus-geometric.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-bcg-exhibit-deck.md",
+      "target": "skills/deck/assets/design-packs/ppt-bcg-exhibit-deck.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-blueprint-schematic-deck.md",
@@ -3526,6 +3578,10 @@
       "target": "skills/deck/assets/design-packs/ppt-consulting-precision-grid.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-dark-luxury-keynote.md",
+      "target": "skills/deck/assets/design-packs/ppt-dark-luxury-keynote.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-dark-tech.md",
       "target": "skills/deck/assets/design-packs/ppt-dark-tech.md"
     },
@@ -3550,6 +3606,14 @@
       "target": "skills/deck/assets/design-packs/ppt-engineered-dark-deck.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-epoch-premium-keynote.md",
+      "target": "skills/deck/assets/design-packs/ppt-epoch-premium-keynote.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-every-golden-grid-keynote.md",
+      "target": "skills/deck/assets/design-packs/ppt-every-golden-grid-keynote.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-expressive-material.md",
       "target": "skills/deck/assets/design-packs/ppt-expressive-material.md"
     },
@@ -3558,8 +3622,16 @@
       "target": "skills/deck/assets/design-packs/ppt-expressive-soundwave-deck.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-folio-portfolio-keynote.md",
+      "target": "skills/deck/assets/design-packs/ppt-folio-portfolio-keynote.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-glassmorphism.md",
       "target": "skills/deck/assets/design-packs/ppt-glassmorphism.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-goldman-ir-deck.md",
+      "target": "skills/deck/assets/design-packs/ppt-goldman-ir-deck.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-hand-drawn-sketch.md",
@@ -3570,8 +3642,16 @@
       "target": "skills/deck/assets/design-packs/ppt-heritage-luxury-deck.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-hyundai-cinematic-investor-day.md",
+      "target": "skills/deck/assets/design-packs/ppt-hyundai-cinematic-investor-day.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-isometric-platform-deck.md",
       "target": "skills/deck/assets/design-packs/ppt-isometric-platform-deck.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-kakao-friendly-card-news.md",
+      "target": "skills/deck/assets/design-packs/ppt-kakao-friendly-card-news.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-keynote-minimal-fullbleed.md",
@@ -3582,12 +3662,20 @@
       "target": "skills/deck/assets/design-packs/ppt-korea-policy-navy.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-kula-minimalist-keynote.md",
+      "target": "skills/deck/assets/design-packs/ppt-kula-minimalist-keynote.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-luxury-editorial-serif.md",
       "target": "skills/deck/assets/design-packs/ppt-luxury-editorial-serif.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-mckinsey-ghost-deck.md",
       "target": "skills/deck/assets/design-packs/ppt-mckinsey-ghost-deck.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-mcst-k-culture.md",
+      "target": "skills/deck/assets/design-packs/ppt-mcst-k-culture.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-memphis-retro-90s.md",
@@ -3598,6 +3686,10 @@
       "target": "skills/deck/assets/design-packs/ppt-minimal-mono-note.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-moef-fiscal-blue.md",
+      "target": "skills/deck/assets/design-packs/ppt-moef-fiscal-blue.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-monochrome-infrastructure-deck.md",
       "target": "skills/deck/assets/design-packs/ppt-monochrome-infrastructure-deck.md"
     },
@@ -3606,8 +3698,24 @@
       "target": "skills/deck/assets/design-packs/ppt-monochrome-risk.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-motie-slogan-infographic.md",
+      "target": "skills/deck/assets/design-packs/ppt-motie-slogan-infographic.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-msit-ai-three-powers.md",
+      "target": "skills/deck/assets/design-packs/ppt-msit-ai-three-powers.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-naver-integrated-report-award.md",
+      "target": "skills/deck/assets/design-packs/ppt-naver-integrated-report-award.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-neo-brutalism.md",
       "target": "skills/deck/assets/design-packs/ppt-neo-brutalism.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-pattern-bold-poster-keynote.md",
+      "target": "skills/deck/assets/design-packs/ppt-pattern-bold-poster-keynote.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-precision-fintech-deck.md",
@@ -3620,6 +3728,14 @@
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-prismatic-dark-deck.md",
       "target": "skills/deck/assets/design-packs/ppt-prismatic-dark-deck.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-samsung-ir-restrained.md",
+      "target": "skills/deck/assets/design-packs/ppt-samsung-ir-restrained.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-skt-interactive-ai-pyramid.md",
+      "target": "skills/deck/assets/design-packs/ppt-skt-interactive-ai-pyramid.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-soft-pastel-system-deck.md",
@@ -3636,6 +3752,10 @@
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-swiss-editorial-bold.md",
       "target": "skills/deck/assets/design-packs/ppt-swiss-editorial-bold.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-unikorea-peace-coexistence.md",
+      "target": "skills/deck/assets/design-packs/ppt-unikorea-peace-coexistence.md"
     },
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-vivid-gradient-future.md",
@@ -20706,16 +20826,24 @@
       "target": "skills/ui/assets/design-packs/catalog.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-ai-gradient-mesh.md",
-      "target": "skills/ui/assets/design-packs/web-ai-gradient-mesh.md"
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-acid-display-tech-zine.md",
+      "target": "skills/ui/assets/design-packs/web-acid-display-tech-zine.md"
     },
     {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-archive-library.md",
       "target": "skills/ui/assets/design-packs/web-archive-library.md"
     },
     {
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-art-nouveau-florido.md",
+      "target": "skills/ui/assets/design-packs/web-art-nouveau-florido.md"
+    },
+    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-atelier-archive-serif.md",
       "target": "skills/ui/assets/design-packs/web-atelier-archive-serif.md"
+    },
+    {
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-aurora-french-modernism.md",
+      "target": "skills/ui/assets/design-packs/web-aurora-french-modernism.md"
     },
     {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-bauhaus-geometric.md",
@@ -20734,40 +20862,32 @@
       "target": "skills/ui/assets/design-packs/web-botanical-organic.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-cinematic-marque-reveal.md",
-      "target": "skills/ui/assets/design-packs/web-cinematic-marque-reveal.md"
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-chiaroscuro-motorsport-editorial.md",
+      "target": "skills/ui/assets/design-packs/web-chiaroscuro-motorsport-editorial.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-claymorphism.md",
-      "target": "skills/ui/assets/design-packs/web-claymorphism.md"
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-cinematic-marque-reveal.md",
+      "target": "skills/ui/assets/design-packs/web-cinematic-marque-reveal.md"
     },
     {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-couture-color-block.md",
       "target": "skills/ui/assets/design-packs/web-couture-color-block.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-dark-luxury.md",
-      "target": "skills/ui/assets/design-packs/web-dark-luxury.md"
-    },
-    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-dark-terminal.md",
       "target": "skills/ui/assets/design-packs/web-dark-terminal.md"
+    },
+    {
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-de-stijl-neoplastic.md",
+      "target": "skills/ui/assets/design-packs/web-de-stijl-neoplastic.md"
     },
     {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-editorial-confidence.md",
       "target": "skills/ui/assets/design-packs/web-editorial-confidence.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-editorial-longform.md",
-      "target": "skills/ui/assets/design-packs/web-editorial-longform.md"
-    },
-    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-fun-illustrated.md",
       "target": "skills/ui/assets/design-packs/web-fun-illustrated.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-glassmorphism.md",
-      "target": "skills/ui/assets/design-packs/web-glassmorphism.md"
     },
     {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-grand-serif-statement.md",
@@ -20778,36 +20898,16 @@
       "target": "skills/ui/assets/design-packs/web-haute-jewelry-noir.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-immersive-media-grid.md",
-      "target": "skills/ui/assets/design-packs/web-immersive-media-grid.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-iridescent-marketing-flow.md",
-      "target": "skills/ui/assets/design-packs/web-iridescent-marketing-flow.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-iridescent-noir-prestige.md",
-      "target": "skills/ui/assets/design-packs/web-iridescent-noir-prestige.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-luminous-dark-bento.md",
-      "target": "skills/ui/assets/design-packs/web-luminous-dark-bento.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-material-expressive.md",
-      "target": "skills/ui/assets/design-packs/web-material-expressive.md"
-    },
-    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-memphis-postmodern.md",
       "target": "skills/ui/assets/design-packs/web-memphis-postmodern.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-minimal-luxury.md",
-      "target": "skills/ui/assets/design-packs/web-minimal-luxury.md"
-    },
-    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-monospace-docs.md",
       "target": "skills/ui/assets/design-packs/web-monospace-docs.md"
+    },
+    {
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-monumental-hypercar-display.md",
+      "target": "skills/ui/assets/design-packs/web-monumental-hypercar-display.md"
     },
     {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-neo-brutalism.md",
@@ -20818,16 +20918,20 @@
       "target": "skills/ui/assets/design-packs/web-news-journal-grid.md"
     },
     {
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-orbital-warm-editorial.md",
+      "target": "skills/ui/assets/design-packs/web-orbital-warm-editorial.md"
+    },
+    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-poetic-hospitality-scroll.md",
       "target": "skills/ui/assets/design-packs/web-poetic-hospitality-scroll.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-precision-fintech.md",
-      "target": "skills/ui/assets/design-packs/web-precision-fintech.md"
-    },
-    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-prestige-saas-restraint.md",
       "target": "skills/ui/assets/design-packs/web-prestige-saas-restraint.md"
+    },
+    {
+      "source": "skills/public/engineering/web-interface/assets/design-packs/web-radical-subtraction-white.md",
+      "target": "skills/ui/assets/design-packs/web-radical-subtraction-white.md"
     },
     {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-risograph-print.md",
@@ -20838,32 +20942,8 @@
       "target": "skills/ui/assets/design-packs/web-signal-monochrome.md"
     },
     {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-spatial-immersive-hero.md",
-      "target": "skills/ui/assets/design-packs/web-spatial-immersive-hero.md"
-    },
-    {
       "source": "skills/public/engineering/web-interface/assets/design-packs/web-swiss-grid.md",
       "target": "skills/ui/assets/design-packs/web-swiss-grid.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-tactile-luxury-editorial.md",
-      "target": "skills/ui/assets/design-packs/web-tactile-luxury-editorial.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-tactile-soft-product.md",
-      "target": "skills/ui/assets/design-packs/web-tactile-soft-product.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-velvet-dark-boutique.md",
-      "target": "skills/ui/assets/design-packs/web-velvet-dark-boutique.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-warm-workspace.md",
-      "target": "skills/ui/assets/design-packs/web-warm-workspace.md"
-    },
-    {
-      "source": "skills/public/engineering/web-interface/assets/design-packs/web-y2k-chrome.md",
-      "target": "skills/ui/assets/design-packs/web-y2k-chrome.md"
     },
     {
       "source": "skills/public/engineering/web-interface/references/web-interface-guidelines.md",

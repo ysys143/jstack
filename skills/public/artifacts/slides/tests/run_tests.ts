@@ -403,7 +403,7 @@ function main(): any {
     check_contract_coverage(check, __file__, ROOT, { per_file: {"LICENSE.pptx-design-styles": 1,  "NOTICE": 3, "SKILL.md": 23, "references/design-slop.md": 17, "references/marp.md": 10, "references/styles.md": 12, ...Object.fromEntries(designPackNames.map(name => [`assets/design-packs/${name}`, 1])) }, live_ran: live_ran });
     check_body_deletion(check, __file__, ROOT, { minimum: 48, extra_strip: ["references/marp.md", "references/styles.md", "NOTICE"], live_ran: live_ran });
     check_script_contracts(check, __file__, ROOT, { scripts: { "scripts/ensure_marp.js": 4, "scripts/assemble.py": 9, "scripts/pdf2pptx.py": 8 }, live_ran: live_ran });
-    check_total(check, results, 184);
+    check_total(check, results, 244);
     passed = (() => { const __items: any[] = []; for (const [_name, ok, _detail] of iterable(results)) {
         if (!truth(ok))
             continue;

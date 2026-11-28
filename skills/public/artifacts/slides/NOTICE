@@ -66,6 +66,65 @@ copying the source text.
 - Added the Korean font contract, absent from all 30 upstream styles. This is
   original work and is not covered by that imported MIT license.
 
+## epoko77-ai/design-diversity (MIT)
+
+The design-pack specifications in `assets/design-packs/` derive from this work:
+
+- Original author: **epoko77-ai** and contributors
+- Source: https://github.com/epoko77-ai/design-diversity
+- License: **MIT** (the upstream LICENSE file applies it to the design
+  specifications, tokens, and documentation; original visual assets, trademarks,
+  and proprietary design systems referenced by individual packs remain under
+  their respective licenses and are not redistributed)
+- Pin: `4435fb31c22be72eaa52463ede159aef1c18125e`
+
+### What we imported
+
+`skills/design-pick/references/{slug}.md` — the v5 design-pack specifications,
+adapted into `assets/design-packs/`. The upstream reference-mirror packs are
+specifications of visual principles measured from publicly published decks;
+real company, agency, and institution names, logos, sentences, and figures are
+replaced with fictional ones upstream. They do not authorize copying a product's
+trademark or logo.
+
+### Our changes
+
+- Removed the template-binary workflow: the "mode A" usage sections, template
+  download links, and inventory mentions of `template.pptx` / `template/index.html`.
+  We do not import the template binaries, preview images, `catalog.json`, or the
+  production harness; the specifications stand alone as build instructions.
+- Reworded references to the template file's example content as references to
+  the example scenario.
+- The upstream usage text prescribes python-pptx; here the `office` backend or
+  marp fulfills the same native-object requirement, and `deck-*` packs are built
+  as hand-authored single-file HTML.
+
+### MIT License
+
+```
+MIT License
+
+Copyright (c) 2026 Design Diversity contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## marp-cli (MIT)
 
 references/marp.md is our usage guide, not a copy of marp-cli code or documentation.

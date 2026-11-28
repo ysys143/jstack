@@ -146,7 +146,7 @@ function main(): any {
 const SKILL_FLOOR = 2073;
 const GUIDE_FLOOR = 6147;
 const BODY_MIN = 16;
-const TOTAL = 125;
+const TOTAL = 105;
 const RULE_COUNT = 103;
 const PER_FILE = {"LICENSE.web-interface-guidelines": 1,  "SKILL.md": 16, "NOTICE": 4, "UPSTREAM.sha256": 2, "references/web-interface-guidelines.md": 8, ...Object.fromEntries(readdirSync(join(ROOT, "assets", "design-packs")).filter(name => name.endsWith(".md")).map(name => [`assets/design-packs/${name}`, 1])) };
 if (isMain(import.meta.url))

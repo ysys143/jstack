@@ -881,6 +881,56 @@
       ]
     },
     {
+      "id": "design-diversity",
+      "repo": "epoko77-ai/design-diversity",
+      "branch": "main",
+      "license": {
+        "spdx_id": "MIT",
+        "class": "MIT"
+      },
+      "lastReviewed": null,
+      "state": "unreviewed",
+      "reviews": [],
+      "imports": [
+        {
+          "mode": "adapted",
+          "pin": "4435fb31c22be72eaa52463ede159aef1c18125e",
+          "upstreamPaths": [
+            "skills/design-pick/references"
+          ],
+          "localPaths": [
+            "skills/public/artifacts/slides/assets/design-packs"
+          ],
+          "pinRecordedIn": {
+            "file": "skills/public/artifacts/slides/NOTICE",
+            "form": "full"
+          },
+          "ownerSkill": "slides",
+          "notes": [
+            "ppt 60 + deck 10 v5 specs; template binaries, previews, catalog.json, and production harness not imported"
+          ]
+        },
+        {
+          "mode": "adapted",
+          "pin": "4435fb31c22be72eaa52463ede159aef1c18125e",
+          "upstreamPaths": [
+            "skills/design-pick/references"
+          ],
+          "localPaths": [
+            "skills/public/engineering/web-interface/assets/design-packs"
+          ],
+          "pinRecordedIn": {
+            "file": "skills/public/engineering/web-interface/NOTICE",
+            "form": "full"
+          },
+          "ownerSkill": "web-interface",
+          "notes": [
+            "web 30 v5 specs; template binaries, previews, catalog.json, and production harness not imported"
+          ]
+        }
+      ]
+    },
+    {
       "id": "cc-thinking-skills",
       "repo": "tjboudreaux/cc-thinking-skills",
       "branch": "main",

@@ -11,7 +11,7 @@ When the user names a design-pack slug, load
 `assets/design-packs/{slug}.md` directly. When the user gives only a mood or
 asks for a design pack, read `assets/design-packs/catalog.md`, recommend at
 most three suitable packs with a reason, or select one and state it when the user
-asked for implementation. Do not enumerate all 40 packs or load every pack.
+asked for implementation. Do not enumerate the whole catalog or load every pack.
 
 Apply the selected pack's color, typography, layout, component, motion, and
 **do-not-use** rules. The pack defines visual requirements, not a model, runtime,
