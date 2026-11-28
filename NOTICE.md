@@ -36,6 +36,7 @@ local path.
 | [jkf87/noslop-ko](https://github.com/jkf87/noslop-ko) | MIT | — | `humanize` references |
 | [corca-ai/claude-plugins](https://github.com/corca-ai/claude-plugins) | MIT | — | `google-workspace` report references |
 | [epoko77-ai/im-not-ai](https://github.com/epoko77-ai/im-not-ai) | MIT | `82137e8` | `humanize` references and scripts |
+| [epoko77-ai/design-diversity](https://github.com/epoko77-ai/design-diversity) | MIT | `4435fb3` | `slides` and `web-interface` design-pack specifications |
 | 도대리의 서랍장, humanize-ko ([EP.01](https://dodaeri.vercel.app/ep/1)) | MIT, declared on the page; no individual holder named | — | `humanize` references and the `naturalness-reviewer` agent |
 | [blader/humanizer](https://github.com/blader/humanizer) | MIT | — | `humanize` English references and Korean structure rules |
 | [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) | MIT | — | `naturalness-reviewer` reader rubric |
