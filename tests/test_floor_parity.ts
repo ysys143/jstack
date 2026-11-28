@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './_fixtures.js';
-const designPackFloors = Array.from({ length: 41 }, (_, index) => [`assets/design-packs/fixture-${index}.md`, 1] as [string, number]);
+const designPackFloors = Array.from({ length: 31 }, (_, index) => [`assets/design-packs/fixture-${index}.md`, 1] as [string, number]);
 const label = 'skills/ui', floorLines = [['SKILL.md', 16], ['NOTICE', 4], ['UPSTREAM.sha256', 2], ['references/web-interface-guidelines.md', 8], ['LICENSE.web-interface-guidelines', 1], ...designPackFloors].map(([file, count]) => `[PASS] 계약 커버리지: ${file} — ${count}건 실패 (하한 ${count})`).join('\n') + '\n[PASS] 자기검사: SKILL.md 본문 삭제 시 계약 검사가 실패한다 — 16건 실패 (하한 16)';
 function run(stdout: string, selected = label) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'jstack-root-floor-'));
