@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## 0.0.3 — 2026-11-28
+
+### Added
+
+- The `deck` skill ships 60 PPT and 10 HTML presentation-deck design packs
+  synchronized to design-diversity v5, including Korean ministry and corporate
+  IR mirror specifications; `web-interface` ships the upstream-curated 30 web
+  packs. `deck` gains the `deck-*` production path: hand-authored single-file
+  HTML decks with staged builds, presenter view, and print export.
+
+### Changed
+
+- Every shared design-pack specification is rewritten to the upstream v5
+  density: signature motifs, absolute layout values, anti-generic-copy data
+  rules, and pre-delivery checklists. The specifications stand alone as build
+  instructions; template binaries are not imported.
+
+### Removed
+
+- The 18 web design packs that upstream dropped in its 50-to-30 curation.
+
+
 ## 0.0.2 — 2026-11-26
 
 ### Added
