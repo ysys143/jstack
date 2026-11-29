@@ -177,8 +177,9 @@ silently diverges.
 | `references/styles.md` | Three styles, three substantive axes, and the **Korean font contract** |
 | `references/marp.md` | Chrome dependency, non-editable PPTX, `--allow-local-files`, and CJK stack (all measured) |
 | `references/design-slop.md` | 21 review deductions, two cause tags, deduction x cost axes, and four procurement reversals (**original work**) |
-| `assets/design-packs/catalog.md` | Sixty PPT packs and ten HTML deck packs indexed by visual direction |
+| `assets/design-packs/catalog.md` | Sixty-one PPT packs and ten HTML deck packs indexed by visual direction |
 | `assets/design-packs/ppt-*.md` | Exact color, typography, layout, chart, diagram, and prohibition contracts |
+| `assets/templates/academic-beamer-basic.pptx` | Editable 11-slide starter file for `ppt-academic-beamer-basic`; copy it and edit through `office` |
 | `assets/design-packs/deck-*.md` | Browser-presented HTML deck contracts — canvas, slide types, motion, presenter engine |
 | `NOTICE` | Sources of corazzon/pptx-design-styles (MIT) and epoko77-ai/design-diversity (MIT), and our changes |
 | `scripts/ensure_marp.js` | Three-state marp/browser availability check (Phase 1) |
