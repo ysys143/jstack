@@ -3534,6 +3534,10 @@
       "target": "skills/deck/assets/design-packs/deck-zoom-atlas.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/ppt-academic-beamer-basic.md",
+      "target": "skills/deck/assets/design-packs/ppt-academic-beamer-basic.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-altezza-ultramodern-keynote.md",
       "target": "skills/deck/assets/design-packs/ppt-altezza-ultramodern-keynote.md"
     },
@@ -3772,6 +3776,10 @@
     {
       "source": "skills/public/artifacts/slides/assets/design-packs/ppt-warm-minimal-diagram-deck.md",
       "target": "skills/deck/assets/design-packs/ppt-warm-minimal-diagram-deck.md"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/templates/academic-beamer-basic.pptx",
+      "target": "skills/deck/assets/templates/academic-beamer-basic.pptx"
     },
     {
       "source": "skills/public/artifacts/slides/references/design-slop.md",

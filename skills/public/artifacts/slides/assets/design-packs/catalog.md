@@ -1,4 +1,4 @@
-## 카탈로그 — 프레젠테이션 (PPT 60)
+## 카탈로그 — 프레젠테이션 (PPT 61)
 
 ★ = 프리미엄(상세 페이지·레퍼런스 미러)
 
@@ -62,6 +62,7 @@
 - `ppt-moef-fiscal-blue` ★ — 기획재정부 시네마틱 브리핑: 재정·경제 부처 합동 업무보고의 문법을 그대로 옮긴 네이티브 템플릿. 다크 네이비 표지·동심원 간지, 검정 헤더바에 노란 키워드, 흰 패널…  · multi/mixed/hybrid/medium/minimal
 - `ppt-mcst-k-culture` ★ — 문체부 K-컬처 라벤더: 문화 부처 K-컬처 업무보고 원본을 미러링한 네이티브 .pptx 템플릿 19장. 블루-라벤더 배경의 스윕 곡면·모서리 도트, 라벤더 태그…  · pastel-accent/mixed/hybrid/medium/static
 - `ppt-unikorea-peace-coexistence` ★ — 통일부 한반도 평화공존: 외교·통일 부처 업무계획 보고 덱(원본 13쪽)을 그대로 옮긴 미러 템플릿. 다크 네이비 #050829 전면, 손글씨 슬로건과 한반도 발광…  · dark/mixed/strict-grid/balanced/subtle
+- `ppt-academic-beamer-basic` — 아카데믹 비머 베이식: LaTeX Beamer 골격(내비게이션 바·프레임 제목 바·블록 박스·3칸 footline)에 청록·살구 팔레트, 편집 가능한 11장 시작 파일 포함.  · pastel/serif-editorial/strict-grid/balanced/none
 
 ## 카탈로그 — HTML 발표 (덱 10)
 
