@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## 0.0.4 — 2026-11-30
+
+### Added
+
+- The `handdrawn-figures` support body ships hand-drawn (rough.js/Virgil) SVG
+  figures and xkcd-style measurement charts, routed through the `diagram`
+  adapter: requests for a hand-drawn, sketch, or xkcd look load it instead of
+  the structured geometry path. The adapter's trigger words cover 손그림 and
+  xkcd. The body renders through rough.js with Virgil glyph outlines, keeps
+  the zero-warning geometry discipline, and instructs scratchpad installation
+  of its optional npm dependencies.
+- The `slides` skill ships an academic beamer design pack with a starter
+  template.
+
+
 ## 0.0.3 — 2026-11-28
 
 ### Added

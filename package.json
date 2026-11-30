@@ -1,6 +1,6 @@
 {
   "name": "@ysys143/jstack",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "license": "SEE LICENSE IN LICENSE",
   "description": "jstack runtime and installer for Claude Code and Codex",
   "type": "module",
