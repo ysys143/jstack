@@ -1,4 +1,4 @@
-# blob:f295827095ae31dac05418a2844691e6c45af8ad
+# blob:4620e9a4e44ff3293cdad7b92371d555dc2b3c0d
 # 손그림풍 도식 만들기
 Excalidraw 앱은 쓰지 않는다. rough.js가 도형을 그리고, Excalidraw의 글꼴 Virgil을 글리프 윤곽선(path)으로 넣어 SVG를 만든다. 글꼴이 없는 환경과 PPTX에서도 모양이 같다.
 ## 먼저 고른다
@@ -7,6 +7,7 @@ Excalidraw 앱은 쓰지 않는다. rough.js가 도형을 그리고, Excalidraw�
 | 개념 그림(상자, 빗금, 화살표, 라벨 몇 개) | 손그림 |
 | 글씨가 많은 도식 | clean: 직선 + Arial 윤곽선. 글씨가 많은 도식은 필기체보다 깔끔한 도식이 낫다 |
 | 측정값 차트 | matplotlib xkcd + Virgil |
+글씨가 많은 clean 도식과 구조 검증이 필요한 도식은 `diagram` skill이 맡는다. 손그림·xkcd 스타일 요청만 이 본문이 처리한다.
 ## 준비
 글꼴 파일은 저장소에 두지 않는다(SIL OFL 1.1, <https://github.com/excalidraw/virgil>). 작업용 디렉터리(scratchpad)에서 준비한다.
 ```bash

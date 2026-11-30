@@ -64,6 +64,7 @@ or what the plugin can do; answering a work request with a map delays the work.
 | Use MS Office for docx, xlsx, pptx, spreadsheets, and East Asian fonts | `office` |
 | Build an editable presentation deck | `deck` |
 | Draw a diagram whose labels and structure must survive | `diagram` |
+| Draw a hand-drawn, sketch, or xkcd-style figure or measurement chart | `handdrawn-figures` |
 | Generate or edit an image from a visual brief | `image` |
 | Check Korean spelling or count characters and bytes | `proof` |
 | Research a question against primary sources | `research` |

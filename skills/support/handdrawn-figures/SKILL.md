@@ -15,6 +15,8 @@ Excalidraw 앱은 쓰지 않는다. rough.js가 도형을 그리고, Excalidraw�
 | 글씨가 많은 도식 | clean: 직선 + Arial 윤곽선. 글씨가 많은 도식은 필기체보다 깔끔한 도식이 낫다 |
 | 측정값 차트 | matplotlib xkcd + Virgil |
 
+글씨가 많은 clean 도식과 구조 검증이 필요한 도식은 `diagram` skill이 맡는다. 손그림·xkcd 스타일 요청만 이 본문이 처리한다.
+
 ## 준비
 
 글꼴 파일은 저장소에 두지 않는다(SIL OFL 1.1, <https://github.com/excalidraw/virgil>). 작업용 디렉터리(scratchpad)에서 준비한다.

@@ -26,7 +26,7 @@ used without its editorial page wrapper.
 
 When the request wants a hand-drawn, sketch, Excalidraw, or xkcd look rather than clean
 structured geometry — informal diagrams, playful measurement charts — load the
-`handdrawn-figures` support body and follow it instead of the structured path below.
+`handdrawn-figures` skill body and follow it instead of the structured path below.
 It renders through rough.js with Virgil glyph outlines and validates with the same
 zero-warning discipline. The structured geometry rules in this body do not apply to
 that style; the density and omission rules still do.
