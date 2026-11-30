@@ -1,6 +1,6 @@
 ---
 name: svg-diagram
-description: "Draw and validate SVG architecture or flow diagrams. Triggers: SVG 다이어그램, 흐름도."
+description: "Draw and validate SVG architecture or flow diagrams. Triggers: SVG 다이어그램, 흐름도, 손그림, xkcd."
 ---
 
 # Diagram: structured diagrams
@@ -21,6 +21,15 @@ type's budget and may simplify with a fidelity ledger. Neither context permits s
 loss of required components or relationships. SVG remains the default; produce an
 HTML deliverable only when the user requests HTML. A template's inline SVG can be
 used without its editorial page wrapper.
+
+## Hand-drawn style routes to a support body
+
+When the request wants a hand-drawn, sketch, Excalidraw, or xkcd look rather than clean
+structured geometry — informal diagrams, playful measurement charts — load the
+`handdrawn-figures` support body and follow it instead of the structured path below.
+It renders through rough.js with Virgil glyph outlines and validates with the same
+zero-warning discipline. The structured geometry rules in this body do not apply to
+that style; the density and omission rules still do.
 
 ## Boundary with the image skill
 

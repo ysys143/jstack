@@ -518,6 +518,16 @@
       "category": "workflow",
       "purpose": "Teach the expert words for what the user is building and rewrite the request with them.",
       "aliases": []
+    },
+    {
+      "owner": "handdrawn-figures",
+      "name": "handdrawn-figures",
+      "visibility": "support",
+      "aliases": [],
+      "usedBy": [
+        "diagram"
+      ],
+      "when": "When the requested figure or chart wants a hand-drawn, sketch, or xkcd style rather than clean structured geometry."
     }
   ],
   "sourceLayout": "hierarchical"
