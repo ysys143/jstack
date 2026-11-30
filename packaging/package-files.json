@@ -5286,6 +5286,26 @@
       "target": "skills/gitrules/tests/run_tests.ts"
     },
     {
+      "source": "skills/support/handdrawn-figures/SKILL.md",
+      "target": "skills/handdrawn-figures/SKILL.md"
+    },
+    {
+      "source": "skills/support/handdrawn-figures/scripts/example.js",
+      "target": "skills/handdrawn-figures/scripts/example.js"
+    },
+    {
+      "source": "skills/support/handdrawn-figures/scripts/handdrawn.js",
+      "target": "skills/handdrawn-figures/scripts/handdrawn.js"
+    },
+    {
+      "source": "skills/support/handdrawn-figures/tests/refs/SKILL.md.lines",
+      "target": "skills/handdrawn-figures/tests/refs/SKILL.md.lines"
+    },
+    {
+      "source": "skills/support/handdrawn-figures/tests/run_tests.ts",
+      "target": "skills/handdrawn-figures/tests/run_tests.ts"
+    },
+    {
       "source": "skills/support/jstack-help/SKILL.md",
       "target": "skills/help/SKILL.md"
     },
