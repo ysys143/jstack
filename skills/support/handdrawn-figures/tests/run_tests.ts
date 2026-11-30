@@ -141,8 +141,8 @@ function main(): any {
     check_skill_body(check, ROOT, { needles: ["글꼴이 없는 환경과 PPTX에서도 모양이 같다", "경고 0까지 고친다", "캔버스 밖 글자", "화살표(U+2192)"], floor: 1500 });
     check_no_constant_assertions(check, __file__);
     const live_ran = results.filter((r) => !starts(r[0], ["자기검사:", "계약 커버리지:", "스크립트 계약:"])).length;
-    check_contract_coverage(check, __file__, ROOT, { per_file: { "SKILL.md": 17 }, live_ran });
-    check_body_deletion(check, __file__, ROOT, { minimum: 28, live_ran });
+    check_contract_coverage(check, __file__, ROOT, { per_file: { "SKILL.md": 31 }, live_ran });
+    check_body_deletion(check, __file__, ROOT, { minimum: 31, live_ran });
     check_script_contracts(check, __file__, ROOT, { scripts: { "scripts/handdrawn.js": 7, "scripts/example.js": 2 }, live_ran });
     check_total(check, results, 49);
     passed = results.filter(([_n, ok]) => truth(ok)).length;
