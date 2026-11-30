@@ -1,4 +1,4 @@
-# blob:1101e9a866a3df4d786ffc288084562e220c8de0
+# blob:9da3a44a2d70224d357c7f2dfb6e19bd6c7df939
 # Diagram: structured diagrams
 ## Current upstream tools and routing
 Read `references/upstream-integration.md` when choosing a type, importing an existing
@@ -17,7 +17,7 @@ used without its editorial page wrapper.
 ## Hand-drawn style routes to a support body
 When the request wants a hand-drawn, sketch, Excalidraw, or xkcd look rather than clean
 structured geometry — informal diagrams, playful measurement charts — load the
-`handdrawn-figures` support body and follow it instead of the structured path below.
+`handdrawn-figures` skill body and follow it instead of the structured path below.
 It renders through rough.js with Virgil glyph outlines and validates with the same
 zero-warning discipline. The structured geometry rules in this body do not apply to
 that style; the density and omission rules still do.
