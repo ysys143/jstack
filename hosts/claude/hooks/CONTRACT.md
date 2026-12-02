@@ -584,7 +584,16 @@ which is why `exit contract:` is required in this file.
 
 Checks whether a locally invoked `gh pr create` follows **that repository's** label policy. The hook reads simple local command chains and follows literal `cd`, `cd --`, `pushd`, `~/`, `$HOME`/`${HOME}`, other environment variables, and plain assignments made earlier in the chain. A prefix assignment on the same `cd` command does not affect that command's argument expansions; only the earlier environment does. It starts from hook input `cwd`, not the hook process directory. Quoted examples, comments, heredoc data (including quoted or escaped delimiters), and literal arguments to `echo`, `git commit`, or `node -e` do not invoke PR creation; shell text is never executed by this reader. A directory that cannot be resolved yields only a `systemMessage` notice, never a block based on the session directory.
 
-A linked worktree's own `.claude/pr-policy.json` wins, including an empty opt-out or a broken file. Only when that file is missing does the hook read the main checkout's policy via Git's common directory. That fallback is read-only: it never refreshes or saves the main checkout's file. An explicit `-R`/`--repo` before `pr create` or in its options enforces local policy when the named GitHub owner/repository matches the checkout's `origin` URL (HTTPS or `git@github.com:`). Other or unrecognized targets receive a target-specific notice without applying unrelated local policy or registering remote policy. This reader does not cover full shell grammar, dynamic command substitutions, arbitrary wrappers, remote/SSH commands, or scripts written into files.
+A linked worktree's own `.github/pr-policy.json` wins, including an empty opt-out or a broken file. Only when that file is missing does the hook read the main checkout's policy via Git's common directory. That fallback is read-only: it never refreshes or saves the main checkout's file. An explicit `-R`/`--repo` before `pr create` or in its options enforces local policy when the named GitHub owner/repository matches the checkout's `origin` URL (HTTPS or `git@github.com:`). Other or unrecognized targets receive a target-specific notice without applying unrelated local policy or registering remote policy. This reader does not cover full shell grammar, dynamic command substitutions, arbitrary wrappers, remote/SSH commands, or scripts written into files.
+
+The policy lives at `.github/pr-policy.json`, a host-neutral location. While that
+file is missing, the hook reads the legacy `.claude/pr-policy.json` the same way,
+with no migration notice. When the new file exists in any state, including
+empty or broken, it wins and the legacy file is not consulted. Refreshes are written
+to the new path only; the legacy file is never modified. The same two-path lookup
+applies to the main checkout fallback of a linked worktree. The legacy read is a
+supported compatibility mode that stays alongside the new location; it has no
+removal date.
 
 The old `session-and-git` version plugin-relative policy: it passed unless the owner was
 one fixed organization, and its category list was constant. It did nothing in other
@@ -634,7 +643,7 @@ through `systemMessage`.
 
 ### Delta: do not silently block with stale policy
 
-`.claude/pr-policy.json` stores both the label set and fingerprints of declaration
+`.github/pr-policy.json` stores both the label set and fingerprints of declaration
 documents. If either changes, the fingerprint changes; the hook then **rediscovers,
 updates, reports what changed, and passes** as chosen by the user. Adding one label
 does not block a PR.

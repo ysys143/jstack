@@ -4,16 +4,16 @@ Source: `plugins/session-and-git/skills/pr-convention/SKILL.md`
 (commit `539406b`) — inherited with frontmatter removed.
 
 **This document is not authoritative for label rules.** Each repository has a
-`.claude/pr-policy.json`, which `validate_pr_label.py` reads and enforces when
+`.github/pr-policy.json`, which `validate_pr_label.py` reads and enforces when
 `gh pr create` runs; see "## PRs — the repository owns the label rule" in
 `SKILL.md`. The table below was an organization-wide rule upstream. Here it is
 only **an example of the values currently observed in this repository**. When
-values change, update `.claude/pr-policy.json` or the GitHub labels shown by
+values change, update `.github/pr-policy.json` or the GitHub labels shown by
 `gh label list`. Editing this table does not change enforcement; policy-file
 rediscovery supplies updates.
 
 **`@package` was removed.** The upstream Position-label table included it, but
-this repository's `.claude/pr-policy.json` lists it under `phantom_labels`. It
+this repository's `.github/pr-policy.json` lists it under `phantom_labels`. It
 appeared in organization documentation but was never defined as a GitHub label
 for this repository, as confirmed against `gh label list`.
 

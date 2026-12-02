@@ -110,10 +110,12 @@ AGENTS.md testing section, and a TESTING.md template.
 
 ## The PR label policy has to be decided, not defaulted
 
-`gh pr create` is blocked until `.claude/pr-policy.json` exists. This is the one
+`gh pr create` is blocked until `.github/pr-policy.json` exists. This is the one
 place setup cannot leave alone, because the absent state is indistinguishable
 from "this repository does not label" — and only one of those should let a PR
-out.
+out. The policy sits under `.github/` because it is a repository rule shared by
+every host; a policy at the legacy `.claude/pr-policy.json` stays supported while
+the new file is absent.
 
 Read before proposing, as everywhere else. Run a `gh pr create` and the hook
 prints what it discovered: the repository's label set, how its existing PRs are

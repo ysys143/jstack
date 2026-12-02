@@ -36,10 +36,10 @@ test('publish parsing preserves spaces and cd; substitutions/missing source bloc
 test('ruff classification retains Windows paths and separates manual fixes', () => { const [fixable, manual] = parseRuffOutput('C:\\repo\\a.py:10:1: F401 unused import\na.py:2:1: UP006 use list\na.py:4:1: E999 invalid syntax\nFound 3 errors.'); assert.equal(fixable.length, 2); assert.equal(manual.length, 1); assert.equal(fixable[0].location, 'C:\\repo\\a.py:10:1'); assert.equal(manual[0].code, 'E999'); assert.equal(checkAfterEdit({ tool_name: 'Read', tool_input: { file_path: 'foo.py' } }), undefined); });
 test('PR declared policy, weak confidence, absent/empty/broken distinctions', () => { const root = mkdtempSync(join(tmpdir(), 'jstack-pr-policy-')); try {
     assert.equal(loadPolicy(root)[0], 'missing');
-    mkdirSync(join(root, '.claude'));
-    writeFileSync(join(root, '.claude/pr-policy.json'), '');
+    mkdirSync(join(root, '.github'));
+    writeFileSync(join(root, '.github/pr-policy.json'), '');
     assert.equal(loadPolicy(root)[0], 'empty');
-    writeFileSync(join(root, '.claude/pr-policy.json'), 'invalid');
+    writeFileSync(join(root, '.github/pr-policy.json'), 'invalid');
     assert.equal(loadPolicy(root)[0], 'broken');
     writeFileSync(join(root, 'AGENTS.md'), 'Required labels:\n\n- `@web`\n- `type:bug`\n');
     const [declared] = readDeclared(root);

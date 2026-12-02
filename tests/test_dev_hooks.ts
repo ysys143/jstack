@@ -452,7 +452,7 @@ this.assertIn("additionalContext", at(payload, "hookSpecificOutput"));
 this.assertIn("UNKNOWN", at(at(payload, "hookSpecificOutput"), "additionalContext"));
 }
 test_pr_label_follows_cd_into_another_repository():any{
-const box=stub_gh();try{const session=temp_repo(),target=temp_repo();try{mkdirSync(join(target,'.claude'),{recursive:true});writeFileSync(join(target,'.claude/pr-policy.json'),'');
+const box=stub_gh();try{const session=temp_repo(),target=temp_repo();try{mkdirSync(join(target,'.github'),{recursive:true});writeFileSync(join(target,'.github/pr-policy.json'),'');
 const followed=run_hook("validate_pr_label.js", bash(`cd "${target}" && gh pr create --title x`), {cwd: session, env: box.value});
 this.assertEqual(followed.stdout, "");
 const stayed=run_hook("validate_pr_label.js", bash("gh pr create --title x"), {cwd: session, env: box.value});
@@ -463,7 +463,7 @@ let allowed:any,blocked:any,empty:any,env:any,missing:any,payload:any,policy:any
 (payload=bash("gh pr create --title x"));
 {const _box3=stub_gh();env=_box3.value;try{{const _box2=temp_repo();root=_box2;try{(missing=run_hook("validate_pr_label.js", payload, {cwd: root, env: env}));
 this.assertEqual(decision(missing), "block");
-(policy_dir=join(root,".claude"));
+(policy_dir=join(root,".github"));
 mkdirSync(policy_dir,{recursive:true});
 (policy=join(policy_dir,"pr-policy.json"));
 writeFileSync(policy,"");
