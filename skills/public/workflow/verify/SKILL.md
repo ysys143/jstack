@@ -91,7 +91,10 @@ need both references. These procedures use existing tools; they do not authorize
 CI dispatch, infrastructure changes, or a new scheduler. When the claim is about
 an interactive terminal program, such as a prompt, dialog, TUI, or agent CLI
 session, read [interactive CLI checks](references/interactive-cli.md); output
-from a non-interactive mode does not cover it.
+from a non-interactive mode does not cover it. When the claim is about what a web
+page renders, responds to, or keeps across a reload, read
+[browser UI checks](references/browser-ui-checks.md); a passing build does not
+cover it.
 
 Start from the changed paths, their callers, and the acceptance claim. Find the
 checks that exercise those surfaces; these affected checks are the default
@@ -348,6 +351,7 @@ instruction in that file overrides it.
 | `references/flaky-tests.md` | A test passes and fails on the same code; retries and quarantine |
 | `references/test-evidence.md` | Explaining a test speed or flakiness rule with its cited source |
 | `references/interactive-cli.md` | Checking a prompt, dialog, TUI, or agent CLI session in a real terminal with tmux or another PTY driver |
+| `references/browser-ui-checks.md` | Checking rendering, interaction, console and network errors, viewports, or persisted state of a web page in a real browser |
 | `references/pr-feedback.md` | Responding to pull request review comments, bot comments, or a failing CI run before any reply, push, or rerun |
 | `references/ci-diagnosis.md` | Diagnosing a CI failure against exact repository, head, run, job, and attempt evidence |
 | `scripts/preflight.js` | Before a package is installed — mode is detected, symlinks are refused |

@@ -21018,6 +21018,10 @@
       "target": "skills/verify/SKILL.md"
     },
     {
+      "source": "skills/public/workflow/verify/references/browser-ui-checks.md",
+      "target": "skills/verify/references/browser-ui-checks.md"
+    },
+    {
       "source": "skills/public/workflow/verify/references/ci-diagnosis.md",
       "target": "skills/verify/references/ci-diagnosis.md"
     },
@@ -21192,6 +21196,10 @@
     {
       "source": "skills/public/workflow/verify/tests/refs/SKILL.md.lines",
       "target": "skills/verify/tests/refs/SKILL.md.lines"
+    },
+    {
+      "source": "skills/public/workflow/verify/tests/refs/browser-ui-checks.md.lines",
+      "target": "skills/verify/tests/refs/browser-ui-checks.md.lines"
     },
     {
       "source": "skills/public/workflow/verify/tests/refs/ci-diagnosis.md.lines",
