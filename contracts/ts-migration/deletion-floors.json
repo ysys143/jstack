@@ -51,7 +51,7 @@
     "skills/typescript-best-practices": 4,
     "skills/ui": 37,
     "skills/upstream": 3,
-    "skills/verify": 36,
+    "skills/verify": 37,
     "skills/workspace": 17,
     "skills/wrapup": 0,
     "tests/test_contracts.py": 0,
@@ -247,6 +247,12 @@
       "baselineRecords": 81,
       "nativeRecords": 82,
       "reason": "The academic beamer design pack starter template added one contracted entry to the deck payload."
+    },
+    {
+      "suite": "skills/verify",
+      "baselineRecords": 36,
+      "nativeRecords": 37,
+      "reason": "The browser UI checks reference adds its own measured deletion axis."
     }
   ]
 }
