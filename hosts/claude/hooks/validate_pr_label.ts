@@ -6,7 +6,8 @@ import { runProcess as spawnSync } from '../../../runtime/os.js';
 import { gitRoot, main, type HookInput, type HookResult } from './hook-common.js';
 // Python sorts Unicode scalar values; preserve persisted policy fingerprints.
 function unicodeOrder(a: string, b: string): number { const left = [...a], right = [...b]; for (let i = 0; i < Math.min(left.length, right.length); i++) { const delta = left[i].codePointAt(0)! - right[i].codePointAt(0)!; if (delta) return delta; } return left.length - right.length; }
-export const POLICY_FILE = '.claude/pr-policy.json';
+export const POLICY_FILE = '.github/pr-policy.json';
+export const LEGACY_POLICY_FILE = '.claude/pr-policy.json';
 export const DECLARED_SOURCES = ['.github/PULL_REQUEST_TEMPLATE.md', '.github/pull_request_template.md', '.github/CONTRIBUTING.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'AGENTS.md'];
 const hints = /(레이블|라벨|label|필수|required|반드시|must|정책|policy|convention)/i;
 export interface Rule {
@@ -93,10 +94,10 @@ export function discover(root: string): Policy | undefined { const defined = rea
     if (rate >= 0.8 || (asserted && rate >= 0.5))
         rules.push({ group: key, requirement: 'at_least_one', allowed: members, observed_rate: Number(rate.toFixed(3)), declared: asserted });
 } const confidence = rules.length ? Math.min(...rules.map(r => r.observed_rate)) : 0; return { version: 1, generated_by: 'hooks/validate_pr_label.js', fingerprint: fingerprint(defined, root), observed_prs: observed, declared_sources: sources, phantom_labels: phantom, confidence, enforced: confidence >= 0.6, rules }; }
-export function loadPolicy(root: string): [
+function readPolicyFile(path: string): [
     string,
     Policy | undefined
-] { const path = join(root, POLICY_FILE); try {
+] { try {
     if (!statSync(path).isFile())
         return ['missing', undefined];
 }
@@ -109,8 +110,13 @@ catch {
 catch {
     return ['broken', undefined];
 } }
+/** The policy file in the host-neutral location wins. The legacy Claude location stays supported and is read while the new one is missing. */
+export function loadPolicy(root: string): [
+    string,
+    Policy | undefined
+] { const current = readPolicyFile(join(root, POLICY_FILE)); return current[0] !== 'missing' ? current : readPolicyFile(join(root, LEGACY_POLICY_FILE)); }
 export function savePolicy(root: string, policy: Policy): boolean { try {
-    mkdirSync(join(root, '.claude'), { recursive: true });
+    mkdirSync(join(root, '.github'), { recursive: true });
     writeFileSync(join(root, POLICY_FILE), JSON.stringify(policy, null, 2) + '\n', 'utf8');
     return true;
 }
@@ -383,7 +389,7 @@ export function ghState(): 'absent'|'unauthenticated'|'ready' {
 }
 export function onboardingMessage(root: string, state: string): string {
     const head=(state==='missing'?`This repository has no registered PR label policy: ${POLICY_FILE}`:`The PR label policy file cannot be read: ${POLICY_FILE}`)+`\nRepository: ${root}`;
-    const empty=`node -e "const fs=require('node:fs');fs.mkdirSync('.claude',{recursive:true});fs.writeFileSync('${POLICY_FILE}','')"`;
+    const empty=`node -e "const fs=require('node:fs');fs.mkdirSync('.github',{recursive:true});fs.writeFileSync('${POLICY_FILE}','')"`;
     const auth=ghState();
     const optOut=`If this repository has no label policy, declare that decision with an empty file:\n${empty}\nAn empty file is a decision; an absent file means policy has not been reviewed.`;
     if(auth!=='ready'){

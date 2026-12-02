@@ -87,7 +87,7 @@ original — full table plus body examples — is kept at `references/commit.md`
 gh pr create --title "feat(plugins): ..." --label "feature" --label "@web" --body "..."
 ```
 
-**The rule is not written here.** It lives in `.claude/pr-policy.json`, per
+**The rule is not written here.** It lives in `.github/pr-policy.json`, per
 repository, and `validate_pr_label.py` reads it at `gh pr create` time. A rule
 written into this skill would be this organization's rule applied to every
 repository the plugin is installed in — and it would silently do nothing
@@ -114,7 +114,7 @@ without anyone noticing.
 
 The upstream original — the full label tables it used to declare as the rule —
 is kept at `references/pr.md`, demoted to an example of this repository's
-observed values. `@package` is dropped from it: `.claude/pr-policy.json`
+observed values. `@package` is dropped from it: `.github/pr-policy.json`
 records it as a `phantom_labels` entry, not as an allowed one.
 
 The body carries two sections: `## Summary` and `## Test plan`.
@@ -174,6 +174,6 @@ or a jstack update of the defaults) or the history turns to the other language. 
 
 - The checker sees **format**. It cannot measure whether the body explains why and how
 - Secret *detection* is not in this skill — use `gitleaks`; the choice is in the reference
-- PR label rules come from `.claude/pr-policy.json`, discovered per repository — this skill does not carry the values
+- PR label rules come from `.github/pr-policy.json`, discovered per repository — this skill does not carry the values
 - Policy discovery needs `gh`; without it a registered policy still enforces but changes to it go undetected (the `bridge` skill's probe recipes — that reference lives there, not here)
 - The default-branch exemption is stated wider than the checker implements: `--branch` still calls `master` malformed. The gap is in the checker; the rule is what this document says

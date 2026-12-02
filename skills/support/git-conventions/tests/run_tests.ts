@@ -144,7 +144,7 @@ check("Protocol: Revealing the fact that there was a split with the upper stream
 check("Protocol: Specifies that usernames are prohibited", (contains(skill, "**No usernames**")));
 check("Protocol: Specifies no-commit statements", (truth((contains(skill, "Generated with Claude Code"))) && truth((contains(skill, "Co-Authored-By")))));
 check("Protocol: Explain why and how the text is in order", (truth((contains(skill, "**why** (problem, motivation)"))) && truth((contains(skill, "**how** (approach)")))));
-check("Protocol: Reveals that the authentic source of the label rule is the repo policy file", (truth((contains(skill, ".claude/pr-policy.json"))) && truth((contains(skill, "not written here")))));
+check("Protocol: Reveals that the authentic source of the label rule is the repo policy file", (truth((contains(skill, ".github/pr-policy.json"))) && truth((contains(skill, "not written here")))));
 check("protocol: states that PR cannot be opened without policy file", (contains(skill, "must exist before a PR can be opened")));
 check("Protocol: Identify the difference between an empty file and an absent file", (truth((contains(skill, "Empty means"))) && truth((contains(skill, "absent means")))));
 check("Convention: Do not embed label values in the text", (!contains(at(split(at(split(skill, "The upstream original — the full label tables"), 0), "## PRs"), -(1)), "@package")), "label list reappeared in prose; policy file and gh label list own the values");

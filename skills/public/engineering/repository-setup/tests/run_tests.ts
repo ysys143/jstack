@@ -74,7 +74,7 @@ check("Boundary: every handoff target exists",!truth(missing),("absent "+missing
 check("Language: description names the Korean activation intent", ["프로젝트 설정"].every(term => fm.includes(term)));
 check("Language: the description also contains an English trigger",(contains(fm,"repository")));
 check("Protocol: body carries both read-first and minimal-change contracts",(skill.includes("read, report, then propose") && skill.includes("Change the fewest things")));
-check("Convention: explains why a missing PR policy cannot simply be left alone",(truth((contains(skill,"indistinguishable"))) && truth((contains(skill,".claude/pr-policy.json")))));
+check("Convention: explains why a missing PR policy cannot simply be left alone",(truth((contains(skill,"indistinguishable"))) && truth((contains(skill,".github/pr-policy.json")))));
 check("Convention: says that an empty policy file can be the real answer",(contains(skill,"real answer, not a fallback")));
 check("Convention: forbids inventing labels that do not exist",(contains(skill,"Do not invent labels")));
 maintenance = read(join(ROOT,"references","instruction-maintenance.md"));
