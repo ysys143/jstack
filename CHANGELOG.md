@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## 0.0.5 — 2026-12-02
+
+### Added
+
+- The `verify` skill ships a browser UI checks reference: run the real
+  application, read console and network errors, check two viewport widths and
+  input states, reload for persistence, and compare screenshots taken after the
+  last edit.
+
+### Changed
+
+- The PR label policy lives at `.github/pr-policy.json`, a host-neutral location.
+  A `.claude/pr-policy.json` stays supported while the new file is absent.
+
 ## 0.0.4 — 2026-11-30
 
 ### Added
