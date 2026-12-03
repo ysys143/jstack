@@ -52,6 +52,8 @@ categories:
     - "skills/*/dist/**"
     - "skills/*/locales/**"
     - "skills/*/*.json"
+    - "skills/dag-manager/guide/wbs.json"
+    - "skills/dag-manager/guide/*.md"
     - "skills/*/*.txt"
     - "skills/*/LICENSE*"
     - "skills/*/outcomes.jsonl"
