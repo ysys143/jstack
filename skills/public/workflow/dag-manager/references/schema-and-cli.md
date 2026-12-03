@@ -122,9 +122,9 @@
 
 ## 3. CLI 빠른 참조
 
-```sh
-CLI="<skill_dir>/scripts/wbs.py"
+`CLI`에 [WBS CLI](../scripts/wbs.py)의 절대 경로를 지정한다.
 
+```sh
 # 1) 초기화 · 메타 갱신 · TOML 임포트
 python3 "$CLI" init wbs.json --title "과제명" --goal "목표" --render WBS.md --render-html WBS.html
 python3 "$CLI" meta wbs.json --baseline-branch exp/base --baseline-commit 60e3e50 --add-resource prod-k3d:운영클러스터
@@ -141,7 +141,7 @@ python3 "$CLI" ready wbs.json
 python3 "$CLI" unblocks wbs.json --id 1.1
 python3 "$CLI" clash wbs.json
 python3 "$CLI" warn wbs.json --hours 12
-python3 "$CLI" stale wbs.json --hours 2 --run-probes
+python3 "$CLI" stale wbs.json --hours 2
 
 # 4) 원자 갱신 + WBS.md · WBS.html 동시 재생성
 python3 "$CLI" update wbs.json --id 1.1 --status done --commit 60e3e50 \

@@ -15,5 +15,6 @@ These SHA-256 values identify the original files before adaptation.
 
 The jstack copy uses explicit invocation, shortens the discovery description, delegates worker execution
 to the selected host, makes probe execution opt-in, and generalizes the case
-studies. The Python CLI, renderers and regression tests are carried verbatim.
+studies. The Python CLI and renderers are carried verbatim. One regression-test
+comment spells out the two generated filenames separately.
 Generated Python bytecode is excluded.

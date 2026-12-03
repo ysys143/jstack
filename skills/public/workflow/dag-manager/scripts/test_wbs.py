@@ -495,7 +495,7 @@ class UnifiedDagManagerTest(unittest.TestCase):
             self.assertEqual(outputs[0], outputs[1])
             self.assertEqual(outputs[1], outputs[2])
 
-    # --- End-to-End CLI: sparse JSON, meta, update flags, default WBS.md/WBS.html, clean exit 2 ---
+    # --- End-to-End CLI: sparse JSON, meta, update flags, default WBS.md and WBS.html, clean exit 2 ---
     def test_cli_full_lifecycle_meta_sparse_and_error_handling(self) -> None:
         cli = str(SCRIPT_DIR / "wbs.py")
         with tempfile.TemporaryDirectory() as tmp:

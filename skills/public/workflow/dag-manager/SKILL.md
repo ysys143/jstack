@@ -61,11 +61,13 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
 
 ## 4. 표준 운영 루프
 
+`CLI`에 [WBS CLI](scripts/wbs.py)의 절대 경로를 지정하고 프로젝트 디렉터리에서 실행한다.
+
 1. **초기화·분해:** `wbs.py init`으로 정본을 만들고, 목표 대비 상위 WBS 그룹(`--kind group`)과 잎 노드를 추가한다. 병렬 비교 실험이면 공통 기준선 고정(`--kind merge`) 노드를 먼저 두고, 기준선 커밋·배타 자원·probe·미확인 전제가 생기면 `wbs.py meta`로 갱신한다. 처음부터 완벽하게 그리려 하지 말고 실행 중 발견된 일은 `--dynamic`으로 즉시 추가한다.
 2. **배정 전 확인:**
    ```sh
-   python3 <skill_dir>/scripts/wbs.py status <wbs.json>
-   python3 <skill_dir>/scripts/wbs.py clash <wbs.json>
+   python3 "$CLI" status <wbs.json>
+   python3 "$CLI" clash <wbs.json>
    ```
    - `ready` 노드 중 배타 자원·쓰기 워크스페이스가 겹치지 않고 `clash`가 허용 범위인 것만 골라 `update --status wip --owner <담당> --render <WBS.md> --render-html <WBS.html>`로 잠근 뒤 디스패치한다.
 3. **완료·병합·즉시 재투입:**
@@ -74,8 +76,8 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
 4. **HOTL 게이트:** `kind=gate`의 선행이 모두 끝나면 `--status waiting_gate`로 올리고 사용자 결정을 기다린다. 승인 후 `--approved-by`와 `--evidence`를 기록해 닫는다.
 5. **주기 점검 (장시간·유료 자원 가동 시에만, 30분+ 간격):**
    ```sh
-   python3 <skill_dir>/scripts/wbs.py warn <wbs.json> --hours 12
-   python3 <skill_dir>/scripts/wbs.py stale <wbs.json> --hours 2
+   python3 "$CLI" warn <wbs.json> --hours 12
+   python3 "$CLI" stale <wbs.json> --hours 2
    ```
    - 정본은 계획만 안다. 메시지가 안 읽힌 워커, 용량 초과, 공급자 거절, 미트리거 CI는 정본 밖 상태 대조(`stale --run-probes` 또는 화면 확인)에서만 잡힌다.
    - **프로브 실행:** 기본 점검은 `stale`을 사용한다. 출처를 확인한 작업 공간에서 각 명령과 실행 범위를 검토한 다음, 실제 실행이 승인된 경우에만 `--run-probes`를 붙인다. 이 옵션은 `probe_cmd`·`meta.probes`를 현재 권한으로 실행한다. `shell=False`는 셸 해석을 끄며 명령의 권한은 그대로다.

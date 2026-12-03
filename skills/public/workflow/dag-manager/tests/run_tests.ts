@@ -19,7 +19,7 @@ const read = (relative: string): string => {
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
 };
 const body = read('SKILL.md');
-const probeExample = body.match(/python3 <skill_dir>\/scripts\/wbs\.py stale [^\n]+/);
+const probeExample = body.match(/python3 "\$CLI" stale [^\n]+/);
 check('The standard monitoring command leaves repository-defined probes off',
   probeExample !== null && !probeExample[0].includes('--run-probes') &&
   body.includes('실제 실행이 승인된 경우에만'));
