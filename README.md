@@ -232,8 +232,12 @@ For native-only registration, use `agy plugin install CHECKED_BUNDLE`, where
 `CHECKED_BUNDLE` is the built plugin directory (`plugins/jstack` in a local
 release). Native-only registration remains outside `jst` lifecycle ownership.
 Use `agy plugin list --json` to inspect registration and `/skills` to inspect
-the session's skill discovery. Close AGY sessions before managed installation,
-updates, rollback, recovery, or uninstall.
+the session's skill discovery. A first managed installation can run with AGY
+open when the jstack path and registry entry are absent. For an existing
+managed installation, use `jst update --host agy --source CHECKED_BUNDLE`.
+Updates verify the managed files and native registration. Run `/skills reload`
+to refresh skill metadata in an open conversation, and restart to apply the
+full plugin. Close AGY sessions before rollback, recovery, or uninstall.
 
 Use the installed `dashboard` skill to configure the AGY status line. The renderer
 reads the four AGY account quota buckets from stdin. `agy usage --json` is

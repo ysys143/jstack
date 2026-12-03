@@ -205,7 +205,7 @@ function restoreAgy(options: LifecycleOptions, state: Receipt, plan: ReturnType<
   save(options, state);
 }
 
-function changeAgy(options: LifecycleOptions, state: Receipt, snapshot?: Snapshot): HostState {
+function changeAgy(options: LifecycleOptions, state: Receipt, snapshot?: Snapshot, updating = false): HostState {
   const path = target(options, 'agy');
   const previous = state.hosts.agy;
   if (snapshot) requireAgyManifest(snapshot.root, snapshot.version);
@@ -216,7 +216,9 @@ function changeAgy(options: LifecycleOptions, state: Receipt, snapshot?: Snapsho
     return { host: 'agy', installed: Boolean(previous), discovered: Boolean(previous), version: previous?.version,
       digest: previous?.digest, hookTrust: 'not-verified', restartRequired: false };
   }
-  requireAgyStopped(options);
+  // verifyAgy proved that a first install has neither a target nor a registration.
+  // A verified update uses native replacement. Rollback and removal still need a stopped host.
+  if (previous && !updating) requireAgyStopped(options);
   const journal = join(locations(options).root, 'transactions', randomUUID() + '.json');
   const entry = { host: 'agy', operation: snapshot ? 'deploy' : 'uninstall', owner: owner(), target: path,
     previous, next: snapshot?.version, digest: snapshot?.digest };
@@ -282,7 +284,6 @@ function register(options: LifecycleOptions, host: Host, snapshot: Snapshot, upd
 }
 
 function deploy(options: LifecycleOptions, host: Host, snapshot: Snapshot, state: Receipt, transaction?: { journal: string; parent: string }): HostState {
-  if (host === 'agy') return changeAgy(options, state, snapshot);
   const recorded = state.hosts[host];
   const path = target(options, host);
   const legacy = recorded && (resolve(recorded.target) !== resolve(path) || recorded.pluginId !== (host === 'claude' ? CLAUDE_ID : CODEX_ID)) ? recorded : undefined;
@@ -370,14 +371,15 @@ function lifecycleHosts(options: LifecycleOptions, includeUnmanagedAgy: boolean,
   return hosts;
 }
 const skippedAgy = (): HostState => ({ host: 'agy', installed: false, discovered: false, skipped: 'not-installed', hookTrust: 'not-verified', restartRequired: false });
-function execute(options: LifecycleOptions, select: (state: Receipt, host: Host) => Snapshot, installing = false): LifecycleResult {
+function execute(options: LifecycleOptions, select: (state: Receipt, host: Host) => Snapshot, operation: 'install' | 'update' | 'rollback'): LifecycleResult {
   return lock(options, () => {
-    const state = receipt(options), hosts = lifecycleHosts(options, installing, state);
+    const state = receipt(options), hosts = lifecycleHosts(options, operation === 'install', state);
     prepareHomes(options, hosts);
     const results = hosts.map(host => {
       try {
         if (host === 'agy' && !options.hosts && !state.hosts.agy && agyMissing(options)) return skippedAgy();
-        return deploy(options, host, select(state, host), state);
+        const snapshot = select(state, host);
+        return host === 'agy' ? changeAgy(options, state, snapshot, operation === 'update') : deploy(options, host, snapshot, state);
       }
       catch (error) { return { host, installed: Boolean(state.hosts[host]), discovered: false, version: state.hosts[host]?.version, hookTrust: 'not-verified' as const, restartRequired: false, error: String(error) }; }
     });
@@ -386,18 +388,18 @@ function execute(options: LifecycleOptions, select: (state: Receipt, host: Host)
 }
 export function install(options: LifecycleOptions = {}): LifecycleResult {
   let snapshot: Snapshot | undefined;
-  return execute(options, () => snapshot ??= stage(options), true);
+  return execute(options, () => snapshot ??= stage(options), 'install');
 }
 export function update(options: LifecycleOptions = {}): LifecycleResult {
   let snapshot: Snapshot | undefined;
-  return execute(options, (state, host) => { if (!state.hosts[host]) throw new Error(`${host}: install before updating`); return snapshot ??= stage(options); });
+  return execute(options, (state, host) => { if (!state.hosts[host]) throw new Error(`${host}: install before updating`); return snapshot ??= stage(options); }, 'update');
 }
 export function rollback(options: LifecycleOptions = {}): LifecycleResult {
   return execute(options, (state, host) => {
     const version = options.version ?? state.hosts[host]?.previous;
     if (!state.hosts[host] || !version) throw new Error(`${host}: no retained rollback version`);
     return retained(options, version);
-  });
+  }, 'rollback');
 }
 export function status(options: LifecycleOptions = {}): LifecycleResult {
   const state = receipt(options);
