@@ -23,6 +23,16 @@ const probeExample = body.match(/python3 "\$CLI" stale [^\n]+/);
 check('The standard monitoring command leaves repository-defined probes off',
   probeExample !== null && !probeExample[0].includes('--run-probes') &&
   body.includes('실제 실행이 승인된 경우에만'));
+check('The workflow links to the packaged guide and its sample files',
+  body.includes('(guide/README.md)') &&
+  read('guide/README.md').includes('(WBS.md)') &&
+  read('guide/README.md').includes('(wbs.json)'));
+check('The packaged sample view includes both WBS and DAG',
+  read('guide/WBS.md').includes('WBS 계층 트리') &&
+  read('guide/WBS.md').includes('flowchart TD'));
+const ready = spawnSync('python3', ['-B', join(root, 'scripts/wbs.py'), 'ready', join(root, 'guide/wbs.json'), '--json'], { encoding: 'utf8', timeout: 30_000 });
+check('The packaged sample starts with the API and UI ready',
+  ready.status === 0 && /"ready_tasks":\s*\[\s*"2\.1",\s*"2\.2"\s*\]/.test(ready.stdout ?? ''), ready.stderr);
 const schema = read('references/schema-and-cli.md');
 check('The CLI reference explains when configured commands run and with whose permissions',
   schema.includes('실행이 승인된 경우에만 `--run-probes`') &&
@@ -46,7 +56,9 @@ check('Packaged WBS regressions',
 check_contract_coverage(check, suite, root, {
   per_file: {
     'NOTICE': 1,
-    'SKILL.md': 1,
+    'guide/README.md': 1,
+    'guide/WBS.md': 1,
+    'SKILL.md': 2,
     'references/cases-and-limits.md': 1,
     'references/schema-and-cli.md': 1,
   },
