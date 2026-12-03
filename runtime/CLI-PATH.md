@@ -32,10 +32,15 @@ Tell the user in plain words that `jst` is not on PATH, and which cause fits:
   The link does not help while `~/.local/bin` is not on PATH, and
   `JSTACK_NO_PATH_LINK=1` turns it off. The hook leaves an existing `~/.local/bin/jst`
   that is not a jstack plugin link alone and reports it on startup only.
+- Antigravity CLI: the packaged SessionStart hook resolves the launcher from
+  the AGY plugin root and uses the same managed link at `~/.local/bin/jst`.
+  The CLI installs jstack under `~/.gemini/config/plugins/jstack` for the
+  selected home. The link remains opt-out with `JSTACK_NO_PATH_LINK=1`.
+  Verify the live session's hook execution separately from plugin discovery.
 - Windows: Claude Code runs the Bash tool in Git Bash; the hook writes the directory
   in Git Bash form, and the launcher works there by path and by PATH lookup.
   PowerShell and cmd cannot run it. Codex on Windows gets no automatic link
-  because the hook does nothing there, so use the CLI package.
+  because the hook does nothing there. Use the CLI package for Codex and AGY on Windows.
 - Any host: the CLI package from the release (`npm install -g` on the release
   tarball, then `jst install`, as in the README) is the supported fallback, and it
   wins over the plugin's launcher: Claude Code adds `payload/bin` after the user's

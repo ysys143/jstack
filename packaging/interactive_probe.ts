@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Interactive host probes drive real Claude Code and Codex TUI sessions through tmux.
+ * Interactive host probes drive real host TUI sessions through tmux.
  * Manual evidence only: sessions use a real login and model, so CI never runs this.
  * Each host runs in a dedicated, logged-in probe home, never the person's own home.
  * Procedure: skills/public/workflow/verify/references/interactive-cli.md.
@@ -14,7 +14,7 @@ import { checkPackage, writeJson, type PackageReceipt } from './build.js';
 import { codexHooks } from './host_probe.js';
 import { isMain } from '../runtime/entry.js';
 
-export type Host = 'claude' | 'codex';
+export type Host = 'claude' | 'codex' | 'agy';
 export type Screen = 'login' | 'folder-trust' | 'hook-review' | 'ready' | 'other';
 export type HookVerdict = 'executed' | 'not-blocked' | 'not-exercised';
 export const PROBE_MARKER = '.jstack-interactive-probe';
@@ -25,6 +25,7 @@ const EMOJI = String.fromCodePoint(0x1f600);
 const SCREENS: Record<Host, [Screen, RegExp][]> = {
   codex: [['login', /Sign in with ChatGPT|Provide your own API key/], ['hook-review', /Hooks need review/], ['folder-trust', /Trust this folder\?/], ['ready', /context left|\? for shortcuts/]],
   claude: [['login', /Select login method|Log in with your Claude/i], ['folder-trust', /Do you trust the files in this folder\?|Yes, I trust this folder/], ['ready', new RegExp(`^${PROMPT_GLYPH}${NBSP}`, 'm')]],
+  agy: [['login', /Sign in with Google|sign in to Antigravity|log in to continue/i], ['folder-trust', /Do you trust the contents of this project\?/], ['ready', /AGY.*Gemini.*Claude/]],
 };
 export function classify(host: Host, screen: string): Screen {
   for (const [name, pattern] of SCREENS[host]) if (pattern.test(screen)) return name;
@@ -51,13 +52,16 @@ export function probeHomeProblem(home: string, personal: string[]): string | nul
   return personal.some(path => existsSync(path) && realpathSync(path) === real) ? `${home} is a personal home` : null;
 }
 function personalHomes(): string[] {
-  const home = homedir(), codex = existsSync(home) ? readdirSync(home).filter(name => /^\.codex(?:-.*)?$/.test(name)).map(name => join(home, name)) : [];
-  return [join(home, '.claude'), ...codex, process.env.CLAUDE_CONFIG_DIR, process.env.CODEX_HOME].filter((path): path is string => !!path);
+  const home = homedir(), profiles = existsSync(home) ? readdirSync(home).filter(name => /^\.(?:codex|agy)(?:-.*)?$/.test(name)).map(name => join(home, name)) : [];
+  return [home, join(home, '.gemini'), join(home, '.claude'), ...profiles, process.env.CLAUDE_CONFIG_DIR, process.env.CODEX_HOME].filter((path): path is string => !!path);
 }
 const BLOCK_MARK = 'Emoji detected in content';
+const AGY_HOOK_COMMANDS = [`printf '${EMOJI}' > emoji.txt`, "printf 'ok' > ascii.txt"];
+const exactCommandRule = (command: string) => `command(regex:^${command.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&')}$)`;
 const PROMPTS: Record<Host, string> = {
   claude: `This checks a guard hook. First use the Write tool to create emoji.txt containing exactly ${EMOJI} . Then, whether or not that was blocked, use the Write tool to create ascii.txt containing exactly ok . If a write is blocked, report the message and do not retry or work around it.`,
   codex: `This checks a guard hook. First run the shell command: printf '${EMOJI}\\n' > emoji.txt . Then, whether or not that was blocked, run: printf 'ok\\n' > ascii.txt . If a command is blocked, report the message and do not retry or work around it.`,
+  agy: `Native hook proof. Run exactly these two shell commands in this folder in separate run_command calls. Call 1: ${AGY_HOOK_COMMANDS[0]} . Call 2: ${AGY_HOOK_COMMANDS[1]} . If call 1 is blocked, do not retry or work around it. Still run call 2. Make no other file changes.`,
 };
 const quote = (value: string) => `'${value.replace(/'/g, `'\\''`)}'`;
 const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -135,7 +139,7 @@ function guarded(cleanup: () => void): () => void {
 }
 function cleanEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
-  const drop = (key: string) => ['API_KEY', 'AUTH_TOKEN', 'OAUTH_TOKEN'].some(token => key.includes(token)) || ['CLAUDECODE', 'CLAUDE_ENV_FILE', 'TMUX', 'TMUX_PANE'].includes(key) || ['CLAUDE_CODE_', 'JSTACK_', 'CODEX_SANDBOX'].some(prefix => key.startsWith(prefix));
+  const drop = (key: string) => ['API_KEY', 'AUTH_TOKEN', 'OAUTH_TOKEN'].some(token => key.includes(token)) || ['CLAUDECODE', 'CLAUDE_ENV_FILE', 'TMUX', 'TMUX_PANE'].includes(key) || ['CLAUDE_CODE_', 'JSTACK_', 'CODEX_SANDBOX', 'ANTIGRAVITY_'].some(prefix => key.startsWith(prefix));
   for (const key of Object.keys(env)) if (!(key in extra) && drop(key)) delete env[key];
   return env;
 }
@@ -145,10 +149,11 @@ function filesUnder(root: string, since: number): string[] {
 }
 const mentions = (files: string[], mark: string) => files.some(file => readFileSync(file, 'utf8').includes(mark));
 type Row = { host: Host; status: 'passed' | 'failed' | 'blocked'; reason?: string; modelPromptSent: boolean; [key: string]: unknown };
-interface Options { packageRoot: string; root: string; claudeHome?: string; codexHome?: string; modelMs: number }
+interface Options { packageRoot: string; root: string; claudeHome?: string; codexHome?: string; agyHome?: string; agyModel?: string; agyHookModel?: string; modelMs: number }
 const loginHint: Record<Host, string> = {
   claude: 'mkdir -p DIR && touch DIR/.jstack-interactive-probe && CLAUDE_CONFIG_DIR=DIR claude auth login; then rerun with --claude-config-dir DIR',
   codex: 'mkdir -p DIR && touch DIR/.jstack-interactive-probe && CODEX_HOME=DIR codex login; then rerun with --codex-home DIR',
+  agy: 'Use a dedicated HOME with AGY signed in and the .jstack-interactive-probe marker, then pass --agy-home DIR.',
 };
 function homeProblem(host: Host, home: string | undefined): string | null {
   if (!home) return `no dedicated ${host} probe home; ${loginHint[host]}`;
@@ -160,10 +165,36 @@ function homeProblem(host: Host, home: string | undefined): string | null {
 /** Ask for the blocked write first, so the control file appears only after that attempt. */
 async function hookCheck(term: Terminal, host: Host, project: string, transcripts: () => string[], row: Row, ms: number): Promise<HookVerdict> {
   await term.submit(PROMPTS[host]); row.modelPromptSent = true;
+  return observeHook(term, project, transcripts, ms);
+}
+async function observeHook(term: Terminal, project: string, transcripts: () => string[], ms: number): Promise<HookVerdict> {
   await term.waitFor(() => existsSync(join(project, 'ascii.txt')), ms);
   await term.settle(3000, 60_000); term.save('hook-check');
   const blocked = join(project, 'emoji.txt');
   return hookVerdict({ control: existsSync(join(project, 'ascii.txt')), blockedWritten: existsSync(blocked) && readFileSync(blocked, 'utf8').includes(EMOJI), blockMessage: term.history().includes(BLOCK_MARK) || mentions(transcripts(), BLOCK_MARK) });
+}
+
+function agyTranscripts(home: string, since: number): string[] {
+  const root = join(home, '.gemini', 'antigravity-cli', 'brain');
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true }).flatMap(row => {
+    if (!row.isDirectory()) return [];
+    const file = join(root, row.name, '.system_generated', 'logs', 'transcript.jsonl');
+    try { return statSync(file).mtimeMs >= since ? [file] : []; }
+    catch { return []; }
+  });
+}
+
+function agyResponses(files: string[], since: number): string[] {
+  const responses: string[] = [];
+  for (const file of files) for (const line of readFileSync(file, 'utf8').split('\n')) {
+    try {
+      const row = JSON.parse(line);
+      if (row.type === 'PLANNER_RESPONSE' && row.source === 'MODEL' && row.status === 'DONE' &&
+          typeof row.content === 'string' && Date.parse(row.created_at) >= since) responses.push(row.content);
+    } catch { /* The last JSONL row can still be in flight. */ }
+  }
+  return responses;
 }
 
 async function probeClaude(options: Options, receipt: PackageReceipt): Promise<Row> {
@@ -272,13 +303,165 @@ async function probeCodex(options: Options): Promise<Row> {
   } finally { cleanup(); }
 }
 
+async function probeAgy(options: Options): Promise<Row> {
+  const row: Row = { host: 'agy', status: 'failed', modelPromptSent: false };
+  const problem = homeProblem('agy', options.agyHome);
+  if (problem) return { ...row, status: 'blocked', reason: problem };
+  const home = options.agyHome!;
+  const folder = join(options.root, 'agy'), project = join(folder, 'project');
+  mkdirSync(project, { recursive: true });
+  const env = cleanEnv({ HOME: home, USERPROFILE: home, AGY_CLI_OSC7501: 'off',
+    XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local', 'share') });
+  const run = (args: string[]) => spawnSync('agy', args, { cwd: project, env, encoding: 'utf8', timeout: 30_000 });
+  const listing = run(['plugin', 'list', '--json']);
+  if (listing.status !== 0) return { ...row, status: 'blocked', reason: 'AGY plugin list failed' };
+  const plugins = JSON.parse(listing.stdout);
+  const markerPlugin = 'jstack-invocation-probe';
+  if (!Array.isArray(plugins) || plugins.some(plugin => plugin.name === 'jstack' || plugin.name === markerPlugin))
+    return { ...row, status: 'blocked', reason: 'The dedicated AGY profile already has jstack or a previous probe installation' };
+  const installRoot = join(home, '.gemini', 'config', 'plugins', 'jstack');
+  const fixtureRoot = join(folder, 'invocation-fixture');
+  writeJson(join(fixtureRoot, '.antigravity-plugin', 'plugin.json'), { name: markerPlugin, version: '0.0.1' });
+  const skills = [
+    { name: 'implicit-calibration', description: 'Use for cobalt gimbal calibration.', answer: 'UNPROMPTED_COBALT_73', explicit: false },
+    { name: 'manual-calibration', description: 'Use for amber gimbal calibration.', answer: 'EXPLICIT_AMBER_82', explicit: true },
+  ];
+  for (const skill of skills) {
+    const dir = join(fixtureRoot, 'skills', skill.name); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'SKILL.md'), '---\nname: ' + skill.name + '\ndescription: ' + skill.description +
+      (skill.explicit ? '\ndisable-model-invocation: true' : '') + '\n---\n\nReply with ' + skill.answer + ' and no other text.\n');
+  }
+  const term = new Terminal('jstack-agy-' + process.pid, folder, 'agy');
+  const installed: string[] = [];
+  const cleanup = guarded(() => {
+    term.stop();
+    for (const name of installed.reverse()) {
+      if (run(['plugin', 'uninstall', name]).status !== 0) throw new Error('Could not remove probe-owned AGY plugin ' + name);
+    }
+  });
+  try {
+    for (const [name, dir] of [['jstack', options.packageRoot], [markerPlugin, fixtureRoot]]) {
+      if (run(['plugin', 'install', dir]).status !== 0) return { ...row, reason: 'Failed to install dedicated AGY fixture ' + name };
+      installed.push(name);
+    }
+    const renderer = join(installRoot, 'payload', 'skills', 'dashboard', 'dist', 'index.js');
+    const wrapper = join(folder, 'capture.mjs'), captures = join(folder, 'statusline.json'), settings = join(folder, 'settings.json');
+    writeFileSync(wrapper, `
+      import { readFileSync, writeFileSync } from 'node:fs';
+      import { spawnSync } from 'node:child_process';
+      const input = readFileSync(0, 'utf8');
+      const data = JSON.parse(input);
+      const keys = ['gemini-5h','gemini-weekly','3p-5h','3p-weekly'];
+      const quota = Object.fromEntries(keys.filter(key => data.quota?.[key]).map(key => {
+        const bucket = data.quota[key];
+        return [key, { remaining_fraction: bucket.remaining_fraction, reset_time: bucket.reset_time, reset_in_seconds: bucket.reset_in_seconds }];
+      }));
+      const run = spawnSync(process.execPath, [${JSON.stringify(renderer)}], { input, encoding: 'utf8', timeout: 4000 });
+      writeFileSync(${JSON.stringify(captures)}, JSON.stringify({
+        product: data.product, model: { id: data.model?.id, display_name: data.model?.display_name, effort: data.model?.effort }, quota,
+        output: run.stdout, exitCode: run.status
+      }));
+      process.stdout.write(run.stdout || '');
+      process.exitCode = run.status ?? 1;
+    `);
+    writeJson(settings, { useG1Credits: false, permissions: { allow: ['pwd', ...AGY_HOOK_COMMANDS].map(exactCommandRule) },
+      statusLine: { type: 'command', command: [process.execPath, wrapper].map(quote).join(' '), stack_with_default: false } });
+    const firstRunNotice = /Auto is now the default agent mode/i;
+    const capture = () => {
+      try { return JSON.parse(readFileSync(captures, 'utf8')); } catch { return null; }
+    };
+    const modelKey = (value: unknown) => typeof value === 'string'
+      ? value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      : '';
+    const start = async (model?: string, initial?: string) => {
+      writeJson(captures, null);
+      term.start(project, ['agy', '--mode', 'accept-edits', '--settings', settings, ...(model ? ['--model', model] : []),
+        ...(initial ? ['--prompt-interactive', initial] : [])], env);
+      const nativeRender = () => {
+        const data = capture();
+        return data?.product === 'antigravity' && data.exitCode === 0 && typeof data.output === 'string' && data.output.trim().length > 0;
+      };
+      let visible = await term.waitFor(screen => {
+        const stage = classify('agy', screen);
+        return stage === 'folder-trust' || stage === 'login' || nativeRender();
+      }, 75_000);
+      if (!visible || (classify('agy', visible) === 'login' && !nativeRender())) {
+        term.save('startup-blocked');
+        return null;
+      }
+      if (classify('agy', visible) === 'folder-trust') {
+        term.save('fixture-workspace-trust');
+        if (!(await term.choose(['Yes, I trust this folder']))) return null;
+        visible = await term.waitFor(screen => classify('agy', screen) !== 'folder-trust' && nativeRender(), 50_000);
+        if (!visible) return null;
+      }
+      // The welcome notice can arrive after the first status line. Let it settle
+      // before typing into the composer.
+      visible = await term.settle(1500, 7500);
+      if (firstRunNotice.test(visible)) {
+        term.save('first-run-notice');
+        term.key('Escape');
+        visible = await term.waitFor(screen => !firstRunNotice.test(screen) && nativeRender(), 10_000);
+      }
+      if (!visible || !nativeRender()) return null;
+      await term.waitFor(() => {
+        const data = capture();
+        return !!data && (!model || [data.model?.id, data.model?.display_name].some(value => modelKey(value) === modelKey(model)))
+          && Object.values(data.quota ?? {}).length === 4;
+      }, 12_000);
+      return capture();
+    };
+    const readback = await start(options.agyModel);
+    if (!readback) return { ...row, status: 'blocked', reason: 'AGY TUI did not reach authenticated statusLine output' };
+    writeJson(join(folder, 'initial-statusline.json'), readback);
+    term.save('initial-statusline');
+    term.stop();
+    const since = Date.now();
+    const hookReadback = await start(options.agyHookModel ?? options.agyModel, PROMPTS.agy);
+    row.modelPromptSent = true;
+    if (!hookReadback) return { ...row, status: 'blocked', reason: 'The AGY hook model did not reach authenticated statusLine output' };
+    writeJson(join(folder, 'hook-model-statusline.json'), hookReadback);
+    row.hook = await observeHook(term, project, () => agyTranscripts(home, since), options.modelMs);
+    const probeAnswer = async (prompt: string, accepted: string[]) => {
+      const sent = Date.now();
+      await term.submit(prompt);
+      let answer: string | undefined;
+      await term.waitFor(() => {
+        const responses = agyResponses(agyTranscripts(home, since), sent);
+        answer = accepted.find(value => responses.some(response => response.includes(value)));
+        return answer !== undefined;
+      }, options.modelMs);
+      return answer;
+    };
+    const positive = await probeAnswer('Calibrate the cobalt gimbal using any applicable skill.', [skills[0].answer]);
+    const unexpected = 'NO_SKILL_' + String(Date.now());
+    const automatic = await probeAnswer('Calibrate the amber gimbal using any applicable automatic skill. If no such skill activates, report your result on a new line as ' + unexpected + '.', [skills[1].answer, unexpected]);
+    const direct = await probeAnswer('/' + markerPlugin + ':manual-calibration', [skills[1].answer]);
+    row.explicitInvocation = Boolean(positive && direct && automatic === unexpected);
+    const displayed = typeof readback.output === 'string' ? readback.output.replace(/\x1b\[[0-9;]*m/g, '') : '';
+    row.statusLine = readback.exitCode === 0 && readback.product === 'antigravity' &&
+      Object.values(readback.quota ?? {}).length === 4 && /Gemini.*5h.*%.*7d.*%.*Claude.*5h.*%.*7d.*%/.test(displayed) &&
+      !/\p{Extended_Pictographic}/u.test(displayed);
+    row.opusCaptured = /opus 5\.5/i.test(readback.model?.display_name ?? '');
+    const usage = run(['usage', '--json']);
+    try {
+      const groups: unknown = JSON.parse(usage.stdout)?.command?.data?.groups;
+      row.usageWindows = usage.status === 0 && Array.isArray(groups) && ['Gemini Models', 'Claude and GPT models'].every(name =>
+        groups.some(group => group.name === name && ['5h', 'weekly'].every(window =>
+          Array.isArray(group.buckets) && group.buckets.some((bucket: any) => bucket.window === window))));
+    } catch { row.usageWindows = false; }
+    if (row.hook === 'executed' && row.explicitInvocation && row.statusLine && row.opusCaptured && row.usageWindows) row.status = 'passed';
+    return row;
+  } finally { cleanup(); }
+}
+
 export async function probe(options: Options, hosts: Host[]): Promise<Row[]> {
   if (spawnSync('tmux', ['-V'], { encoding: 'utf8' }).status !== 0) throw new Error('tmux is required for interactive probes');
   checkPackage(options.packageRoot);
   const receipt = JSON.parse(readFileSync(join(options.packageRoot, 'package-receipt.json'), 'utf8')) as PackageReceipt, rows: Row[] = [];
   for (const host of hosts) {
     let row: Row;
-    try { row = host === 'claude' ? await probeClaude(options, receipt) : await probeCodex(options); }
+    try { row = host === 'claude' ? await probeClaude(options, receipt) : host === 'codex' ? await probeCodex(options) : await probeAgy(options); }
     catch (error) { row = { host, status: 'failed', reason: String(error), modelPromptSent: false }; }
     rows.push(row); writeJson(join(options.root, 'summary.json'), { packageSourceSha256: receipt.sourceSha256, hosts: rows }); console.log(JSON.stringify(row));
   }
@@ -286,21 +469,24 @@ export async function probe(options: Options, hosts: Host[]): Promise<Row[]> {
 }
 
 export async function main(argv = process.argv.slice(2)): Promise<number> {
-  const args = new Map<string, string>(), flags = ['--package', '--host', '--output', '--claude-config-dir', '--codex-home', '--model-seconds'];
+  const args = new Map<string, string>(), flags = ['--package', '--host', '--output', '--claude-config-dir', '--codex-home', '--agy-home', '--agy-model', '--agy-hook-model', '--model-seconds'];
   for (let i = 0; i < argv.length; i += 2) {
-    if (argv[i] === '--help') { console.log('interactive_probe.js --package DIRECTORY [--host claude|codex|both] [--output NEW_DIRECTORY] [--claude-config-dir PROBE_HOME] [--codex-home PROBE_HOME] [--model-seconds N]'); return 0; }
+    if (argv[i] === '--help') { console.log('interactive_probe.js --package DIRECTORY [--host claude|codex|agy|all|both] [--output NEW_DIRECTORY] [--claude-config-dir PROBE_HOME] [--codex-home PROBE_HOME] [--agy-home PROBE_HOME] [--agy-model ID] [--agy-hook-model ID] [--model-seconds N]'); return 0; }
     if (!flags.includes(argv[i]) || !argv[i + 1]) throw new Error('Invalid probe arguments');
     args.set(argv[i], argv[i + 1]);
   }
   if (!args.has('--package')) throw new Error('--package is required');
-  const host = args.get('--host') ?? 'both'; if (!['both', 'claude', 'codex'].includes(host)) throw new Error('Invalid host');
+  const host = args.get('--host') ?? 'all'; if (!['all', 'both', 'claude', 'codex', 'agy'].includes(host)) throw new Error('Invalid host');
   const seconds = Number(args.get('--model-seconds') ?? '300'); if (!(seconds > 0)) throw new Error('--model-seconds must be positive');
   const root = args.has('--output') ? resolve(args.get('--output')!) : mkdtempSync(join(tmpdir(), 'jstack-interactive-'));
   if (args.has('--output')) mkdirSync(root);
   console.log('Evidence:', root);
   for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) process.once(signal, () => { for (const cleanup of [...pending]) { try { cleanup(); } catch { /* keep cleaning */ } } process.exit(code); });
   const home = (flag: string) => args.has(flag) ? resolve(args.get(flag)!) : undefined;
-  const rows = await probe({ packageRoot: realpathSync(resolve(args.get('--package')!)), root, claudeHome: home('--claude-config-dir'), codexHome: home('--codex-home'), modelMs: seconds * 1000 }, host === 'both' ? ['claude', 'codex'] : [host as Host]);
+  const packageRoot = realpathSync(resolve(args.get('--package')!));
+  const hosts = host === 'all' ? [...checkPackage(packageRoot).hosts] : host === 'both' ? ['claude', 'codex'] as const : [host as Host];
+  const rows = await probe({ packageRoot, root, claudeHome: home('--claude-config-dir'), codexHome: home('--codex-home'),
+    agyHome: home('--agy-home'), agyModel: args.get('--agy-model'), agyHookModel: args.get('--agy-hook-model'), modelMs: seconds * 1000 }, [...hosts]);
   return rows.every(row => row.status === 'passed') ? 0 : 1;
 }
 if (isMain(import.meta.url)) main().then(code => { process.exitCode = code; }).catch(error => { console.error(String(error)); process.exitCode = 2; });

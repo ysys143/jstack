@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { atomicWrite } from '../../../../../runtime/os.js';
 import { environment, payloadReceipt } from '../scripts/draft.js';
 import { HELP } from '../scripts/main.js';
-import { claudeFailures, codexFailures, errorHead } from '../scripts/scan.js';
+import { agyFailures, claudeFailures, codexFailures, errorHead } from '../scripts/scan.js';
 import { clip, DEFAULT_REPO, ensure, headline, idFor, normalize, REPO_PATTERN, readConfig, redactor, roots, signature } from '../scripts/state.js';
 import { AWS_KEY, fixture, GH_TOKEN, isolatedPath, JWT, transcripts, wholeWordPrefix } from './_report_helpers.js';
 
@@ -56,6 +56,15 @@ test('transcript readers keep only jstack-related failures inside the window', (
     assert.equal(codex.length, 1); assert.equal(codex[0].surface, 'jst report'); assert.match(codex[0].text, /exit 2/);
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
+test('AGY scanner reports failed jstack tool steps without including raw arguments', () => {
+  const at = '2026-12-03T04:00:00Z';
+  const row = { status: 'ERROR', type: 'GENERIC', source: 'MODEL', created_at: at,
+    content: 'The command exited with code 2.', tool_calls: [{ name: 'run_command', args: { CommandLine: 'jst status --private fixture' } }] };
+  const lines = [row, { ...row, status: 'DONE' }, { ...row, tool_calls: [] }, { ...row, source: 'USER_EXPLICIT' }].map(item => JSON.stringify(item));
+  const found = agyFailures(lines, Date.parse(at) - 1, Date.parse(at) + 1);
+  assert.deepEqual(found.map(item => [item.host, item.surface, item.text]), [['agy', 'jst status', row.content]]);
+});
+
 test('Codex custom tool output detects failed jstack calls without treating successful or unrelated calls as failures', () => {
   const at = new Date().toISOString(), since = Date.now() - 60_000, until = Date.now() + 60_000;
   const rows = [

@@ -50,10 +50,22 @@ export function sourcePath(root: string, logical: string): string {
   for (const entry of catalog.entries) {
     const prefix = `skills/${entry.owner}`;
     if (logical === prefix || logical.startsWith(prefix + '/')) return join(root, authoredSkillPath(entry), logical.slice(prefix.length));
-    const native = `hosts/codex/skills/${entry.owner}`;
-    if (logical === native || logical.startsWith(native + '/')) return join(root, 'hosts/codex', authoredSkillPath(entry), logical.slice(native.length));
+    for (const host of ['codex', 'agy']) {
+      const native = `hosts/${host}/skills/${entry.owner}`;
+      if (logical === native || logical.startsWith(native + '/')) return join(root, 'hosts', host, authoredSkillPath(entry), logical.slice(native.length));
+    }
   }
   return join(root, logical);
+}
+
+export function selectedSkillBody(root: string, owner: string, host?: string): string {
+  if (host === 'codex' || host === 'agy') {
+    for (const logical of [`hosts/${host}/skills/${owner}/SKILL.md`, `skills/${owner}/SKILL.${host}.md`]) {
+      const path = sourcePath(root, logical);
+      if (existsSync(path)) return path;
+    }
+  }
+  return sourcePath(root, `skills/${owner}/SKILL.md`);
 }
 
 export function deliveryPath(catalog: SkillCatalog | undefined, source: string): string {

@@ -14,8 +14,8 @@ import type {
   AntigravityUsageLimits,
 } from '../types.js';
 import { colorize, getTheme } from '../utils/colors.js';
-import { ICON } from '../utils/emoji.js';
 import { isAntigravityInstalled, fetchAntigravityUsage } from '../utils/antigravity-client.js';
+import { antigravityStdinLimits } from '../utils/antigravity-quota.js';
 import { formatUsageWithReset } from './usage-format.js';
 import { debugLog } from '../utils/debug.js';
 
@@ -23,6 +23,7 @@ import { debugLog } from '../utils/debug.js';
  * Shared install check + fetch for both widgets
  */
 async function getLimits(ctx: WidgetContext): Promise<AntigravityUsageLimits | null | 'uninstalled'> {
+  if (ctx.stdin.product === 'antigravity') return antigravityStdinLimits(ctx.stdin);
   const installed = await isAntigravityInstalled();
   debugLog('antigravity', 'isAntigravityInstalled:', installed);
   if (!installed) {
@@ -53,10 +54,10 @@ export const antigravityUsageWidget: Widget<AntigravityUsageData> = {
 
   render(data: AntigravityUsageData, ctx: WidgetContext): string {
     const theme = getTheme();
-    const icon = colorize(ICON.antigravity, theme.info);
+    const icon = colorize('AGY', theme.info);
 
     if (data.isError) {
-      return `${icon} Antigravity ${colorize(ICON.warning, theme.warning)}`;
+      return `${icon} Antigravity ${colorize('--', theme.warning)}`;
     }
 
     if (data.groups.length === 0) {
@@ -65,6 +66,12 @@ export const antigravityUsageWidget: Widget<AntigravityUsageData> = {
 
     const parts = data.groups.map((group) => {
       const label = colorize(group.label, theme.secondary);
+      if (group.fiveHour && group.weekly) {
+        const format = (window: typeof group.fiveHour) => window?.usedPercent != null
+          ? formatUsageWithReset(window.usedPercent, window.resetAt, ctx.translations)
+          : colorize('--', theme.secondary);
+        return `${label} 5h ${format(group.fiveHour)} 7d ${format(group.weekly)}`;
+      }
       if (group.usedPercent !== null) {
         return `${label} ${formatUsageWithReset(group.usedPercent, group.resetAt, ctx.translations)}`;
       }
@@ -96,10 +103,10 @@ export const antigravityUsageAllWidget: Widget<AntigravityUsageAllData> = {
 
   render(data: AntigravityUsageAllData, ctx: WidgetContext): string {
     const theme = getTheme();
-    const icon = colorize(ICON.antigravity, theme.info);
+    const icon = colorize('AGY', theme.info);
 
     if (data.isError) {
-      return `${icon} Antigravity ${colorize(ICON.warning, theme.warning)}`;
+      return `${icon} Antigravity ${colorize('--', theme.warning)}`;
     }
 
     if (data.buckets.length === 0) {

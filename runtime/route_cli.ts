@@ -56,12 +56,13 @@ export function probe(host: string): { host: string; installed: boolean; version
   const help = spawnSync(binary, host === 'codex' ? ['exec', '--help'] : ['--help'], { encoding: 'utf8', timeout: 5000 });
   const text = help.stdout ?? '';
   return { host, installed: true, version: version.status === 0 ? version.stdout.trim() : 'unknown', inferenceTested: false,
-    capabilities: help.status === 0 ? ['--model', '--effort', '--sandbox', '--tools', '--permission-mode', '--strict-mcp-config', '--mcp-config', '--restricted', '--settings', '--no-session-persistence'].filter(flag => text.includes(flag)) : [] };
+    capabilities: help.status === 0 ? ['--model', '--effort', '--sandbox', '--tools', '--permission-mode', '--strict-mcp-config', '--mcp-config', '--restricted', '--settings', '--no-session-persistence', '--mode', '--disable-slash-commands', '--output-format'].filter(flag => text.includes(flag)) : [] };
 }
 export function cliInvocation(d: Decision): { command: string; args: string[] } {
   const c = d.selected!, r = d.request;
   if (c.transport !== 'cli' || r.contextMode !== 'fresh') throw new Error('Not a fresh CLI decision');
   if (c.host === 'codex') return { command: 'codex', args: ['exec', '--sandbox', r.access, '--skip-git-repo-check', '-C', r.cwd, '-m', c.model, ...(d.effort ? ['-c', `model_reasoning_effort=${JSON.stringify(d.effort)}`] : []), '-'] };
+  if (c.host === 'agy') throw new Error('AGY CLI read-only enforcement is unverified; use an authorized native transport');
   if (r.access !== 'read-only' || r.tools.some(t => t !== 'Read')) throw new Error('Claude CLI adapter supports read-only supplied context or Read only');
   return { command: 'claude', args: ['-p', '--model', c.model, '--tools', r.tools.join(','), '--permission-mode', 'dontAsk', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--disable-slash-commands', '--restricted', '--settings', '{"disableAllHooks":true}', '--no-session-persistence', ...(d.effort ? ['--effort', d.effort] : [])] };
 }

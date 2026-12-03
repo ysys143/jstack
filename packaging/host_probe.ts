@@ -11,8 +11,8 @@ import { skillExports } from '../runtime/skill_catalog.js';
 export const write = writeJson;
 export function environment(home: string): NodeJS.ProcessEnv {
   mkdirSync(join(home, '.codex'), { recursive: true }); mkdirSync(join(home, '.claude'), { recursive: true });
-  const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: join(home, '.claude'), XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_STATE_HOME: join(home, '.state') };
-  for (const key of Object.keys(env)) if (['API_KEY','AUTH_TOKEN','OAUTH_TOKEN'].some(token => key.includes(token)) || key === 'CLAUDECODE') delete (env as NodeJS.ProcessEnv)[key];
+  const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: join(home, '.claude'), XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_STATE_HOME: join(home, '.state'), XDG_DATA_HOME: join(home, '.local', 'share') };
+  for (const key of Object.keys(env)) if (['API_KEY','AUTH_TOKEN','OAUTH_TOKEN'].some(token => key.includes(token)) || key === 'CLAUDECODE' || key.startsWith('ANTIGRAVITY_')) delete (env as NodeJS.ProcessEnv)[key];
   return env;
 }
 function appServerRequest(cwd: string, env: NodeJS.ProcessEnv, method: string): Promise<any[]> {
@@ -51,6 +51,14 @@ export function skillRows(messages: any[]): any[] {
 function files(root: string): string[] { return readdirSync(root, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(join(root,entry.name)) : [join(root,entry.name)]); }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const inside = (root: string, target: string) => { const rel = relative(root,target); return !isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep); };
+export function validateAgyDiscovery(report: any, nativeExit: number, expected: number): void {
+  if (report?.manifest !== '.antigravity-plugin/plugin.json' || report.components?.skills !== expected ||
+      report.components.agents !== 0 || !report.components.hooks || !Array.isArray(report.findings)) throw new Error('Invalid AGY native validator inventory');
+  const findings = report.findings.filter((row: any) => row.severity !== 'note');
+  const allowed = findings.length === 0 || findings.length === 1 && findings[0].severity === 'warning' &&
+    findings[0].file === 'hooks/hooks.json' && findings[0].message === 'never loaded: plugin hooks are read only from hooks.json at the plugin root';
+  if (!allowed || nativeExit !== Number(findings.length > 0)) throw new Error('Unexpected AGY plugin diagnostics (see command evidence)');
+}
 export async function probe(packageRoot: string, root: string, hosts: string[], privateValues: string[] = []): Promise<boolean> {
   packageRoot = realpathSync(packageRoot); checkPackage(packageRoot,privateValues);
   const receipt = JSON.parse(readFileSync(join(packageRoot,'package-receipt.json'),'utf8')) as PackageReceipt, names = receipt.publicSkills;
@@ -62,19 +70,41 @@ export async function probe(packageRoot: string, root: string, hosts: string[], 
   const results: any[] = [];
   for (const host of hosts) {
     const folder = join(root,host), home = join(folder,'home'), env = environment(home), commands: unknown[] = [], row: any = {host,modelInferenceTested:false};
-    const run = (argv: string[]) => {
+    const run = (argv: string[], acceptWarning = false) => {
       const out = spawnSync(argv[0],argv.slice(1),{cwd:folder,env,encoding:'utf8',timeout:50_000,maxBuffer:16*1024*1024});
       commands.push({argv,rc:out.status,stdout:out.stdout,stderr:out.stderr}); write(join(folder,'commands.json'),commands);
-      if (out.status !== 0) throw new Error(`${host} command failed: ${argv.slice(0,3).join(' ')} (${out.error?.message ?? out.status})`);
+      if (out.status !== 0 && !(acceptWarning && out.status === 1)) throw new Error(`${host} command failed: ${argv.slice(0,3).join(' ')} (${out.error?.message ?? out.status})`);
+      lastExit = out.status;
       return out.stdout;
     };
+    let lastExit = 0;
     try {
       row.version = run([host,'--version']).trim();
-      run([host,'plugin','marketplace','add',market]); run([host,'plugin',host === 'claude' ? 'install' : 'add',`jstack@${marketplace}`]); run([host,'plugin','list']);
-      const entries = files(join(home,`.${host}/plugins/cache`)).filter(path => path.endsWith('/SKILL.md') && path.includes(`/entries/${host}/`)).sort();
+      let cache: string;
+      if (host === 'agy') {
+        const input = join(market, 'plugins', 'jstack');
+        const validation = JSON.parse(run([host, 'plugin', 'validate', input, '--strict', '--json'], true));
+        validateAgyDiscovery(validation, lastExit, names.length);
+        row.strictExit = lastExit;
+        row.nativeHookGroups = validation.components.hooks;
+        run([host, 'plugin', 'install', input]);
+        const listing = JSON.parse(run([host, 'plugin', 'list', '--json']));
+        cache = join(home, '.gemini', 'config', 'plugins', 'jstack');
+        if (!Array.isArray(listing) || listing.length !== 1 || listing[0].name !== 'jstack' || listing[0].enabled !== true ||
+            listing[0].version !== receipt.version || realpathSync(listing[0].path) !== realpathSync(cache) ||
+            !same([...listing[0].skills].sort(), [...names].sort())) throw new Error('AGY native registry differs from the delivered skills or installation');
+        row.nativeDiscoveryCount = listing[0].skills.length;
+        row.nativeAgents = validation.components.agents;
+      } else {
+        run([host,'plugin','marketplace','add',market]);
+        run([host,'plugin',host === 'claude' ? 'install' : 'add',`jstack@${marketplace}`]);
+        run([host,'plugin','list']);
+        cache = join(home,`.${host}/plugins/cache`);
+      }
+      const entries = files(cache).filter(path => path.endsWith(sep + 'SKILL.md') && path.includes(sep + 'entries' + sep + host + sep)).sort();
       if (entries.length !== names.length || !same(entries.map(path => dirname(path).split(sep).at(-1)).sort(),names)) throw new Error('cached public names differ');
       const roots = new Set(entries.map(path => {
-        const entry = exports.find(entry => path.endsWith(`/entries/${host}/${entry.path}/SKILL.md`));
+        const entry = exports.find(entry => path.split(sep).join('/').endsWith(`/entries/${host}/${entry.path}/SKILL.md`));
         if (!entry) throw new Error('Cached skill has an undeclared hierarchy');
         return realpathSync(resolve(dirname(path), ...Array(2 + entry.path.split('/').length).fill('..')));
       })); if (roots.size !== 1) throw new Error('multiple active cache roots');
@@ -87,9 +117,10 @@ export async function probe(packageRoot: string, root: string, hosts: string[], 
           return expected.length;
         };
         row.nativeDiscoveryCount = check('Skills',[...names,...readdirSync(join(packageRoot,'hosts/claude/commands')).filter(x=>x.endsWith('.md')).map(x=>x.slice(0,-3))]);
-        row.nativeAgents = check('Agents',readdirSync(join(packageRoot,'agents')).filter(x=>x.endsWith('.md')).map(x=>x.slice(0,-3)));
+        const agentDir = existsSync(join(packageRoot, 'hosts/claude/agents')) ? 'hosts/claude/agents' : 'agents';
+        row.nativeAgents = check('Agents',readdirSync(join(packageRoot,agentDir)).filter(x=>x.endsWith('.md')).map(x=>x.slice(0,-3)));
         row.nativeHookEvents = check('Hooks',Object.keys(JSON.parse(readFileSync(join(packageRoot,'hooks/hooks.json'),'utf8')).hooks));
-      } else {
+      } else if (host === 'codex') {
         const messages = await codexSkills(folder,env); write(join(folder,'discovery.json'),messages);
         const found = skillRows(messages).filter(row=>row.name.startsWith('jstack:'));
         if (!same(found.map(row=>row.name).sort(),names.map(name=>'jstack:'+name)) || found.some(row=>!inside(installed,realpathSync(row.path)))) throw new Error('Codex native skills/list differs from declared names or installation');
@@ -133,10 +164,12 @@ export async function probe(packageRoot: string, root: string, hosts: string[], 
 }
 export async function main(argv=process.argv.slice(2)): Promise<number> {
   const args = new Map<string,string>();
-  for(let i=0;i<argv.length;i+=2) { if(argv[i]==='--help'){console.log('host_probe.js --package DIRECTORY [--output DIRECTORY] [--host claude|codex|both]');return 0;} if(!['--package','--output','--host','--private-values'].includes(argv[i]) || !argv[i+1]) throw new Error('Invalid probe arguments'); args.set(argv[i],argv[i+1]); }
-  if(!args.has('--package')) throw new Error('--package is required'); const host=args.get('--host')??'both'; if(!['both','claude','codex'].includes(host)) throw new Error('Invalid host');
+  for(let i=0;i<argv.length;i+=2) { if(argv[i]==='--help'){console.log('host_probe.js --package DIRECTORY [--output DIRECTORY] [--host claude|codex|agy|all|both]');return 0;} if(!['--package','--output','--host','--private-values'].includes(argv[i]) || !argv[i+1]) throw new Error('Invalid probe arguments'); args.set(argv[i],argv[i+1]); }
+  if(!args.has('--package')) throw new Error('--package is required'); const host=args.get('--host')??'all'; if(!['both','all','claude','codex','agy'].includes(host)) throw new Error('Invalid host');
   const root=args.has('--output')?resolve(args.get('--output')!):mkdtempSync(join(tmpdir(),'jstack-host-probe-')); if(args.has('--output'))mkdirSync(root,{recursive:false});
   const values=args.has('--private-values')?JSON.parse(readFileSync(args.get('--private-values')!,'utf8')):[]; if(!Array.isArray(values)||values.some(x=>typeof x!=='string'))throw new Error('private comparison must be a list of strings');
-  console.log('Evidence:',root); return await probe(resolve(args.get('--package')!),root,host==='both'?['claude','codex']:[host],values)?0:1;
+  const pkg = resolve(args.get('--package')!);
+  const hosts = host === 'all' ? [...checkPackage(pkg, values).hosts] : host === 'both' ? ['claude', 'codex'] : [host];
+  console.log('Evidence:',root); return await probe(pkg,root,hosts,values)?0:1;
 }
 if(isMain(import.meta.url))main().then(code=>{process.exitCode=code;}).catch(error=>{console.error(String(error));process.exitCode=2;});

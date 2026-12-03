@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 export type TaskKind = 'extract' | 'implement' | 'design' | 'review';
 export type Access = 'read-only' | 'workspace-write';
 export interface Candidate {
-  id: string; model: string; host: 'codex' | 'claude'; transport: 'native' | 'cli';
+  id: string; model: string; host: 'codex' | 'claude' | 'agy'; transport: 'native' | 'cli';
   available: boolean; tools: string[]; access: Access[]; contextTokens: number;
   efforts: string[]; contextModes: string[]; runtimeVersion?: string;
   measurement?: { reviewed: true; contextKey: string; samples: number; successes: number; cost?: number; latencyMs?: number };
@@ -41,7 +41,7 @@ export function validateRequest(value: unknown): asserts value is RouteRequest {
   if (r.ownedFiles.some(p => p.startsWith('/') || p.includes('\\') || p.split('/').some(x => ['', '.', '..'].includes(x)))) throw new Error('ownedFiles must be exact relative paths');
   if (!Array.isArray(r.candidates) || new Set(r.candidates.map(c => c.id)).size !== r.candidates.length) throw new Error('Invalid or duplicate candidates');
   for (const c of r.candidates) {
-    if (!c || !strings([c.id, c.model]) || !['native', 'cli'].includes(c.transport) || !['codex', 'claude'].includes(c.host) || typeof c.available !== 'boolean' || !strings(c.tools) || !strings(c.access) || c.access.some(x => !['read-only', 'workspace-write'].includes(x)) || !strings(c.efforts) || !strings(c.contextModes) || !finite(c.contextTokens)) throw new Error('Invalid candidate capabilities');
+    if (!c || !strings([c.id, c.model]) || !['native', 'cli'].includes(c.transport) || !['codex', 'claude', 'agy'].includes(c.host) || typeof c.available !== 'boolean' || !strings(c.tools) || !strings(c.access) || c.access.some(x => !['read-only', 'workspace-write'].includes(x)) || !strings(c.efforts) || !strings(c.contextModes) || !finite(c.contextTokens)) throw new Error('Invalid candidate capabilities');
     const m = c.measurement;
     if (m && (m.reviewed !== true || !strings([m.contextKey]) || !Number.isInteger(m.samples) || m.samples < 2 || !Number.isInteger(m.successes) || m.successes < 0 || m.successes > m.samples || (m.cost !== undefined && !finite(m.cost)) || (m.latencyMs !== undefined && !finite(m.latencyMs)))) throw new Error('Invalid reviewed measurement; one run is not a rate');
   }
@@ -72,6 +72,7 @@ export function select(r: RouteRequest, options: { attempt?: 1 | 2; failedModel?
     else if (r.effort && !c.efforts.includes(r.effort)) reason = 'effort override unsupported';
     // A local bridge cannot provide a hard monetary cap for subscription/opaque billing.
     else if (r.maxCost !== undefined) reason = 'hard monetary cap cannot be enforced by this transport';
+    else if (c.transport === 'cli' && c.host === 'agy') reason = 'AGY CLI read-only enforcement is unverified';
     else if (c.transport === 'cli' && (r.contextMode !== 'fresh' || c.host === 'claude' && (r.access !== 'read-only' || r.tools.some(t => t !== 'Read')))) reason = 'CLI adapter cannot enforce these requirements';
     if (reason) out.excluded.push({ id: c.id, reason });
     return !reason;

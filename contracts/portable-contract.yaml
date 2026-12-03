@@ -10,7 +10,7 @@ layout:
   requirements:
     - "Create portable user and project assets in .agents first; host adapters may import or register them without creating a competing canonical copy."
     - "Install jstack as one native plugin package. Never place the complete package beneath .claude/skills, .codex/skills, or .agents/skills."
-    - "Claude consumes jstack through its native marketplace and plugin cache; Codex consumes jstack through its native .agents plugin registry and cache."
+    - "Claude consumes jstack through its native marketplace and plugin cache; Codex consumes jstack through its native .agents plugin registry and cache; Antigravity CLI consumes jstack through its native plugin directory and registration."
     - "CLAUDE_CONFIG_DIR and CODEX_HOME override host state locations without changing the portable source contract."
     - "Generated host entries are package adapters. They do not become a second source tree."
     - "Public discovery and conditional support ownership are declared in contracts/skill-catalog.json and governed by contracts/skill-catalog.md; category directories do not create router skills."

@@ -1,6 +1,6 @@
 ---
 name: create-formal-verification-skill
-description: "Formally verify the riskiest code and leave a project-local verify skill. Triggers: 형식 검증, 모델 검사."
+description: "Verify risky code and leave a local verify skill. Triggers: 형식 검증, 모델 검사."
 ---
 
 # create-formal-verification-skill

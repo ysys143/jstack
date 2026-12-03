@@ -11,7 +11,7 @@ export interface ModelRoutingState {
   point: 'model-routing'; kind: 'extract' | 'implement' | 'design' | 'review';
   impact: 'low' | 'high'; constraints: 'simple' | 'complex';
   access: 'read-only' | 'workspace-write'; attempt: 1 | 2;
-  eligible: { id: string; host: 'claude' | 'codex'; transport: 'native' | 'cli'; contextTokens: number }[];
+  eligible: { id: string; host: 'claude' | 'codex' | 'agy'; transport: 'native' | 'cli'; contextTokens: number }[];
 }
 export interface TaskSizeState {
   point: 'task-size'; workType: 'coding' | 'research' | 'document' | 'daily';
@@ -56,7 +56,7 @@ export function validateJevState(state: JevState): void {
       ![1,2].includes(state.attempt) || !Array.isArray(state.eligible) || state.eligible.length < 1 || state.eligible.length > 64 ||
       new Set(state.eligible.map(row=>row.id)).size !== state.eligible.length ||
       state.eligible.some(row=>!object(row) || !sameKeys(row, ['id','host','transport','contextTokens']) || !safeId(row.id) ||
-        !oneOf(row.host, ['claude','codex']) || !oneOf(row.transport, ['native','cli']) || !boundedCount(row.contextTokens)))
+        !oneOf(row.host, ['claude','codex','agy']) || !oneOf(row.transport, ['native','cli']) || !boundedCount(row.contextTokens)))
       throw new JevConfigError('model-routing state contains an unapproved field or value');
   } else if (state.point === 'task-size') {
     if (!sameKeys(state, ['point','workType','impact','constraints','changedFileCount','independentPartCount','delegationAllowed']) ||

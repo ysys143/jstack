@@ -10,9 +10,13 @@
  * @handbook 3.5-display-mode-presets
  */
 export interface StdinInput {
+  product?: string;
+  quota?: Record<string, AntigravityQuotaSample>;
+  plan_tier?: string;
   model: {
     id: string;
     display_name: string;
+    effort?: string;
   };
   workspace: {
     current_dir: string;
@@ -479,8 +483,9 @@ export type EffortLevel = 'max' | 'xhigh' | 'high' | 'medium' | 'low';
 export interface ModelData {
   id: string;
   displayName: string;
-  effortLevel: EffortLevel;
+  effortLevel: EffortLevel | null;
   fastMode: boolean;
+  antigravity?: boolean;
 }
 
 export interface ContextData {
@@ -691,23 +696,29 @@ export interface GeminiUsageAllData {
   isError?: boolean;
 }
 
-/**
- * Antigravity CLI usage limits from Google Code Assist API.
- * Quota is shared per model family (weekly window); `groups` mirrors agy's
- * own family grouping while `buckets` keeps the raw per-model entries.
- */
+export interface AntigravityQuotaSample {
+  remaining_fraction?: number;
+  reset_time?: string;
+  reset_in_seconds?: number;
+  disabled?: boolean;
+}
+
+export interface AntigravityQuotaWindow {
+  usedPercent: number | null;
+  resetAt: string | null;
+}
+
+export interface AntigravityUsageGroup extends AntigravityQuotaWindow {
+  label: string;
+  fiveHour?: AntigravityQuotaWindow;
+  weekly?: AntigravityQuotaWindow;
+}
+
+/** Quota buckets accepted from AGY statusLine stdin or agy usage --json. */
 export interface AntigravityUsageLimits {
-  /** Current model from settings.json (display-name style) */
   model?: string;
-  /** Plan type from loadCodeAssist (when provided) */
   planType?: string;
-  /** Model-family groups sharing a weekly quota window */
-  groups: Array<{
-    label: string;
-    usedPercent: number | null;
-    resetAt: string | null;
-  }>;
-  /** Per-model buckets from fetchAvailableModels */
+  groups: AntigravityUsageGroup[];
   buckets: Array<{
     modelId: string;
     label: string;
@@ -1080,7 +1091,7 @@ export interface CLIUsageInfo {
   plan?: string;
   buckets?: BucketUsageInfo[];
   /** Family-group quota rows for CLIs with grouped limits (e.g., Antigravity) */
-  groups?: Array<{ label: string; usedPercent: number | null; resetAt: string | null }>;
+  groups?: AntigravityUsageGroup[];
 }
 
 /**

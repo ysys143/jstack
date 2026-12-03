@@ -207,6 +207,15 @@ jobs:
           # execute them, unless a manual run sets skip_deletion.
           if { [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; } && [ "$SKIP_DELETION" != true ]; then args+=(--deletion); fi
           node dist/packaging/run_contracts.js "${args[@]}"
+      - name: Verify AGY discovery when the native CLI is provisioned
+        if: env.JSTACK_MINIMAL_LANE != '1'
+        shell: bash
+        run: |
+          if command -v agy >/dev/null; then
+            node dist/packaging/host_probe.js --package "$RUNNER_TEMP/jstack-contracts/package" --host agy
+          else
+            echo "::notice::AGY native discovery NOT RUN (agy is not provisioned); portable tests ran in this job."
+          fi
       - name: Check delivery membership and source paths
         if: env.JSTACK_MINIMAL_LANE != '1'
         env:

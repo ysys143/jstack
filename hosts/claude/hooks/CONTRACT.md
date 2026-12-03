@@ -1119,3 +1119,17 @@ openai/codex hook engine source). On Windows the hook does nothing, because the
 launcher is a POSIX script; the Windows CI job runs the substituted command
 through `cmd.exe`. A live Codex session on either OS, including its trust review,
 is unverified.
+
+## Antigravity CLI
+
+The packaged root `hooks.json` uses AGY named groups. jstack connects
+`PreToolUse` for run_command, write_file, edit_file, and read_file. Denials
+return exit 0 and an AGY decision envelope. A failed hook process is a
+host-side execution error, which AGY can ignore. SessionStart links the
+launcher and injects recent project changes using the workspace in stdin.
+
+The first AGY integration registers SessionStart and PreToolUse. AGY
+PostToolUse exposes the call and an error field. Follow-up diagnostics that
+need conversation context belong in an independently verified PostInvocation
+implementation. AGY launch does not register the Claude statusLine repair hook
+or the asynchronous Stop commit hook.

@@ -47,8 +47,8 @@ function getLimitData(limits: UsageLimits | null | undefined, key: LimitKey): Ra
 /**
  * Check if Anthropic rate limits should be hidden (z.ai uses different quota system)
  */
-function shouldHideAnthropicLimits(): boolean {
-  return isZaiProvider();
+function shouldHideAnthropicLimits(ctx: WidgetContext): boolean {
+  return ctx.stdin.product === 'antigravity' || isZaiProvider();
 }
 
 /**
@@ -59,7 +59,7 @@ export const rateLimit5hWidget: Widget<RateLimitData> = {
   name: '5h Rate Limit',
 
   async getData(ctx: WidgetContext): Promise<RateLimitData | null> {
-    if (shouldHideAnthropicLimits()) return null;
+    if (shouldHideAnthropicLimits(ctx)) return null;
     const data = getLimitData(ctx.rateLimits, 'five_hour');
     // Show warning if API failed (only in this widget to avoid duplicates)
     return data ?? { utilization: 0, resetsAt: null, isError: true };
@@ -78,7 +78,7 @@ export const rateLimit7dWidget: Widget<RateLimitData> = {
   name: '7d Rate Limit',
 
   async getData(ctx: WidgetContext): Promise<RateLimitData | null> {
-    if (shouldHideAnthropicLimits()) return null;
+    if (shouldHideAnthropicLimits(ctx)) return null;
     return getLimitData(ctx.rateLimits, 'seven_day');
   },
 
@@ -101,7 +101,7 @@ export const rateLimit7dSonnetWidget: Widget<RateLimitData> = {
   name: '7d Sonnet Rate Limit',
 
   async getData(ctx: WidgetContext): Promise<RateLimitData | null> {
-    if (shouldHideAnthropicLimits()) return null;
+    if (shouldHideAnthropicLimits(ctx)) return null;
     if (ctx.config.plan !== 'max') return null;
     return getLimitData(ctx.rateLimits, 'seven_day_sonnet');
   },
@@ -123,7 +123,7 @@ export const rateLimit7dFableWidget: Widget<RateLimitData> = {
   name: '7d Fable Rate Limit',
 
   async getData(ctx: WidgetContext): Promise<RateLimitData | null> {
-    if (shouldHideAnthropicLimits()) return null;
+    if (shouldHideAnthropicLimits(ctx)) return null;
     if (ctx.config.plan !== 'max') return null;
     return getLimitData(ctx.rateLimits, 'seven_day_fable');
   },

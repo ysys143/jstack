@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { configuredModel, HELP, main, measuredPluginTokens } from '../scripts/main.js';
 import { loadRules, rulesFile, verifyDocs, type Fetcher } from '../scripts/rules.js';
+import { inventoryAgy } from '../scripts/inventory.js';
 import type { HostInventory } from '../scripts/types.js';
 
 const NOW = Date.parse('2026-10-06T00:00:00Z'), SECRETS = ['tok-SECRET-123', 'env-SECRET-456', 'hdr-SECRET-789', 'query-SECRET-0'];
@@ -68,8 +69,31 @@ test('audits both hosts against a package: drift first, measured cost, collision
   const report = JSON.parse(json.stdout);
   assert.equal(report.schemaVersion, 1); assert.equal(report.docs, undefined, 'documentation is fetched only with --verify-docs');
   assert.ok(report.findings.some((f: { code: string }) => f.code === 'ineffective-override'));
-  assert.deepEqual(report.hosts.map((row: { host: string }) => row.host), ['claude', 'codex']);
+  assert.deepEqual(report.hosts.map((row: { host: string }) => row.host), ['claude', 'codex', 'agy']);
   for (const secret of SECRETS) { assert.ok(!result.stdout.includes(secret), secret); assert.ok(!json.stdout.includes(secret), secret); }
+});
+
+test('AGY inventory uses CLI skill precedence and reads named hook groups without their argument values', t => {
+  const { h, project } = fixture(t);
+  const write = (file: string, text: string) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); };
+  const config = join(h, '.gemini', 'config');
+  const app = join(h, '.gemini', 'antigravity-cli');
+  const root = join(config, 'plugins', 'jstack');
+  const skill = '---\nname: plan\ndescription: Example plan fixture.\n---\n';
+  write(join(config, 'skills', 'plan', 'SKILL.md'), skill);
+  write(join(app, 'skills', 'plan', 'SKILL.md'), skill);
+  write(join(root, '.antigravity-plugin', 'plugin.json'), JSON.stringify({ skills: ['./entries/agy/plan'] }));
+  write(join(root, 'entries', 'agy', 'plan', 'SKILL.md'), skill);
+  write(join(root, 'hooks.json'), JSON.stringify({ jstack: { enabled: true, SessionStart: [{ type: 'command', command: 'node payload/hooks/link-jst.js --token=' + SECRETS[0] }] } }));
+  const r = inventoryAgy({ home: h, project, runner: (_command, args, env) => {
+    assert.equal(env.HOME, h);
+    return { status: 0, stdout: args[0] === '--version' ? '1.5.22' : JSON.stringify([{ name: 'jstack', version: '0.0.1', enabled: true, path: root }]), stderr: '' };
+  } });
+  assert.deepEqual(r.entries.map(entry => entry.qualified), ['plan', 'jstack:plan']);
+  assert.match(r.entries[0].source, /antigravity-cli/);
+  assert.equal(r.hooks.length, 1);
+  assert.equal(r.hooks[0].event, 'SessionStart');
+  assert.doesNotMatch(JSON.stringify(r), new RegExp(SECRETS[0]));
 });
 
 test('a second enabled jstack blocks with exit 1; bad usage exits 2 without auditing', async t => {
@@ -163,7 +187,7 @@ test('a Claude-only jstack leaves the Codex listing and the Codex name collision
   assert.ok(codex(packaged).listing.every((row: { jstackChars: number }) => row.jstackChars > 0));
   const text = (await run(['--home', h], { extra, plugins: [claudePlugin] })).stdout;
   assert.match(text, /^jstack 1\.0\.0 installed at .* \(claude\): collisions, hooks and listing weight are checked against it\.$/m);
-  assert.match(text, /^No enabled jstack plugin on codex: collisions with jstack are not checked there\.$/m);
+  assert.match(text, /^No enabled jstack plugin on codex, agy: collisions with jstack are not checked there\.$/m);
   assert.match((await run(['--home', h, '--package', pkg], { extra })).stdout, /^jstack 1\.0\.0 package at .* \(claude, codex\): /m);
 });
 

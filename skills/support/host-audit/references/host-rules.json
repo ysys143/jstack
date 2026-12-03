@@ -363,6 +363,60 @@
       "hostVersion": "0.160.1"
     },
     {
+      "id": "agy.skills.locations",
+      "host": "agy",
+      "topic": "skill locations",
+      "statement": "AGY reads project .agents skills and personal config skills, with additional CLI global and shared directories.",
+      "source": "https://antigravity.google/docs/customization-discovery/",
+      "quote": "CLI also loads skills from",
+      "verifiedAt": "2026-12-03",
+      "hostVersion": "1.5.22"
+    },
+    {
+      "id": "agy.skills.precedence",
+      "host": "agy",
+      "topic": "skill precedence",
+      "statement": "CLI global and shared skills take priority over workspace and personal config. Plugin skills are namespaced.",
+      "source": "https://antigravity.google/docs/customization-discovery/",
+      "quote": "take priority over all of these",
+      "verifiedAt": "2026-12-03",
+      "hostVersion": "1.5.22"
+    },
+    {
+      "id": "agy.skills.body-bytes",
+      "host": "agy",
+      "topic": "skill body limit",
+      "statement": "The preloaded skill body limit applies after YAML frontmatter.",
+      "source": "https://antigravity.google/docs/skills/",
+      "quote": "Preloaded body limit",
+      "verifiedAt": "2026-12-03",
+      "hostVersion": "1.5.22",
+      "value": 24000,
+      "unit": "bytes"
+    },
+    {
+      "id": "agy.listing.budget",
+      "host": "agy",
+      "topic": "customization listing",
+      "statement": "Skills, agents, workflows and MCP tools share an aggregate customization budget.",
+      "source": "https://antigravity.google/docs/skills/",
+      "quote": "Aggregate customization budget",
+      "verifiedAt": "2026-12-03",
+      "hostVersion": "1.5.22",
+      "value": 20000,
+      "unit": "tokens"
+    },
+    {
+      "id": "agy.hooks.named-groups",
+      "host": "agy",
+      "topic": "plugin hook groups",
+      "statement": "Plugin hooks load from named groups in a root hooks.json. Tool events use matcher blocks and startup handlers are flat.",
+      "source": "https://antigravity.google/docs/build-plugins/",
+      "quote": "Each top-level key in",
+      "verifiedAt": "2026-12-03",
+      "hostVersion": "1.5.22"
+    },
+    {
       "id": "spec.skill.name",
       "host": "spec",
       "topic": "skill name",

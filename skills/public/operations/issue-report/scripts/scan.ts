@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Roots, type Candidate, type Redactor, signature, idFor, cap } from './state.js';
 
@@ -13,8 +13,8 @@ export function surfaceOf(text: string): string {
   const payload = /[\\/]payload[\\/]skills[\\/]([a-z][a-z0-9-]*)/.exec(text); if (payload) return payload[1];
   return 'jstack';
 }
-export interface Source { host: 'claude' | 'codex'; root: string; status: 'ok' | 'missing' | 'unreadable'; files: number; unreadable: number }
-export interface Found { host: 'claude' | 'codex'; observedAt: string; surface: string; error: string; text: string }
+export interface Source { host: 'claude' | 'codex' | 'agy'; root: string; status: 'ok' | 'missing' | 'unreadable'; files: number; unreadable: number }
+export interface Found { host: Source['host']; observedAt: string; surface: string; error: string; text: string }
 /** The signature uses the leading error lines; commands and later context vary between repeats. */
 export const errorHead = (error: string) => error.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 2).join('\n');
 const DECLINED = /^\[Request interrupted by user|^The user doesn't want to proceed|^User rejected/;
@@ -93,13 +93,53 @@ export function codexFailures(lines: string[], since: number, until: number): Fo
   return found;
 }
 
+export function agyFailures(lines: string[], since: number, until: number): Found[] {
+  const found: Found[] = [];
+  for (const line of lines) {
+    if (!line.includes('ERROR')) continue;
+    let row: any;
+    try { row = JSON.parse(line); } catch { continue; }
+    if (!within(row?.created_at, since, until) || row.source === 'USER_EXPLICIT' ||
+        (row.status !== 'ERROR' && row.type !== 'ERROR_MESSAGE')) continue;
+    const calls = Array.isArray(row.tool_calls) ? row.tool_calls.map((call: any) => text(call?.name) + ' ' + JSON.stringify(call?.args ?? '')) : [];
+    const content = text(row.content);
+    const related = [content, ...calls].find(jstackRelated);
+    if (related) {
+      const error = content || 'Antigravity reported a tool error';
+      found.push({ host: 'agy', observedAt: row.created_at, surface: surfaceOf(related), error, text: error });
+    }
+  }
+  return found;
+}
+
+function agyTranscripts(root: string, since: number, source: Source): string[] {
+  const files: string[] = [];
+  try {
+    const resolved = realpathSync(root);
+    for (const item of readdirSync(root, { withFileTypes: true })) {
+      if (!item.isDirectory()) continue;
+      const log = join(resolved, item.name, '.system_generated', 'logs', 'transcript.jsonl');
+      try {
+        if (realpathSync(log) !== log) { source.unreadable++; continue; }
+        const st = statSync(log);
+        if (st.isFile() && st.mtimeMs >= since) files.push(log);
+      }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') source.unreadable++; }
+    }
+  } catch { source.unreadable++; }
+  return files.sort();
+}
+
 export function scanSources(r: Roots, since: number, until: number, seen: Map<string, string>, redact: Redactor): ScanResult {
   const sources: Source[] = [], warnings: string[] = [], added: Candidate[] = [], duplicates: ScanResult['duplicates'] = [];
-  for (const [host, root, reader] of [['claude', join(r.claude, 'projects'), claudeFailures], ['codex', join(r.codex, 'sessions'), codexFailures]] as const) {
+  const locations = [['claude', join(r.claude, 'projects'), claudeFailures], ['codex', join(r.codex, 'sessions'), codexFailures]] as [Source['host'], string, typeof claudeFailures][];
+  try { if (statSync(r.agy).isDirectory()) locations.push(['agy', join(r.agy, 'brain'), agyFailures]); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') warnings.push('AGY transcript root was not accessible'); }
+  for (const [host, root, reader] of locations) {
     const source: Source = { host, root: redact(root), status: 'ok', files: 0, unreadable: 0 };
     sources.push(source);
     try { if (!statSync(root).isDirectory()) throw new Error('not a directory'); } catch { source.status = 'missing'; warnings.push(`${host} transcripts are not available at ${redact(root)}; this scan does not cover ${host}`); continue; }
-    for (const file of jsonl(root, since, source)) {
+    for (const file of (host === 'agy' ? agyTranscripts(root, since, source) : jsonl(root, since, source))) {
       let lines: string[]; try { lines = readFileSync(file, 'utf8').split('\n'); } catch { source.unreadable++; continue; }
       source.files++;
       for (const f of reader(lines, since, until)) {

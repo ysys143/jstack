@@ -10,7 +10,7 @@ export interface RulesFile { schemaVersion: 1; verifiedAt: string; rules: Rule[]
 export type Fetcher = (url: string, timeoutMs: number) => Promise<{ ok: boolean; text: string }>;
 
 const RULES_PATH = join('skills', 'support', 'host-audit', 'references', 'host-rules.json');
-const UNITS = ['chars', 'tokens', 'fraction', 'chars-per-token'];
+const UNITS = ['chars', 'tokens', 'bytes', 'fraction', 'chars-per-token'];
 
 /** The rules file beside the scripts (package layout), else found by walking up to the source tree (compiled `dist/`). */
 export function rulesFile(): string {
@@ -109,7 +109,7 @@ function newer(a: number[], b: number[]): boolean {
 /** Hosts whose installed version is newer than the newest one their rules were verified on. */
 export function newerHosts(rules: Rule[], versions: Partial<Record<Host, string>>): { host: Host; verifiedOn: string; installed: string }[] {
   const found: { host: Host; verifiedOn: string; installed: string }[] = [];
-  for (const host of ['claude', 'codex'] as const) {
+  for (const host of ['claude', 'codex', 'agy'] as const) {
     const installed = parts(versions[host] ?? '');
     let verifiedOn = '';
     for (const rule of rules) if (rule.host === host && rule.hostVersion && parts(rule.hostVersion).length && (!verifiedOn || newer(parts(rule.hostVersion), parts(verifiedOn)))) verifiedOn = rule.hostVersion;

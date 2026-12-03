@@ -46,7 +46,7 @@ export async function checkRelease(directory: string, privateValues: string[] = 
   const report = inspectPublic(root, privateValues); if (!report.passed) throw new BuildError(`Release publication boundary failed: ${JSON.stringify(report)}`);
   return { passed: true, version: checked.version, marketplace: record.marketplace, publicSkills: checked.publicSkills, scannedFiles: report.scannedFiles, pluginCount, sourceSha256: checked.sourceSha256, remotePublished: false, accepted: false };
 }
-/** Build the single-package marketplace for both hosts. */
+/** Build the single-package marketplace. The AGY CLI takes the plugin directory directly. */
 export async function createRelease(sourceRoot: string, outputRoot: string, privateValues: string[] = []) {
   const source = realpathSync(sourceRoot), output = resolve(outputRoot);
   let ancestor = dirname(output);
@@ -61,7 +61,8 @@ export async function createRelease(sourceRoot: string, outputRoot: string, priv
     const root = join(temp, 'marketplace');
     const built = await buildPackage(source, join(root, 'plugins/jstack'), privateValues);
     for (const [path, value] of Object.entries(registries())) writeJson(join(root, path), value);
-    writeFileSync(join(root, 'README.md'), '# jstack local marketplace\n\nA checked local candidate for both hosts. No remote publication has occurred.\n');
+    const agyNote = built.hosts.includes('agy') ? '\nAntigravity CLI accepts the included plugins/jstack directory directly.\n' : '';
+    writeFileSync(join(root, 'README.md'), '# jstack local marketplace\n\nA checked local candidate. No remote publication has occurred.\n' + agyNote);
     writeJson(join(root, 'release.json'), { schemaVersion: 1, marketplace: MARKETPLACE, name: 'jstack', version: built.version, sourceSha256: built.sourceSha256, packageFileCount: built.files, remotePublished: false });
     const checked = await checkRelease(root, privateValues); renameSync(root, output); return { ...checked, output };
   } finally { rmSync(temp, { recursive: true, force: true }); }

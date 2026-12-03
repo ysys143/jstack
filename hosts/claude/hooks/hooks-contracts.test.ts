@@ -5,6 +5,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { strToU8, zipSync } from 'fflate';
 import { autocommitEnabled, prompt } from './commit-session.js';
 import { DEFAULT_CONVENTIONS } from '../../../runtime/conventions.js';
 import { parsePublishSource, validate } from './validate_before_publish.js';
@@ -138,6 +139,46 @@ test('dispatcher normalizes Codex shell and patch events before applying guards'
     }
     finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+test('AGY camelCase inputs reach the shared guards and use native decisions', async t => {
+    const cwd = mkdtempSync(join(tmpdir(), 'jstack-agy-hook-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    writeFileSync(join(cwd, 'example file.hwpx'), zipSync({ 'mimetype': strToU8('application/hwp+zip') }, { level: 0 }));
+    const payload = (name: string, args: object) => ({ hookEventName: 'PreToolUse', conversationId: 'fixture', workspacePaths: [cwd], toolCall: { name, args } });
+    const documentText = 'avoid \u{1f431}';
+    const write = payload('write_file', { Path: 'example.md', Content: documentText });
+    const event = normalize(write, undefined, undefined, { PLUGIN_ROOT: '/codex-plugin' });
+    assert.equal(event.host, 'agy');
+    assert.equal(event.cwd, cwd);
+    const fixtures = [write,
+        payload('edit_file', { Path: 'example.md', Edits: [{ Replacement: documentText }] }),
+        payload('edit_file', { Path: 'example.md', Edits: JSON.stringify([{ Target: 'before', Replacement: documentText }]) }),
+        payload('run_command', { CommandLine: 'printf "\u{1f431}" > note.md' }),
+        payload('read_file', { Path: 'example file.hwpx' })];
+    for (const input of fixtures) {
+        const result = await dispatch(JSON.stringify(input), '', 'agy');
+        assert.equal(result.exitCode, 0);
+        assert.equal(JSON.parse(result.stdout).decision, 'deny', input.toolCall.name);
+    }
+    const allowed = await dispatch(JSON.stringify(payload('read_file', { Path: 'example.md' })), '', 'agy');
+    assert.deepEqual(JSON.parse(allowed.stdout), { decision: 'allow' });
+    const removal = payload('edit_file', { Path: 'example.md', Edits: JSON.stringify([{ Target: documentText, Replacement: 'ordinary text' }]) });
+    const edited = await dispatch(JSON.stringify(removal), '', 'agy');
+    assert.deepEqual(JSON.parse(edited.stdout), { decision: 'allow' });
+});
+
+test('AGY SessionStart injects changes from the workspace in stdin', t => {
+    const project = mkdtempSync(join(tmpdir(), 'jstack-agy-start-'));
+    t.after(() => rmSync(project, { recursive: true, force: true }));
+    mkdirSync(join(project, 'docs'));
+    writeFileSync(join(project, 'docs', 'CHANGELOG.md'), 'Fixture change from the workspace\n');
+    const script = fileURLToPath(new URL('./load-recent-changes.js', import.meta.url));
+    const result = spawnSync(process.execPath, [script, '--host', 'agy'], {
+        input: JSON.stringify({ workspacePaths: [project] }), encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(JSON.parse(result.stdout).injectSteps[0].systemMessage.systemMessage, /Fixture change from the workspace/);
+});
+
 test('ai-attribution is selected for git and gh option forms and for no other command', () => {
     const cwd = process.cwd();
     const ids = (tool_name: string, tool_input: object) => applicable(normalize({ tool_name, tool_input, cwd }, 'PreToolUse', 'claude'), {}).map(policy => policy.id);

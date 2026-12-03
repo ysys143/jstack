@@ -30,7 +30,8 @@ export function distBytes(root: string): number {
 }
 export function checkCost(packageRoot: string) {
   const root = fs.realpathSync(packageRoot); if (!isDir(root)) throw new Error(`package tree missing: ${root}`);
-  const base = descriptions(path.join(root,'payload')); const hosts = ['claude','codex'].map(host => {
+  const base = descriptions(path.join(root,'payload')); const hostNames = ['claude', 'codex', ...(isDir(path.join(root, 'entries', 'agy')) ? ['agy'] : [])];
+  const hosts = hostNames.map(host => {
     const parts: Description[] = []; const entries = path.join(root,'entries',host);
     const visit = (dir: string) => { for (const name of names(dir)) {
       const child = path.join(dir, name);
@@ -38,15 +39,15 @@ export function checkCost(packageRoot: string) {
       else if (name === 'SKILL.md') {
         const front = /^---\n(.*?)\n---/s.exec(fs.readFileSync(child,'utf8').replace(/\r\n/g,'\n'));
         const match = front && /^description:\s*(.*?)(?=\n[a-z][a-z-]*:|(?![\s\S]))/ms.exec(front[1]!);
-        if (match) parts.push(['skill',path.basename(dir),toks(match[1]!.trim())]);
+        if (match) parts.push(['skill',path.basename(dir),toks(match[1]!.trim()) + (host === 'agy' ? toks(path.relative(root, child)) : 0)]);
       }
     } };
     visit(entries);
     parts.push(...base.filter(p => p[0] === 'manifest' || host === 'claude' && ['command','agent'].includes(p[0]))); return parts;
   });
   const sum = (parts: Description[]) => parts.reduce((n,p) => n+p[2],0);
-  const parts = sum(hosts[0]!) >= sum(hosts[1]!) ? hosts[0]! : hosts[1]!;
-  const out = {jstack: {always_on_tokens:sum(parts),dist_bytes:distBytes(root),budget:BUDGET.jstack,top:[...parts].sort((a,b)=>b[2]-a[2]).slice(0,5)}};
+  const parts = hosts.reduce((largest, current) => sum(current) > sum(largest) ? current : largest);
+  const out = {jstack: {always_on_tokens:sum(parts),host_estimates:Object.fromEntries(hostNames.map((host,index) => [host, sum(hosts[index]!)])),dist_bytes:distBytes(root),budget:BUDGET.jstack,top:[...parts].sort((a,b)=>b[2]-a[2]).slice(0,5)}};
   const bad = Number(out.jstack.always_on_tokens > BUDGET.jstack.always_on_tokens) + Number(out.jstack.dist_bytes > BUDGET.jstack.dist_bytes);
   return {code:bad ? 1 : 0,out,bad,count:parts.length};
 }

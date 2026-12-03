@@ -26,11 +26,23 @@ export interface Rendered {
 const joinText = (verdicts: Verdict[]) => verdicts.map(v => v.text.trim()).filter(Boolean).join('\n\n');
 // The host is explicit so a future divergence has one place to land; the fields used
 // below are accepted identically by both current contracts.
-export function render(_host: Host, event: string, verdicts: Verdict[]): Rendered {
+export function render(host: Host, event: string, verdicts: Verdict[]): Rendered {
     const denies = verdicts.filter(v => v.action === 'deny');
     // Unknown results are model-visible context: a missing check is never presented as a pass.
     const context = joinText(verdicts.filter(v => v.action === 'context' || v.action === 'diagnostic' || v.action === 'unknown').map(v => v.action === 'unknown' ? { ...v, text: `[UNKNOWN] ${v.policy}: ${v.text}` } : v));
     const message = joinText(verdicts.filter(v => v.action === 'message'));
+    if (host === 'agy') {
+        let output: Record<string, unknown> = {};
+        if (event === 'PreToolUse') {
+            output = { decision: denies.length ? 'deny' : 'allow' };
+            const reason = denies.length ? joinText(denies) || 'Blocked by jstack' : [context, message].filter(Boolean).join('\n\n');
+            if (reason) output.reason = reason;
+        } else if (event === 'SessionStart') {
+            const text = joinText(verdicts);
+            if (text) output.injectSteps = [{ systemMessage: { systemMessage: text } }];
+        }
+        return { stdout: JSON.stringify(output) + '\n', stderr: '', exitCode: 0 };
+    }
     if (event === 'PreToolUse') {
         const out: Record<string, unknown> = {};
         const specific: Record<string, unknown> = { hookEventName: 'PreToolUse' };
@@ -66,6 +78,7 @@ export function render(_host: Host, event: string, verdicts: Verdict[]): Rendere
  * for an event that includes a fail-closed guard. Exit code 2 with stderr blocks a
  * PreToolUse call on both hosts without depending on JSON parsing.
  */
-export function emergencyDeny(reason: string): Rendered {
+export function emergencyDeny(reason: string, host?: Host): Rendered {
+    if (host === 'agy') return render(host, 'PreToolUse', [{ action: 'deny', policy: 'dispatch', text: reason }]);
     return { stdout: '', stderr: `[BLOCK] ${reason}\n`, exitCode: 2 };
 }

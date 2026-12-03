@@ -1633,6 +1633,23 @@ describe('widgets', () => {
   });
 
   describe('antigravityUsageWidget', () => {
+    it('uses four native quota slots without checking or starting agy', async () => {
+      const installed = vi.spyOn(antigravityClient, 'isAntigravityInstalled').mockResolvedValue(false);
+      const fetch = vi.spyOn(antigravityClient, 'fetchAntigravityUsage').mockResolvedValue(null);
+      const ctx = createContext({ product: 'antigravity', quota: {
+        'gemini-5h': { remaining_fraction: 0.75 },
+        'gemini-weekly': { remaining_fraction: 0.5 },
+        '3p-5h': { remaining_fraction: 0, reset_time: '1970-01-01T00:00:00Z', reset_in_seconds: 0 },
+      } });
+      const data = await antigravityUsageWidget.getData(ctx);
+      expect(data).not.toBeNull();
+      const output = antigravityUsageWidget.render(data!, ctx).replace(/\x1b\[[0-9;]*m/g, '');
+      expect(output).toMatch(/Gemini.*5h.*25%.*7d.*50%.*Claude.*5h.*100%.*7d.*--/);
+      expect(output).not.toMatch(/\p{Extended_Pictographic}/u);
+      expect(installed).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
     it('should have correct id and name', () => {
       expect(antigravityUsageWidget.id).toBe('antigravityUsage');
       expect(antigravityUsageWidget.name).toBe('Antigravity Usage');
@@ -1691,7 +1708,7 @@ describe('widgets', () => {
       };
       const result = antigravityUsageWidget.render(data, ctx);
 
-      expect(result).toContain(ICON.antigravity);
+      expect(result).toContain('AGY');
       expect(result).toContain('Gemini');
       expect(result).toContain('27%');
       expect(result).toContain('Claude+GPT');
@@ -1713,9 +1730,9 @@ describe('widgets', () => {
       const data = { groups: [], isError: true };
       const result = antigravityUsageWidget.render(data, ctx);
 
-      expect(result).toContain(ICON.antigravity);
+      expect(result).toContain('AGY');
       expect(result).toContain('Antigravity');
-      expect(result).toContain(ICON.warning);
+      expect(result).toContain('--');
     });
   });
 
@@ -1763,7 +1780,7 @@ describe('widgets', () => {
       const data = { buckets: [], isError: true };
       const result = antigravityUsageAllWidget.render(data, ctx);
 
-      expect(result).toContain(ICON.warning);
+      expect(result).toContain('--');
     });
   });
 

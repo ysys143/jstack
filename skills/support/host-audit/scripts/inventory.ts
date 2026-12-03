@@ -179,6 +179,18 @@ function hookEntries(map: unknown, base: Omit<HookEntry, 'event' | 'matcher' | '
   return out;
 }
 
+export function agyHookEntries(config: unknown, base: Omit<HookEntry, 'event' | 'matcher' | 'handler'>, scope: Scope): HookEntry[] {
+  if (!isObject(config)) return [];
+  return Object.values(config).flatMap(group => {
+    if (!isObject(group) || group.enabled === false) return [];
+    return Object.entries(group).flatMap(([event, entries]) => {
+      if (!Array.isArray(entries)) return [];
+      if (event === 'PreToolUse' || event === 'PostToolUse') return hookEntries({ [event]: entries }, base, scope);
+      return entries.filter(isObject).map(handler => ({ ...base, event, matcher: '', handler: handlerId(handler, scope.root, scope.home) }));
+    });
+  });
+}
+
 /** An MCP server reduced to its shape: the command's basename and an endpoint's scheme and host. Nothing else of the entry is read. */
 function mcpServer(host: Host, name: string, config: unknown, base: { origin: Origin; source: string; plugin?: string; enabled?: boolean }, ctx: Reader): McpServer {
   const entry = isObject(config) ? config : {};
@@ -289,6 +301,11 @@ function claudePlugin(info: PluginInfo, root: string, home: string, sink: Sink, 
 function locate(host: Host, options: InventoryOptions) {
   const env = options.env ?? process.env, variable = host === 'claude' ? 'CLAUDE_CONFIG_DIR' : 'CODEX_HOME';
   const user = resolve(options.home ?? (env.HOME || env.USERPROFILE || homedir()));
+  if (host === 'agy') {
+    const homeSource: HostInventory['homeSource'] = options.home ? 'option' : 'default';
+    const hostEnv = options.home ? { ...env, HOME: user, USERPROFILE: user } : env;
+    return { env, user, home: join(user, '.gemini', 'config'), homeSource, hostEnv };
+  }
   const homeSource: HostInventory['homeSource'] = options.home ? 'option' : env[variable] ? 'env' : 'default';
   const home = homeSource === 'env' ? resolve(env[variable]!) : join(user, host === 'claude' ? '.claude' : '.codex');
   const hostEnv: NodeJS.ProcessEnv = homeSource === 'option' ? { ...env, HOME: user, USERPROFILE: user, [variable]: home } : env;
@@ -608,4 +625,155 @@ export function inventoryCodex(options: InventoryOptions = {}): HostInventory {
   const result = attempt(run, 'codex', ['--version'], hostEnv), found = result.status === 0 ? version(result.stdout) : undefined;
   if (!found) warnings.add('codex --version did not report a version');
   return { host: 'codex', home, homeSource, version: found, plugins, entries: sink.entries, mcp: sink.mcp, hooks: sink.hooks, settings, warnings: [...warnings] };
+}
+
+/** Resolve manifest entries within the selected profile or project. */
+function agyManifestEntries(file: string, base: string, boundary: string, ctx: Reader, active = new Set<string>()): string[] {
+  if (!isFile(file)) return [];
+  const identity = real(file);
+  if (active.has(identity)) { ctx.warn('Cyclic AGY discovery manifest: ' + file); return []; }
+  const data = ctx.json(file);
+  if (!data) return [];
+  const next = new Set([...active, identity]);
+  const resolveEntry = (value: unknown): string | undefined => {
+    if (typeof value !== 'string') return;
+    const local = resolve(base, value);
+    const path = real(existsSync(local) ? local : resolve(boundary, value));
+    const rel = relative(real(boundary), path);
+    if (isAbsolute(rel) || rel === '..' || rel.replaceAll('\\', '/').startsWith('../')) {
+      ctx.warn('AGY discovery path outside audited scope in ' + file);
+      return;
+    }
+    return path;
+  };
+  const match = (filters: unknown, path: string, root: string) => Array.isArray(filters) &&
+    [basename(path), stem(path), relative(root, path).replaceAll('\\', '/')].some(name => filters.includes(name));
+  const paths: string[] = [];
+  for (const entry of list(data.entries)) {
+    if (!isObject(entry)) continue;
+    const root = resolveEntry(entry.path);
+    if (!root) continue;
+    const declared = Array.isArray(entry.include_only) ? entry.include_only.flatMap(value => {
+      const path = typeof value === 'string' ? within(root, value, 'AGY include_only', ctx) : undefined;
+      return path ? [path] : [];
+    }) : isDir(root) && !isFile(join(root, 'SKILL.md'))
+      ? names(root).map(name => join(root, name)) : [root];
+    for (const path of declared) {
+      const inside = resolveEntry(path);
+      if (inside && !match(entry.exclude, path, root)) paths.push(inside);
+    }
+  }
+  for (const inherit of list(data.inherits)) {
+    if (!isObject(inherit)) continue;
+    const manifest = resolveEntry(inherit.path);
+    if (!manifest) continue;
+    const localBase = /^\.agents?$/.test(basename(dirname(manifest))) ? dirname(dirname(manifest)) : dirname(manifest);
+    paths.push(...agyManifestEntries(manifest, localBase, boundary, ctx, next)
+      .filter(path => (!inherit.include_only || match(inherit.include_only, path, boundary)) && !match(inherit.exclude, path, boundary)));
+  }
+  return paths.filter(path => !match(data.exclude, path, boundary));
+}
+
+/** AGY CLI discovery paths and registry readback. Count metadata only. */
+export function inventoryAgy(options: InventoryOptions = {}): HostInventory {
+  const warnings = new Set<string>(), ctx = reader(warnings);
+  const { home, user, homeSource, hostEnv } = locate('agy', options);
+  const app = join(user, '.gemini', 'antigravity-cli');
+  const cwd = commandDirectory(options.project);
+  const run = options.runner ?? defaultRun;
+  const plugins: PluginInfo[] = [], entries: ListedEntry[] = [], hooks: HookEntry[] = [], mcp: McpServer[] = [];
+  const instructions = new Set<string>();
+  const seen = new Map<string, string>();
+  const addSkill = (folder: string, origin: Origin, plugin?: string) => {
+    const file = join(folder, 'SKILL.md');
+    const meta = markdown(ctx.text(file) ?? '', false);
+    const name = str(meta.fields.name);
+    if (meta.invalid || !name || !str(meta.fields.description)) {
+      ctx.warn(file + ': AGY skill needs valid name and description');
+      return;
+    }
+    const qualified = plugin ? plugin + ':' + name : name;
+    const key = qualified.toLowerCase();
+    if (seen.has(key)) {
+      if (seen.get(key) !== real(file)) ctx.warn('AGY skill shadowed by an earlier discovery location: ' + qualified + ' (' + file + ')');
+      return;
+    }
+    seen.set(key, real(file));
+    const info = measure(meta, false);
+    // An accepted frontmatter flag is only discovery metadata, never execution proof.
+    entries.push({ host: 'agy', kind: 'skill', name, qualified, origin, source: file, plugin,
+      descriptionChars: info.descriptionChars, whenToUseChars: 0, bodyBytes: Buffer.byteLength(meta.body) });
+  };
+  const config = (dir: string, origin: Origin, plugin?: string) => {
+    const hookFile = join(dir, 'hooks.json');
+    hooks.push(...agyHookEntries(ctx.json(hookFile), { host: 'agy', origin, plugin, source: hookFile }, { home: user, ...(plugin ? { root: dir } : {}) }));
+    const mcpFile = join(dir, 'mcp_config.json');
+    for (const [name, raw] of Object.entries(ctx.json(mcpFile)?.mcpServers ?? {}))
+      mcp.push(mcpServer('agy', name, raw, { origin, plugin, source: mcpFile }, ctx));
+    for (const name of ['AGENTS.md', 'GEMINI.md', 'rules.json']) if (isFile(join(dir, name))) instructions.add(join(dir, name));
+    for (const name of names(join(dir, 'rules'))) if (name.endsWith('.md') && isFile(join(dir, 'rules', name))) instructions.add(join(dir, 'rules', name));
+  };
+  const agentFolders = ['.agents', '.agent', '_agents', '_agent'];
+  const project = cwd ? chain(real(cwd)) : [];
+  const projectRoot = project.at(-1);
+  const personal = projectRoot ? ctx.json(join(projectRoot, '.gemini', 'config.json'))?.personal_customization_dir : undefined;
+  const name = hostEnv.USER || hostEnv.USERNAME;
+  const local = typeof personal === 'string' && (!personal.includes('{user}') || name)
+    ? within(projectRoot!, personal.replaceAll('{user}', name ?? ''), 'AGY personal customization directory', ctx)
+    : undefined;
+  const layers = [
+    { dir: app, origin: 'user' as const },
+    { dir: join(user, '.gemini'), origin: 'user' as const },
+    ...(local ? agentFolders.map(folder => ({ dir: join(local, folder), origin: 'local' as const })) : []),
+    ...project.flatMap(dir => agentFolders.map(folder => ({ dir: join(dir, folder), origin: 'project' as const }))),
+    { dir: home, origin: 'user' as const },
+  ];
+  for (const layer of layers) {
+    for (const folder of skillFolders(join(layer.dir, 'skills'))) addSkill(folder, layer.origin);
+    config(layer.dir, layer.origin);
+    const workspace = layer.origin === 'local' || layer.origin === 'project';
+    const base = workspace ? layer.origin === 'local' ? projectRoot! : dirname(layer.dir) : layer.dir;
+    const boundary = workspace ? projectRoot! : user;
+    for (const folder of agyManifestEntries(join(layer.dir, 'skills.json'), base, boundary, ctx)) {
+      if (isFile(join(folder, 'SKILL.md'))) addSkill(folder, layer.origin);
+    }
+    for (const file of agyManifestEntries(join(layer.dir, 'rules.json'), base, boundary, ctx))
+      if (file.endsWith('.md') && isFile(file)) instructions.add(file);
+    const agents = join(layer.dir, 'agents');
+    const declaredAgents = agyManifestEntries(join(layer.dir, 'agents.json'), base, boundary, ctx);
+    for (const direct of [...names(agents).map(child => join(agents, child)), ...declaredAgents]) {
+      const file = direct.endsWith('.md') ? direct : join(direct, 'agent.md');
+      if (!isFile(file)) continue;
+      const meta = markdown(ctx.text(file) ?? '', false);
+      const name = str(meta.fields.name) || stem(basename(direct));
+      if (!entries.some(entry => entry.kind === 'agent' && entry.name === name))
+        entries.push({ host: 'agy', kind: 'agent', name, qualified: name, origin: layer.origin, source: file, ...measure(meta, false) });
+    }
+  }
+  for (const dir of project) for (const file of ['AGENTS.md', 'GEMINI.md'])
+    if (isFile(join(dir, file))) instructions.add(join(dir, file));
+
+  const installed = attempt(run, 'agy', ['plugin', 'list', '--json'], hostEnv, cwd);
+  if (installed.status === 0) {
+    try {
+      const rows: unknown = JSON.parse(installed.stdout);
+      if (!Array.isArray(rows)) throw new Error('not a list');
+      for (const row of rows) {
+        if (!isObject(row) || !str(row.name)) continue;
+        const plugin = str(row.name);
+        const root = str(row.path);
+        const info: PluginInfo = { host: 'agy', id: plugin, path: root || undefined, enabled: row.enabled === true, version: str(row.version) || undefined };
+        plugins.push(info);
+        if (!info.enabled || !root || !isDir(root)) continue;
+        const manifest = ctx.json(join(root, '.antigravity-plugin', 'plugin.json')) ?? ctx.json(join(root, 'plugin.json'));
+        const declared = list(manifest?.skills);
+        const dirs = declared.length ? declared.flatMap(value => within(root, value, plugin + ' skills', ctx) ?? []) : [join(root, 'skills')];
+        for (const dir of dirs) for (const folder of skillFolders(dir, true)) addSkill(folder, 'plugin', plugin);
+        config(root, 'plugin', plugin);
+      }
+    } catch { ctx.warn('AGY plugin list did not return a usable JSON registry'); }
+  } else ctx.warn('AGY plugin registration unavailable');
+  const version = attempt(run, 'agy', ['--version'], hostEnv, cwd);
+  return hideAccounts({ host: 'agy', home, homeSource, ...(version.status === 0 ? { version: version.stdout.trim() } : {}),
+    plugins, entries, hooks, mcp, instructions: [...instructions].sort(), settings: { skillOverrides: {}, usage: {} }, warnings: [...warnings] });
 }

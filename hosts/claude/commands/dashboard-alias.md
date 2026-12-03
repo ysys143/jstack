@@ -5,21 +5,20 @@ allowed-tools: Bash(node:*), Bash(cat:*), Bash(grep:*), Bash(uname:*), Bash(powe
 
 # /dashboard-alias — add the check-ai shell function
 
-Add `check-ai` to the user's shell profile when requested. It uses the effective
-Claude `statusLine.command` to find this dashboard's installed shim. That shim
+Add `check-ai` to the user's shell profile when requested. It looks for the owned Claude status line and falls back to the native AGY settings in the current home. That shim
 resolves the actual installed package at each call, so the function contains no
 marketplace name, plugin ID, cache version, or host-specific installation path.
 
 The function requires an installed dashboard status line. If one is not configured,
-run `/jstack:dashboard-setup` first. Preserve any existing `check-ai` function unless
+configure it with the installed `dashboard` skill first. Preserve any existing `check-ai` function unless
 the user asks to replace it.
 
 ## Shared resolver
 
 Both shell variants below run this same Node program. It reads the selected
 `CLAUDE_CONFIG_DIR` (or the current user's default Claude directory), accepts
-only a `node ".../statusline.mjs"` status-line command, verifies this dashboard's
-ownership marker in the shim, and delegates usage mode to that shim. A user-owned
+a configured Claude shim or the AGY dashboard shim, verifies its ownership marker,
+and delegates usage mode to it. A user-owned
 status line or an unreadable config fails with a diagnostic; it is never executed.
 
 ```javascript
@@ -28,15 +27,30 @@ const path = require("node:path");
 const os = require("node:os");
 const cp = require("node:child_process");
 const cfg = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
-let command = "";
-try { command = JSON.parse(fs.readFileSync(path.join(cfg, "settings.json"), "utf8")).statusLine?.command || ""; }
-catch { console.error("jstack dashboard is not configured in " + cfg); process.exit(1); }
-const match = /^node\s+"([^"\n]+\/statusline\.mjs)"$/.exec(command.replaceAll("\\", "/"));
-if (!match) { console.error("jstack dashboard does not own the active status line in " + cfg); process.exit(1); }
-const shim = command.match(/^node\s+"([^"\n]+)"$/)?.[1];
-if (!shim || !fs.existsSync(shim) || !fs.readFileSync(shim, "utf8").includes("JSTACK-DASHBOARD-SHIM")) {
-  console.error("jstack dashboard shim is unavailable in " + cfg); process.exit(1);
+const agy = path.join(os.homedir(), ".gemini", "antigravity-cli");
+function readCommand(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf8")).statusLine?.command || ""; }
+  catch { return ""; }
 }
+function owned(file) {
+  try { return fs.readFileSync(file, "utf8").includes("JSTACK-DASHBOARD-SHIM"); }
+  catch { return false; }
+}
+const claudeShim = /^node\s+("[^"\n]+")$/.exec(readCommand(cfg))?.[1];
+const agyShim = path.join(agy, "jstack-dashboard", "statusline.mjs");
+const quote = String.fromCharCode(39);
+const safeAgyCommand = process.platform === "win32"
+  ? "node \"" + agyShim + "\""
+  : "node " + quote + agyShim.split(quote).join(quote + "\"" + quote + "\"" + quote) + quote;
+let shim = null;
+if (claudeShim) {
+  try {
+    const file = JSON.parse(claudeShim);
+    if (path.basename(file) === "statusline.mjs" && owned(file)) shim = file;
+  } catch {}
+}
+if (!shim && readCommand(agy) === safeAgyCommand && owned(agyShim)) shim = agyShim;
+if (!shim) { console.error("No owned jstack dashboard status line in " + cfg + " or " + agy); process.exit(1); }
 const result = cp.spawnSync(process.execPath, [shim, "--check-usage", ...process.argv.slice(1)], { stdio: "inherit", env: process.env, windowsHide: true });
 process.exit(result.status ?? 1);
 ```
@@ -55,15 +69,30 @@ const path = require("node:path");
 const os = require("node:os");
 const cp = require("node:child_process");
 const cfg = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
-let command = "";
-try { command = JSON.parse(fs.readFileSync(path.join(cfg, "settings.json"), "utf8")).statusLine?.command || ""; }
-catch { console.error("jstack dashboard is not configured in " + cfg); process.exit(1); }
-const match = /^node\s+"([^"\n]+\/statusline\.mjs)"$/.exec(command.replaceAll("\\", "/"));
-if (!match) { console.error("jstack dashboard does not own the active status line in " + cfg); process.exit(1); }
-const shim = command.match(/^node\s+"([^"\n]+)"$/)?.[1];
-if (!shim || !fs.existsSync(shim) || !fs.readFileSync(shim, "utf8").includes("JSTACK-DASHBOARD-SHIM")) {
-  console.error("jstack dashboard shim is unavailable in " + cfg); process.exit(1);
+const agy = path.join(os.homedir(), ".gemini", "antigravity-cli");
+function readCommand(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf8")).statusLine?.command || ""; }
+  catch { return ""; }
 }
+function owned(file) {
+  try { return fs.readFileSync(file, "utf8").includes("JSTACK-DASHBOARD-SHIM"); }
+  catch { return false; }
+}
+const claudeShim = /^node\s+("[^"\n]+")$/.exec(readCommand(cfg))?.[1];
+const agyShim = path.join(agy, "jstack-dashboard", "statusline.mjs");
+const quote = String.fromCharCode(39);
+const safeAgyCommand = process.platform === "win32"
+  ? "node \"" + agyShim + "\""
+  : "node " + quote + agyShim.split(quote).join(quote + "\"" + quote + "\"" + quote) + quote;
+let shim = null;
+if (claudeShim) {
+  try {
+    const file = JSON.parse(claudeShim);
+    if (path.basename(file) === "statusline.mjs" && owned(file)) shim = file;
+  } catch {}
+}
+if (!shim && readCommand(agy) === safeAgyCommand && owned(agyShim)) shim = agyShim;
+if (!shim) { console.error("No owned jstack dashboard status line in " + cfg + " or " + agy); process.exit(1); }
 const result = cp.spawnSync(process.execPath, [shim, "--check-usage", ...process.argv.slice(1)], { stdio: "inherit", env: process.env, windowsHide: true });
 process.exit(result.status ?? 1);
 ' -- "$@"
@@ -84,15 +113,30 @@ const path = require("node:path");
 const os = require("node:os");
 const cp = require("node:child_process");
 const cfg = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
-let command = "";
-try { command = JSON.parse(fs.readFileSync(path.join(cfg, "settings.json"), "utf8")).statusLine?.command || ""; }
-catch { console.error("jstack dashboard is not configured in " + cfg); process.exit(1); }
-const match = /^node\s+"([^"\n]+\/statusline\.mjs)"$/.exec(command.replaceAll("\\", "/"));
-if (!match) { console.error("jstack dashboard does not own the active status line in " + cfg); process.exit(1); }
-const shim = command.match(/^node\s+"([^"\n]+)"$/)?.[1];
-if (!shim || !fs.existsSync(shim) || !fs.readFileSync(shim, "utf8").includes("JSTACK-DASHBOARD-SHIM")) {
-  console.error("jstack dashboard shim is unavailable in " + cfg); process.exit(1);
+const agy = path.join(os.homedir(), ".gemini", "antigravity-cli");
+function readCommand(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf8")).statusLine?.command || ""; }
+  catch { return ""; }
 }
+function owned(file) {
+  try { return fs.readFileSync(file, "utf8").includes("JSTACK-DASHBOARD-SHIM"); }
+  catch { return false; }
+}
+const claudeShim = /^node\s+("[^"\n]+")$/.exec(readCommand(cfg))?.[1];
+const agyShim = path.join(agy, "jstack-dashboard", "statusline.mjs");
+const quote = String.fromCharCode(39);
+const safeAgyCommand = process.platform === "win32"
+  ? "node \"" + agyShim + "\""
+  : "node " + quote + agyShim.split(quote).join(quote + "\"" + quote + "\"" + quote) + quote;
+let shim = null;
+if (claudeShim) {
+  try {
+    const file = JSON.parse(claudeShim);
+    if (path.basename(file) === "statusline.mjs" && owned(file)) shim = file;
+  } catch {}
+}
+if (!shim && readCommand(agy) === safeAgyCommand && owned(agyShim)) shim = agyShim;
+if (!shim) { console.error("No owned jstack dashboard status line in " + cfg + " or " + agy); process.exit(1); }
 const result = cp.spawnSync(process.execPath, [shim, "--check-usage", ...process.argv.slice(1)], { stdio: "inherit", env: process.env, windowsHide: true });
 process.exit(result.status ?? 1);
 '@

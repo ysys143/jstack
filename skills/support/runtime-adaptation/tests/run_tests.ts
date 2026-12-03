@@ -585,10 +585,13 @@ if(truth(isfile(join(ROOT, "SKILL.codex.md")))) {
 } else {
 check("계약 커버리지: Codex source variant is hosted separately", isfile(source_native), source_native);
 }
+const agy = read(join(ROOT, "SKILL.agy.md"));
+check("AGY: the installed entry keeps its host contract", agy.includes(".antigravity-plugin/plugin.json") && agy.includes("host readback"));
+if (isfile(join(ROOT, "SKILL.agy.md"))) coverage["SKILL.agy.md"] = 1;
 check_contract_coverage(check, SUITE_FILE, ROOT, {per_file: coverage, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:", "스크립트 계약:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_body_deletion(check, SUITE_FILE, ROOT, {minimum: 41, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:", "스크립트 계약:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_no_constant_assertions(check, SUITE_FILE);
-check_total(check, results, 208);
+check_total(check, results, 210);
 (passed=(Array.from(results).filter(([_name, ok, _detail]: any) => truth(ok)).map(([_name, ok, _detail]: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0));
 console.log(("\n" + pyStr(passed) + "/" + pyStr(length(results)) + " 통과"));
 return (truth((isDeepStrictEqual(passed,length(results)))) ? 0 : 1);

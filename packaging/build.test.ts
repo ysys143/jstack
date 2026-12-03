@@ -46,6 +46,34 @@ test('dashboard installs the native Codex body and preserves the Claude renderer
     assert.equal(checkPackage(f.output).passed, true);
   } finally { rmSync(f.box, { recursive: true, force: true }); }
 });
+test('three-host packages expose AGY hooks and skills without implicit Claude agents', async t => {
+  const f = launcherFixture();
+  t.after(() => rmSync(f.box, { recursive: true, force: true }));
+  const product = join(f.source, 'packaging/product.json');
+  writeJson(product, { ...JSON.parse(readFileSync(product, 'utf8')), hosts: ['claude', 'codex', 'agy'] });
+  for (const dir of ['hosts/agy/hooks', 'hosts/agy/skills/example', 'hosts/claude/agents']) mkdirSync(join(f.source, dir), { recursive: true });
+  writeFileSync(join(f.source, 'hosts/agy/skills/example/SKILL.md'), '---\nname: example\ndescription: Example capability\n---\n\nAGY override\n');
+  writeFileSync(join(f.source, 'hosts/claude/agents/example.md'), '---\nname: example\ndescription: Claude agent\n---\n');
+  const command = { type: 'command', command: 'node payload/hooks/link-jst.js --host agy' };
+  const hooks = { jstack: { enabled: true, SessionStart: [command] } };
+  writeJson(join(f.source, 'hosts/agy/hooks/hooks.json'), hooks);
+  writeFileSync(join(f.source, 'packaging/AGENTS.package.md'), '# Package instructions\n');
+  writeJson(join(f.source, 'packaging/package-files.json'), discoverMembership(f.source));
+  await buildPackage(f.source, f.output);
+  assert.deepEqual(JSON.parse(readFileSync(join(f.output, '.antigravity-plugin/plugin.json'), 'utf8')).skills, ['./entries/agy/example']);
+  assert.deepEqual(JSON.parse(readFileSync(join(f.output, '.claude-plugin/plugin.json'), 'utf8')).agents, ['./hosts/claude/agents/example.md']);
+  assert.equal(existsSync(join(f.output, 'agents')), false);
+  assert.equal(existsSync(join(f.output, 'AGENTS.md')), false);
+  assert.equal(existsSync(join(f.output, 'payload/AGENTS.md')), true);
+  assert.deepEqual(JSON.parse(readFileSync(join(f.output, 'hooks.json'), 'utf8')), hooks);
+  assert.match(readFileSync(join(f.output, 'entries/agy/example/SKILL.md'), 'utf8'), /AGY override/);
+  assert.equal(checkPackage(f.output).passed, true);
+
+  const skill = join(f.source, 'hosts/agy/skills/example/SKILL.md');
+  writeFileSync(skill, readFileSync(skill, 'utf8') + '가'.repeat(8001));
+  await assert.rejects(buildPackage(f.source, join(f.box, 'oversize')), /AGY.*24000/);
+});
+
 test('built portable package contains compiled runtime and runnable Node-only inspectors', async () => {
   const f = fixture();
   try {

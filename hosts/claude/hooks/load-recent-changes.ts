@@ -1,10 +1,11 @@
 import { isMain } from '../../../runtime/entry.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { gitRoot, run } from './hook-common.js';
-export function loadRecentChanges(): { hookSpecificOutput: { hookEventName: 'SessionStart'; additionalContext: string } } | undefined {
-    const root = gitRoot() || process.env.CLAUDE_PROJECT_DIR;
+import { workspaceDirectory } from './hook-event.js';
+import { render } from './hook-output.js';
+export function loadRecentChanges(workspace?: string): { hookSpecificOutput: { hookEventName: 'SessionStart'; additionalContext: string } } | undefined {
+    const root = workspace ? gitRoot(workspace) || workspace : gitRoot() || process.env.CLAUDE_PROJECT_DIR;
     if (!root || !existsSync(root))
         return;
     let context = '';
@@ -24,7 +25,15 @@ export function loadRecentChanges(): { hookSpecificOutput: { hookEventName: 'Ses
     return context ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context + '\n' } } : undefined;
 }
 if (isMain(import.meta.url)) {
-    const result = loadRecentChanges();
-    if (result)
-        console.log(JSON.stringify(result));
+    if (process.argv.includes('--host') && process.argv.includes('agy')) {
+        let context: string | undefined;
+        try {
+            const cwd = workspaceDirectory(JSON.parse(readFileSync(0, 'utf8')));
+            if (cwd) context = loadRecentChanges(cwd)?.hookSpecificOutput.additionalContext;
+        } catch { /* The host provided no usable workspace context. */ }
+        process.stdout.write(render('agy', 'SessionStart', context ? [{ action: 'context', policy: 'recent-changes', text: context }] : []).stdout);
+    } else {
+        const result = loadRecentChanges();
+        if (result) console.log(JSON.stringify(result));
+    }
 }

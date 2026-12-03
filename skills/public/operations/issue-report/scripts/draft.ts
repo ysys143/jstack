@@ -13,7 +13,7 @@ const readJson = (file: string): unknown => { try { return JSON.parse(readFileSy
 const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 /** Receipt text is data from a file: one short line, no control characters, never a heading or a list item of its own. */
 const text = (value: unknown) => (typeof value === 'string' ? clip(value, 80) : '') || '?';
-const HOSTS = ['claude', 'codex'] as const;
+const HOSTS = ['claude', 'codex', 'agy'] as const;
 /** A delivered package keeps package-receipt.json beside the payload directory that holds its scripts. */
 export function payloadReceipt(moduleFile: string): string | undefined {
   for (let dir = dirname(moduleFile); dirname(dir) !== dir; dir = dirname(dir)) if (basename(dir) === 'payload') return join(dirname(dir), 'package-receipt.json');
@@ -25,7 +25,7 @@ const packageReceipt = (file: string | undefined): { version: string; hash: stri
   return typeof receipt?.version === 'string' ? { version: text(receipt.version), hash: text(receipt.sourceSha256) } : undefined;
 };
 /**
- * What jst install recorded comes first: the claude and codex entries of its installation receipt,
+ * What jst install recorded comes first: the supported host entries of its installation receipt,
  * then the package receipt of its managed marketplace, which names the missing or broken
  * installation receipt. Without either, the package receipt of the running payload names a
  * host-native install and the same problem. Package receipts carry a source hash, not the tree digest.
@@ -38,14 +38,18 @@ export function environment(r: Roots, env: NodeJS.ProcessEnv = process.env, runn
   const anomaly = installation === undefined ? existsSync(file) ? 'unreadable' : 'missing'
     : !plain(installation) || (hosts !== undefined && !plain(hosts)) || listed.length > installed.length ? 'malformed' : 'lists no hosts';
   let version = anomaly === 'missing' ? 'not installed through jst install (no installation receipt)' : `unknown (installation receipt ${anomaly})`, digest = 'unknown';
-  const managed = installed.length ? [] : HOSTS.flatMap(host => { const p = packageReceipt(join(r.jstack, 'marketplace', 'plugins', host, 'jstack', 'package-receipt.json')); return p ? [{ host, ...p }] : []; });
+  const managed = installed.length ? [] : HOSTS.flatMap(host => {
+    const root = host === 'agy' ? join(r.home, '.gemini', 'config', 'plugins', 'jstack') : join(r.jstack, 'marketplace', 'plugins', host, 'jstack');
+    const p = packageReceipt(join(root, 'package-receipt.json'));
+    return p ? [{ host, ...p }] : [];
+  });
   const own = installed.length || managed.length ? undefined : packageReceipt(running);
   if (installed.length) { version = installed.map(({ host, entry }) => `${host} ${text(entry.version)}`).join(', '); digest = installed.map(({ host, entry }) => `${host} ${text(entry.digest)}`).join(', '); }
   else if (managed.length) {
     version = managed.map(p => `${p.host} ${p.version} (package receipt; installation receipt ${anomaly})`).join(', ');
     digest = managed.map(p => `${p.host} ${p.hash} (package receipt source hash)`).join(', ');
   } else if (own) { version = `${own.version} (running package receipt; installation receipt ${anomaly})`; digest = `${own.hash} (package receipt source hash)`; }
-  const host = env.CLAUDECODE ? 'claude' : env.CODEX_THREAD_ID || env.CODEX_SANDBOX ? 'codex' : 'unknown';
+  const host = env.ANTIGRAVITY_CONVERSATION_ID ? 'agy' : env.CLAUDECODE ? 'claude' : env.CODEX_THREAD_ID || env.CODEX_SANDBOX ? 'codex' : 'unknown';
   let hostVersion = 'unknown';
   if (host !== 'unknown') { const result = runProcess(host, ['--version'], { env, timeout: 10000 }); if (result.status === 0) hostVersion = result.stdout.trim().split('\n')[0] ?? 'unknown'; }
   return { 'jstack version': version, 'Package digest': digest, Host: host, 'Host version': hostVersion, OS: `${platform()} ${release()} ${arch()}`, Node: process.version };
