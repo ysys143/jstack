@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## 0.0.8 — 2026-12-03
+
+### Added
+
+- Add native Antigravity CLI installation, skill discovery and hooks.
+- Display Antigravity usage windows in the dashboard and status line.
+
 ## 0.0.7 — 2026-12-03
 
 ### Added
