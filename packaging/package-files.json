@@ -3010,6 +3010,38 @@
       "target": "skills/dag-it/tests/run_tests.ts"
     },
     {
+      "source": "skills/public/workflow/dag-manager/NOTICE",
+      "target": "skills/dag-manager/NOTICE"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/SKILL.md",
+      "target": "skills/dag-manager/SKILL.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/references/cases-and-limits.md",
+      "target": "skills/dag-manager/references/cases-and-limits.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/references/schema-and-cli.md",
+      "target": "skills/dag-manager/references/schema-and-cli.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/scripts/render_views.py",
+      "target": "skills/dag-manager/scripts/render_views.py"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/scripts/test_wbs.py",
+      "target": "skills/dag-manager/scripts/test_wbs.py"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/scripts/wbs.py",
+      "target": "skills/dag-manager/scripts/wbs.py"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/tests/run_tests.ts",
+      "target": "skills/dag-manager/tests/run_tests.ts"
+    },
+    {
       "source": "skills/public/operations/dashboard/LICENSE.upstream",
       "target": "skills/dashboard/LICENSE.upstream"
     },

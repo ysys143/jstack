@@ -75,6 +75,15 @@
       "purpose": "Obtain an independent challenge with evidence and bounded delegation."
     },
     {
+      "owner": "dag-manager",
+      "name": "dag-manager",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [],
+      "purpose": "Coordinate parallel workers with a project WBS, dependency gates, and completion evidence.",
+      "invocation": "explicit"
+    },
+    {
       "owner": "dashboard",
       "name": "dashboard",
       "visibility": "public",
