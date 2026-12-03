@@ -77,6 +77,7 @@ or what the plugin can do; answering a work request with a map delays the work.
 | Check the Claude Code or Codex setup (skills, MCP servers, agents, listing budget) before or after installing jstack | `host-audit` |
 | Walk a product's install and onboarding as a new team in a clean environment, or make leak-gated docs screenshots | `journey-qa` |
 | Move a repeated, deterministic sweep, benchmark, or regression out of the agent's loop into a DAG | `dag-it` |
+| Coordinate parallel work with a WBS, dependency gates, and evidence (explicit call) | `dag-manager` |
 | Check a TLA+ model with TLC and draw a Mermaid statechart with the shortest path to each broken rule | `statechart` |
 | Formally verify a property with a model checker, proof assistant or SMT-backed verifier and leave a project-local verify skill | `create-formal-verification-skill` |
 | Bring an existing formal verification back in line after the code changed, and tell drift from bugs (explicit call) | `maintain-formal-verification-skill` |
