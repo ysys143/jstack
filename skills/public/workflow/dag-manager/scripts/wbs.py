@@ -1910,4 +1910,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Rendering imports a sibling module from the checked plugin payload.
+    sys.dont_write_bytecode = True
     raise SystemExit(main())

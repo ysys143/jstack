@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -596,6 +597,23 @@ class UnifiedDagManagerTest(unittest.TestCase):
             self.assertIn("CLI E2E", html_text)
             self.assertIn("renderDag()", html_text)
 
+
+    def test_cli_render_preserves_installed_script_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            installed = project / "installed"
+            installed.mkdir()
+            for name in ("wbs.py", "render_views.py"):
+                shutil.copyfile(SCRIPT_DIR / name, installed / name)
+            (project / "wbs.json").write_text(json.dumps(make_base()), encoding="utf-8")
+            run = subprocess.run(
+                [sys.executable, "-E", str(installed / "wbs.py"), "render", "wbs.json"],
+                cwd=project, capture_output=True, text=True,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertTrue((project / "WBS.md").is_file())
+            self.assertTrue((project / "WBS.html").is_file())
+            self.assertEqual(sorted(path.name for path in installed.iterdir()), ["render_views.py", "wbs.py"])
 
     def test_import_toml_keeps_project_records_and_ready_phase_filter(self) -> None:
         toml_text = """
