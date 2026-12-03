@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## 0.0.7 — 2026-12-03
+
+### Added
+
+- Ship the Korean `dag-manager` guide, sample DAG and WBS, and runnable sample
+  with the installed workflow.
+
 ## 0.0.6 — 2026-12-03
 
 ### Added
