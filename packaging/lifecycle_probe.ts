@@ -19,7 +19,7 @@ export function snapshot(paths: string[]): Record<string,unknown> {
 }
 const receipt=(root:string)=>JSON.parse(readFileSync(join(root,'package-receipt.json'),'utf8')) as PackageReceipt;
 const inside=(root:string,path:string)=>{const rel=relative(root,path);return !isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+sep);};
-function agyLifecycle(previous: string, current: string, root: string) {
+function agyLifecycle(previous: string, current: string, root: string, live: boolean) {
   const folder = join(root, 'agy'), home = join(folder, 'home'), project = join(folder, 'project');
   const env = environment(home);
   mkdirSync(project, { recursive: true });
@@ -67,13 +67,15 @@ function agyLifecycle(previous: string, current: string, root: string) {
   jst('install', '--source', previous); check('install', old);
   jst('install', '--source', previous); check('same-version', old);
   jst('update', '--source', current); check('update', next);
+  if (live) return { host: 'agy', version, passed: true, checkpoints, modelInferenceTested: false,
+    mode: 'live', deferred: ['rollback', 'uninstall', 'reinstall-after-uninstall'] };
   jst('rollback'); check('rollback', old);
   jst('uninstall'); check('uninstall');
   jst('install', '--source', current); check('reinstall', next);
   return { host: 'agy', version, passed: true, checkpoints, modelInferenceTested: false };
 }
-export async function runHost(host:string,previous:string,packageRoot:string,root:string) {
-  if (host === 'agy') return agyLifecycle(previous, packageRoot, root);
+export async function runHost(host:string,previous:string,packageRoot:string,root:string,live = false) {
+  if (host === 'agy') return agyLifecycle(previous, packageRoot, root, live);
   const folder=join(root,host);mkdirSync(folder);const home=join(folder,'home'),env=environment(home),project=join(folder,'project');mkdirSync(project);const records:unknown[]=[];
   const run=(argv:string[],options:{require?:boolean;timeout?:number;cwd?:string}={})=>{
     const out=spawnSync(argv[0],argv.slice(1),{cwd:options.cwd??project,env,encoding:'utf8',timeout:options.timeout??50_000,maxBuffer:16*1024*1024});
@@ -124,12 +126,14 @@ export async function runHost(host:string,previous:string,packageRoot:string,roo
   assertUserAssets('reinstall');return{host,version,passed:true,checkpoints,profileReadFromInstalledRuntime:true,sourceIndependentRead:true,obsoleteActiveFilesAbsent:removed.sort(),oldCacheRetained:existsSync(oldCache),userSkillsNativeDiscovery:true,modelInferenceAttempted:host==='claude',modelInferenceTested:false};
 }
 export async function main(argv=process.argv.slice(2)):Promise<number>{
-  const args=new Map<string,string>();for(let i=0;i<argv.length;i+=2){if(argv[i]==='--help'){console.log('lifecycle_probe.js --previous DIRECTORY --package DIRECTORY [--output DIRECTORY] [--host claude|codex|agy|both|all]');return 0;}if(!['--previous','--package','--output','--host'].includes(argv[i])||!argv[i+1])throw new Error('Invalid lifecycle arguments');args.set(argv[i],argv[i+1]);}
+  const args=new Map<string,string>();for(let i=0;i<argv.length;i+=2){if(argv[i]==='--help'){console.log('lifecycle_probe.js --previous DIRECTORY --package DIRECTORY [--output DIRECTORY] [--host claude|codex|agy|both|all] [--agy-mode live|full]');return 0;}if(!['--previous','--package','--output','--host','--agy-mode'].includes(argv[i])||!argv[i+1])throw new Error('Invalid lifecycle arguments');args.set(argv[i],argv[i+1]);}
   if(!args.has('--previous')||!args.has('--package'))throw new Error('--previous and --package are required');const previous=resolve(args.get('--previous')!),current=resolve(args.get('--package')!);checkPackage(previous);checkPackage(current);
   const root=args.has('--output')?resolve(args.get('--output')!):mkdtempSync(join(tmpdir(),'jstack-lifecycle-'));if(args.has('--output'))mkdirSync(root);console.log('Lifecycle evidence:',root);const results:any[]=[];
   const hostArg = args.get('--host') ?? 'all';
+  const agyMode = args.get('--agy-mode') ?? 'full';
+  if (!['live', 'full'].includes(agyMode)) throw new Error('Invalid AGY lifecycle mode');
   if (!['all', 'both', 'claude', 'codex', 'agy'].includes(hostArg)) throw new Error('Invalid lifecycle host');
   const hosts = hostArg === 'all' ? checkPackage(current).hosts : hostArg === 'both' ? ['claude', 'codex'] : [hostArg];
-  for(const host of hosts){let row;try{row=await runHost(host,previous,current,root);}catch(error){row={host,passed:false,error:String(error)};}results.push(row);write(join(root,'summary.json'),{previous:receipt(previous).sourceSha256,package:receipt(current).sourceSha256,hosts:results});console.log(JSON.stringify(row));}return results.every(row=>row.passed)?0:1;
+  for(const host of hosts){let row;try{row=await runHost(host,previous,current,root,agyMode === 'live');}catch(error){row={host,passed:false,error:String(error)};}results.push(row);write(join(root,'summary.json'),{previous:receipt(previous).sourceSha256,package:receipt(current).sourceSha256,hosts:results});console.log(JSON.stringify(row));}return results.every(row=>row.passed)?0:1;
 }
 if(isMain(import.meta.url))main().then(code=>{process.exitCode=code;}).catch(error=>{console.error(String(error));process.exitCode=2;});
