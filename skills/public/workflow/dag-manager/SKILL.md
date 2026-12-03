@@ -15,6 +15,8 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
 
 `jstack:dag-manager`를 명시 호출하면 이 절차를 시작한다.
 
+[사용 안내와 샘플 DAG·WBS](guide/README.md)에서 적용 상황과 실행 예제를 확인할 수 있다.
+
 - **쓴다:** 동시 작업 주체가 2개 이상이거나, 코드 영역·공유 인프라 충돌, 병합 순서, 장기 대기 게이트, 동일 기준선 대조 실험을 통제해야 하는 복합 과제.
 - **안 쓴다:** 1~2단계 단순 수정, 혼자 순차 실행하는 작업, 요구가 미확정이라 매 턴 방향을 트는 탐색적 디버깅, 민감한 단발성 순차 운영 작업.
 

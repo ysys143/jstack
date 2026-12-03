@@ -3018,6 +3018,18 @@
       "target": "skills/dag-manager/SKILL.md"
     },
     {
+      "source": "skills/public/workflow/dag-manager/guide/README.md",
+      "target": "skills/dag-manager/guide/README.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/WBS.md",
+      "target": "skills/dag-manager/guide/WBS.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wbs.json",
+      "target": "skills/dag-manager/guide/wbs.json"
+    },
+    {
       "source": "skills/public/workflow/dag-manager/references/cases-and-limits.md",
       "target": "skills/dag-manager/references/cases-and-limits.md"
     },
