@@ -73,19 +73,21 @@ export function stagedChanges(root: string, command: string): { changes: PlanCha
     }
     return { changes };
 }
-function pluginVersion(env: NodeJS.ProcessEnv): { version: string; manifest?: string } {
-    const root = env.CLAUDE_PLUGIN_ROOT || env.PLUGIN_ROOT;
+function pluginVersion(env: NodeJS.ProcessEnv, host: NormalizedEvent['host']): { version: string; manifest?: string } {
+    const root = host === 'agy' ? env.JSTACK_AGY_PLUGIN_ROOT : env.CLAUDE_PLUGIN_ROOT || env.PLUGIN_ROOT;
     if (!root)
         return { version: 'unknown' };
-    for (const file of ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) {
+    const hookManifest = host === 'agy' ? join(root, 'hooks.json') : join(root, 'hooks', 'hooks.json');
+    const manifests = host === 'agy' ? ['.antigravity-plugin/plugin.json'] : ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'];
+    for (const file of manifests) {
         try {
             const version = JSON.parse(readFileSync(join(root, file), 'utf8')).version;
             if (typeof version === 'string')
-                return { version, manifest: join(root, 'hooks', 'hooks.json') };
+                return { version, manifest: hookManifest };
         }
         catch { /* try the next manifest */ }
     }
-    return { version: 'unknown', manifest: join(root, 'hooks', 'hooks.json') };
+    return { version: 'unknown', manifest: hookManifest };
 }
 function runSelection(root: string, action: Selection, env: NodeJS.ProcessEnv): Verdict | undefined {
     const tool = resolveExecutable(action.tool, env);
@@ -128,7 +130,7 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
     let fingerprint: Fingerprint | undefined;
     if (plan.gate === 'run' && !plan.oneOff) {
         // Hash only after the plan says checks are due in a configured project.
-        const { version, manifest } = pluginVersion(env);
+        const { version, manifest } = pluginVersion(env, event.host);
         const selection = selectCheckers(checkablePaths(changes).paths, view);
         fingerprint = computeFingerprint({ root: location.root, host: event.host, jstackVersion: version, hookManifest: manifest, tools: plan.actions.map(a => a.tool), configFiles: relevantConfigPaths(selection, view), env });
         plan = planActions({ ...base, reuse: diagnosticReuse(read.state, fingerprint), retryAllowed: retryAllowed(read.state.diagnostic, trigger, fingerprint) });

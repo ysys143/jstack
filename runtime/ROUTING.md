@@ -165,3 +165,7 @@ input and source hashes, verdict, latency and available usage. Unavailable or
 unattempted combinations remain unverified. One successful run never changes
 the shipped default. Do not package credentials, raw private conversations or
 organization comparison lists with the report.
+
+Antigravity CLI candidates may use a verified native transport. A version or
+help probe does not demonstrate read-only enforcement, so AGY CLI execution
+and its second-opinion bridge remain gated on a native enforcement check.

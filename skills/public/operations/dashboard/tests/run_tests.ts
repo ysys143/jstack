@@ -59,25 +59,78 @@ const foreign='{\n    "model": "x",\n    "statusLine": {"type": "command", "comm
 const refused=install(cfg);check("Install: another tool's statusLine exits 3 and stays byte-identical",refused.status===3&&read(sp)===foreign,`rc=${refused.status}`);
 const replaced=install(cfg,'--replace'),after=JSON.parse(read(sp)),bak=sp+'.bak';check('Install: --replace keeps other keys and backs up the original bytes',replaced.status===0&&after.statusLine.command===`node ${JSON.stringify(shim)}`&&after.statusLine.padding===0&&after.model==='x'&&isfile(bak)&&read(bak)===foreign,`rc=${replaced.status}`);
 }finally{removeTree(work);}}
+
+function runAgyInstallAxes(check: (name: string, ok: boolean, detail?: string) => void): void {
+  const sandbox = temporaryDirectory();
+  try {
+    const home = join(sandbox, 'AGY home'), agy = join(home, '.gemini', 'antigravity-cli');
+    const plugin = join(home, '.gemini', 'config', 'plugins', 'jstack');
+    const settings = join(agy, 'settings.json'), manifest = join(plugin, '.antigravity-plugin');
+    const dist = join(plugin, DIST_SUB);
+    mkdirSync(agy, { recursive: true });
+    mkdirSync(manifest, { recursive: true });
+    mkdirSync(dist, { recursive: true });
+    writeFileSync(join(manifest, 'plugin.json'), JSON.stringify({ name: 'jstack', version: '0.0.1' }));
+    cpSync(join(ROOT, 'dist'), dist, { recursive: true });
+    cpSync(join(ROOT, 'package.json'), join(dist, '..', 'package.json'));
+    const prior = '{"statusLine":{"type":"command","command":"user-statusline","enabled":false,"padding":2,"stack_with_default":true},"model":"kept"}\n';
+    writeFileSync(settings, prior);
+    const env = { ...process.env, HOME: home, USERPROFILE: home };
+    delete (env as NodeJS.ProcessEnv).CLAUDE_CONFIG_DIR;
+    const installer = join(ROOT, 'scripts', 'install-statusline.mjs');
+    const invoke = (action: string, ...args: string[]) => runProcess(process.execPath, [installer, 'agy', action, '--agy-dir', agy, ...args], { env });
+    const refused = invoke('install');
+    check('AGY: foreign statusLine is preserved before explicit replacement', refused.status === 3 && read(settings) === prior);
+    const installed = invoke('install', '--replace');
+    const written = JSON.parse(read(settings));
+    check('AGY: install preserves statusLine keys and backs up original bytes', installed.status === 0 && read(settings + '.bak') === prior
+      && written.statusLine.enabled === false && written.statusLine.padding === 2 && written.statusLine.stack_with_default === true && written.model === 'kept', installed.stdout);
+    const shim = join(agy, 'jstack-dashboard', 'statusline.mjs');
+    const trace = join(sandbox, 'external-calls');
+    const guard = join(sandbox, 'network-guard.mjs');
+    writeFileSync(guard, 'import {writeFileSync} from "node:fs";\nimport cp from "node:child_process";\nimport {syncBuiltinESMExports} from "node:module";\n' +
+      'const record = () => { writeFileSync(process.env.JSTACK_DASHBOARD_TRACE, "external"); throw new Error("external call in native render"); };\n' +
+      'globalThis.fetch = record; cp.execFile = record; syncBuiltinESMExports();\n');
+    const input = JSON.stringify({ product: 'antigravity', model: { display_name: 'Claude Opus 5.5 (XHigh)', effort: 'xhigh' }, quota: {
+      'gemini-5h': { remaining_fraction: 0.75 }, 'gemini-weekly': { remaining_fraction: 0.5 },
+      '3p-5h': { remaining_fraction: 0, reset_time: '1970-01-01T00:00:00Z', reset_in_seconds: 0 }, '3p-weekly': { remaining_fraction: 0.1 },
+    } });
+    const render = runProcess(process.execPath, ['--import', pathToFileURL(guard).href, shim], { env: { ...env, JSTACK_DASHBOARD_TRACE: trace }, input });
+    const plain = render.stdout.replace(/\x1b\[[0-9;]*m/g, '');
+    check('AGY: the installed shim renders four native quotas with no emoji or external call',
+      render.status === 0 && /Gemini.*5h.*25%.*7d.*50%.*Claude.*5h.*100%.*7d.*90%/.test(plain)
+      && plain.includes('Claude Opus 5.5 (XHigh)') && !plain.includes('(XHigh) (X)')
+      && !/\p{Extended_Pictographic}/u.test(plain) && !existsSync(trace), plain.trim());
+    const repaired = invoke('repair');
+    check('AGY: repair and status are idempotent on the owned configuration', repaired.status === 0
+      && JSON.parse(repaired.stdout).action === 'unchanged' && JSON.parse(invoke('status').stdout).healthy === true);
+    writeFileSync(join(dist, 'check-usage.js'), 'console.log("agy-usage:" + process.argv.slice(2).join(","));\n');
+    const aliasProgram = /\x60\x60\x60javascript\n([\s\S]*?)\n\x60\x60\x60/.exec(read(join(CMD_DIR, 'dashboard-alias.md')))?.[1] ?? '';
+    const usage = runProcess(process.execPath, ['-e', aliasProgram, '--', '--json'], { env });
+    check('AGY: check-ai resolves the owned shim without Claude settings', usage.status === 0 && usage.stdout.trim() === 'agy-usage:--json');
+  } finally { removeTree(sandbox); }
+}
 const CMDS=["check-usage.md", "dashboard-setup.md", "dashboard-alias.md", "dashboard-repair.md"];
 const MARKETPLACE="sample-marketplace";
 const PLUGIN="sample-plugin";
 const DIST_SUB="payload/skills/dashboard/dist";
-const SKIPPED_AXES=["Build: npm run build exits 0", "Build: outputs are byte-identical to committed dist", "Hook: default off writes nothing", "Hook: enabling installs the shim and repoints statusLine", "Hook: .bak preserves original bytes before modification", "Hook: repoints a command pinned without payload/", "Layout: built package places dist at the shim subpath", "Install: without an installed build exits 1 and writes nothing", "Install: a config without settings.json gains the shim statusLine", "Install: the installed shim renders the staging build", "Install: shim usage mode resolves the same installation without a fixed identity", "Alias: the shipped resolver delegates through the active owned shim", "Install: another tool's statusLine exits 3 and stays byte-identical", "Install: --replace keeps other keys and backs up the original bytes", "Install: an unreadable rate limit renders text, not an emoji"];
-const NOT_IN_MANIFEST={"SKILL.codex.md": "Locally authored Codex native entry selected by packaging", "SKILL.md": "Locally authored decision layer", "NOTICE": "Locally authored provenance record", "UPSTREAM.sha256": "The manifest itself", "scripts/build.js": "Local change: remove upstream manifest synchronization", "scripts/statusline-shim.mjs": "Local change: installation identity resolver", "scripts/install-statusline.mjs": "Locally authored first-installation script", "scripts/widgets/rate-limit.ts": "Local change: text marker instead of the warning emoji", "scripts/widgets/prompt-cache.ts": "Local change: text markers instead of the prompt-cache state emojis", "dist/index.js": "Local change: bundle includes the emoji-free rate-limit and prompt-cache states", "scripts/__tests__/rate-limit.test.ts": "Local change: upstream test follows the text marker", "scripts/__tests__/widgets.test.ts": "Local change: upstream prompt-cache tests follow the text markers", "scripts/__tests__/statusline-shim.test.ts": "Local change: tests the installed package resolver", "scripts/__tests__/ensure-statusline.test.ts": "Local change: tests the jstack payload layout and opt-in hook", "vitest.config.ts": "Local change: excludes tests for omitted standalone upstream command docs"};
+const SKIPPED_AXES=["AGY: foreign statusLine is preserved before explicit replacement", "AGY: install preserves statusLine keys and backs up original bytes", "AGY: the installed shim renders four native quotas with no emoji or external call", "AGY: repair and status are idempotent on the owned configuration", "AGY: check-ai resolves the owned shim without Claude settings", "Build: npm run build exits 0", "Build: outputs are byte-identical to committed dist", "Hook: default off writes nothing", "Hook: enabling installs the shim and repoints statusLine", "Hook: .bak preserves original bytes before modification", "Hook: repoints a command pinned without payload/", "Layout: built package places dist at the shim subpath", "Install: without an installed build exits 1 and writes nothing", "Install: a config without settings.json gains the shim statusLine", "Install: the installed shim renders the staging build", "Install: shim usage mode resolves the same installation without a fixed identity", "Alias: the shipped resolver delegates through the active owned shim", "Install: another tool's statusLine exits 3 and stays byte-identical", "Install: --replace keeps other keys and backs up the original bytes", "Install: an unreadable rate limit renders text, not an emoji"];
+const NOT_IN_MANIFEST={"SKILL.agy.md": "Locally authored AGY native entry", "dist/check-usage.js": "Rebuilt for native AGY CLI quotas", "scripts/utils/antigravity-quota.ts": "Locally authored shared AGY quota normalization", "scripts/utils/antigravity-client.ts": "Reads official AGY CLI instead of upstream internal endpoints", "scripts/__tests__/antigravity-client.test.ts": "Verifies the native quota reader and cache", "scripts/check-usage.ts": "Reports AGY 5h and weekly limits", "scripts/statusline.ts": "Host-specific config and offline AGY rendering", "scripts/types.ts": "Adds native AGY input and normalized quota windows", "scripts/widgets/model.ts": "Uses AGY model and effort from stdin", "scripts/widgets/antigravity-usage.ts": "Renders native quota windows with text markers", "SKILL.codex.md": "Locally authored Codex native entry selected by packaging", "SKILL.md": "Locally authored decision layer", "NOTICE": "Locally authored provenance record", "UPSTREAM.sha256": "The manifest itself", "scripts/build.js": "Local change: remove upstream manifest synchronization", "scripts/statusline-shim.mjs": "Local change: installation identity resolver", "scripts/install-statusline.mjs": "Locally authored first-installation script", "scripts/widgets/rate-limit.ts": "Local change: text marker instead of the warning emoji", "scripts/widgets/prompt-cache.ts": "Local change: text markers instead of the prompt-cache state emojis", "dist/index.js": "Local change: bundle includes the emoji-free rate-limit and prompt-cache states", "scripts/__tests__/rate-limit.test.ts": "Local change: upstream test follows the text marker", "scripts/__tests__/widgets.test.ts": "Local change: upstream prompt-cache tests follow the text markers", "scripts/__tests__/statusline-shim.test.ts": "Local change: tests the installed package resolver", "scripts/__tests__/ensure-statusline.test.ts": "Local change: tests the jstack payload layout and opt-in hook", "vitest.config.ts": "Local change: excludes tests for omitted standalone upstream command docs"};
 const SKILL_FLOOR=2975;
 const READING_FLOOR=2532;
 const BOUNDARY_FLOOR=1467;
 const RECOVERY_FLOOR=7868;
 const BODY_MIN=14;
-const TOTAL=83;
-const PER_FILE={"SKILL.codex.md": 2, "SKILL.md": 14, "NOTICE": 8, "UPSTREAM.sha256": 2, "LICENSE.upstream": 4, "vitest.config.ts": 3, "references/reading.md": 4, "references/boundary.md": 4, "references/recovery.md": 4};
+const TOTAL=90;
+const PER_FILE={"SKILL.agy.md": 2, "SKILL.codex.md": 2, "SKILL.md": 14, "NOTICE": 8, "UPSTREAM.sha256": 2, "LICENSE.upstream": 4, "vitest.config.ts": 3, "references/reading.md": 4, "references/boundary.md": 4, "references/recovery.md": 4};
 function main():any{
 let _:any,a:any,bad:any,body:any,c:any,drift:any,extra:any,f:any,fm:any,frag:any,h:any,hook:any,k:any,label:any,leaked:any,lic:any,listed:any,live_ran:any,local:any,notice:any,ok:any,passed:any,r:any,rows:any,shim:any,stale:any,t:any,vt:any,want:any;
 const codex=read(join(ROOT,"SKILL.codex.md"));
+const agy = read(join(ROOT, "SKILL.agy.md"));
+check("AGY: native dashboard wiring and quota boundary survive delivery", agy.includes("agy repair") && agy.includes("agy usage --json") && agy.includes("shared Claude/GPT bucket") && agy.includes("workspace"));
 check("Codex: native configuration and host boundaries survive delivery", codex.includes("tui.status_line") && codex.includes("$CODEX_HOME/config.toml") && codex.includes("Do not run the Claude statusline installer") && codex.includes("preserve other settings and comments"));
 (rows=manifest_rows());
-check("Import: manifest is nonempty", (compare(length(rows),90,">=")), (repr(length(rows)) + " rows"));
+check("Import: unchanged upstream file count is preserved", length(rows) === 83, (repr(length(rows)) + " rows"));
 (bad=Array.from(rows).filter(([h, r]: any) => truth(!truth(isfile(join(ROOT, r))))).map(([h, r]: any) => (r)));
 check("Import: every manifest file exists", !truth(bad), ("Absent " + repr(slice(bad, 0, 3))));
 (drift=Array.from(rows).filter(([h, r]: any) => truth(((value:any)=>truth(value)?(!isDeepStrictEqual(sha(join(ROOT, r)),h)):value)(isfile(join(ROOT, r))))).map(([h, r]: any) => (r)));
@@ -112,6 +165,7 @@ check("Dependency: Node is available", ((process.execPath !== null)), ((value:an
 run_build_axes(check);
 run_hook_axes(check);
 run_install_axes(check);
+runAgyInstallAxes(check);
 }
 (notice=((value:any)=>truth(value)?value:"")(read_ref(join(ROOT, "NOTICE"))));
 for (let frag of ["v1.34.0", "MIT", "UPSTREAM.sha256"]) {

@@ -182,6 +182,15 @@ export const modelWidget: Widget<ModelData> = {
   async getData(ctx: WidgetContext): Promise<ModelData | null> {
     const { model, effort, fast_mode } = ctx.stdin;
     const modelId = model?.id || '';
+    if (ctx.stdin.product === 'antigravity') {
+      return {
+        id: modelId,
+        displayName: model?.display_name || modelId || '-',
+        effortLevel: isEffortLevel(model?.effort) ? model.effort : null,
+        fastMode: false,
+        antigravity: true,
+      };
+    }
 
     // Live session values win: Claude Code sends what the session is actually
     // using, which settings.json can't know (session-only /effort picks,
@@ -208,6 +217,11 @@ export const modelWidget: Widget<ModelData> = {
   },
 
   render(data: ModelData): string {
+    if (data.antigravity) {
+      const hasEffort = /\((?:low|medium|high|xhigh|max|l|m|h|x)\)\s*$/i.test(data.displayName);
+      const badge = !hasEffort && data.effortLevel ? ` (${EFFORT_BADGE[data.effortLevel]})` : '';
+      return `${getTheme().model}◆ ${data.displayName}${badge}${RESET}`;
+    }
     // Version is shown so sessions still on an older release stand out (#98).
     // Badges key off the family alone, so the version never changes them.
     const { family, version } = parseModelName(data.displayName);
@@ -216,7 +230,7 @@ export const modelWidget: Widget<ModelData> = {
 
     // Effort badge shown for Opus/Sonnet/Fable; Haiku has no effort tier
     const supportsEffort = family === 'Opus' || family === 'Sonnet' || family === 'Fable';
-    const effortSuffix = supportsEffort ? `(${EFFORT_BADGE[data.effortLevel]})` : '';
+    const effortSuffix = supportsEffort && data.effortLevel ? `(${EFFORT_BADGE[data.effortLevel]})` : '';
 
     // Fast mode indicator (Opus-only: Opus 5 / 4.8)
     const fastIndicator = family === 'Opus' && data.fastMode ? ' ↯' : '';

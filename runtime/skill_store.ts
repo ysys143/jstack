@@ -10,7 +10,7 @@ import { assertCaseUnique, assertNoLinks, atomicWrite, expand, parseFlags, remov
 export class PlacementError extends Error {}
 export type Scope = 'project' | 'global';
 export type DigestVersion = 1 | 2;
-export interface PlacementOptions { project?: string; home?: string; claudeHome?: string }
+export interface PlacementOptions { project?: string; home?: string; claudeHome?: string; host?: 'claude' | 'agy' }
 export interface OwnershipRow { scope: Scope; digest: string; digestVersion?: DigestVersion; shared: boolean; relativeTarget: string }
 interface OwnershipState { schemaVersion: 1; skills: Record<string, OwnershipRow> }
 function git(project: string, args: string[], check = true) {
@@ -73,9 +73,13 @@ function removeOwned(file: string, expected: string, expectedTarget: string) {
 export class Placement {
   readonly name: string; readonly scope: Scope; readonly home: string; project: string; readonly gitRoot?: string;
   readonly canonical: string; readonly link: string; readonly boundaries: [string, string]; readonly exclude?: string; readonly state: string; readonly begin: string; readonly end: string;
+  readonly host: 'claude' | 'agy';
   constructor(name: string, scope: Scope, options: PlacementOptions = {}) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) throw new PlacementError('skill name must be lower-case kebab-case');
     if (scope !== 'project' && scope !== 'global') throw new PlacementError('an explicit project/global scope is required');
+    this.host = options.host ?? 'claude';
+    if (this.host !== 'claude' && this.host !== 'agy') throw new PlacementError('host must be claude or agy');
+    if (this.host === 'agy' && scope === 'project') throw new PlacementError('Project AGY discovery already uses .agents/skills; use the shared project placement');
     this.name = name; this.scope = scope; this.home = expand(options.home ?? os.homedir()); this.project = expand(options.project ?? process.cwd());
     if (scope === 'project') {
       const result = git(this.project, ['rev-parse', '--show-toplevel'], false);
@@ -84,7 +88,8 @@ export class Placement {
       this.exclude = this.gitRoot ? gitPath(this.project, 'info/exclude') : undefined;
       this.state = this.gitRoot ? gitPath(this.project, 'jstack-skill-store.json') : path.join(this.project, '.jstack', 'skill-store.json');
     } else {
-      const config = expand(options.claudeHome ?? process.env.CLAUDE_CONFIG_DIR ?? path.join(this.home, '.claude'));
+      const config = this.host === 'agy' ? path.join(this.home, '.gemini', 'config')
+        : expand(options.claudeHome ?? process.env.CLAUDE_CONFIG_DIR ?? path.join(this.home, '.claude'));
       this.canonical = path.join(this.home, '.agents', 'skills', name); this.link = path.join(config, 'skills', name); this.boundaries = [this.home, config]; this.state = path.join(this.home, '.jstack', 'skill-store.json');
     }
     this.begin = `# BEGIN jstack skill ${name}\n`; this.end = `# END jstack skill ${name}\n`;
@@ -113,7 +118,7 @@ export class Placement {
     return withLock(`${this.state}.lock-v2`, action);
   }
   inspection(): Record<string, unknown> {
-    this.checkPaths(); return { scope: this.scope, canonical: this.canonical, claudeLink: this.link, relativeTarget: path.relative(path.dirname(this.link), this.canonical), canonicalExists: stat(this.canonical)?.isDirectory() ?? false, linked: !!stat(this.link)?.isSymbolicLink() && fs.existsSync(this.link), tracked: this.tracked(), gitExclude: this.exclude ?? null, gitCommonDir: this.gitRoot ? git(this.project, ['rev-parse', '--git-common-dir']).stdout.trim() : null, verification: 'filesystem and Git only; host discovery is not yet proven', limitations: this.gitRoot || this.scope === 'global' ? [] : ['No Git repository: future git init does not preserve local exclusion'] };
+    this.checkPaths(); return { scope: this.scope, canonical: this.canonical, ...(this.host === 'agy' ? { agyLink: this.link } : { claudeLink: this.link }), relativeTarget: path.relative(path.dirname(this.link), this.canonical), canonicalExists: stat(this.canonical)?.isDirectory() ?? false, linked: !!stat(this.link)?.isSymbolicLink() && fs.existsSync(this.link), tracked: this.tracked(), gitExclude: this.exclude ?? null, gitCommonDir: this.gitRoot ? git(this.project, ['rev-parse', '--git-common-dir']).stdout.trim() : null, verification: 'filesystem and Git only; host discovery is not yet proven', limitations: this.gitRoot || this.scope === 'global' ? [] : ['No Git repository: future git init does not preserve local exclusion'] };
   }
   private connectLink(): void {
     if (!stat(this.link)) fs.symlinkSync(process.platform === 'win32' ? this.canonical : path.relative(path.dirname(this.link), this.canonical), this.link, process.platform === 'win32' ? 'junction' : 'dir');
@@ -180,7 +185,7 @@ export class Placement {
 export function main(argv = process.argv.slice(2)): number {
   try {
     const { positional: [action], values } = parseFlags(argv); if (typeof values.name !== 'string' || typeof values.scope !== 'string') throw new PlacementError('--name and --scope are required');
-    const placement = new Placement(values.name, values.scope as Scope, { project: values.project as string | undefined, home: values.home as string | undefined, claudeHome: values['claude-home'] as string | undefined });
+    const placement = new Placement(values.name, values.scope as Scope, { project: values.project as string | undefined, home: values.home as string | undefined, claudeHome: values['claude-home'] as string | undefined, host: values.host as PlacementOptions['host'] });
     if (!['inspect', 'place', 'connect', 'share', 'local'].includes(action ?? '')) throw new PlacementError('expected inspect, place, connect, share, or local');
     if (action === 'place' && typeof values.source !== 'string') throw new PlacementError('place requires --source');
     if (action !== 'place' && values.source) throw new PlacementError('only place accepts --source');

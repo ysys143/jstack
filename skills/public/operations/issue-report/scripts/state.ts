@@ -10,7 +10,7 @@ export interface Candidate { id: string; signature: string; source: string; obse
 /** rejectedRepo is the configured repo value that failed validation; repo is then the default, and nothing is sent to it unless the user passes --repo. */
 export interface Config { repo: string; lastRetro: string | null; rejectedRepo?: string }
 export interface Receipt { id: string; url: string; submittedAt: string; signature: string }
-export interface Roots { home: string; jstack: string; reports: string; claude: string; codex: string }
+export interface Roots { home: string; jstack: string; reports: string; claude: string; codex: string; agy: string }
 
 export const DEFAULT_REPO = 'ysys143/jstack';
 /**
@@ -28,6 +28,7 @@ export function roots(home?: string, env: NodeJS.ProcessEnv = process.env): Root
     home: base, jstack, reports: join(jstack, 'reports'),
     claude: home ? join(base, '.claude') : env.CLAUDE_CONFIG_DIR || join(base, '.claude'),
     codex: home ? join(base, '.codex') : env.CODEX_HOME || join(base, '.codex'),
+    agy: join(base, '.gemini', 'antigravity-cli'),
   };
 }
 const readJson = <T>(file: string, fallback: T): T => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as T : fallback;

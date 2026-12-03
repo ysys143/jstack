@@ -43,6 +43,19 @@ export const DIST_SUBPATHS = [
   ['skills', 'dashboard', 'dist', 'index.js'],
 ];
 export const SHIM_MARKER = 'JSTACK-DASHBOARD-SHIM';
+export const AGY_SHIM_PATH = ['jstack-dashboard', 'statusline.mjs'];
+
+export function resolveAgyDashboard(agyDir) {
+  const installPath = path.resolve(agyDir, '..', 'config', 'plugins', 'jstack');
+  try {
+    const manifest = JSON.parse(readFileSync(path.join(installPath, '.antigravity-plugin', 'plugin.json'), 'utf8'));
+    const dist = distUnder(installPath);
+    if (manifest.name === 'jstack' && typeof manifest.version === 'string' && dist) {
+      return { dist, installPath, version: manifest.version, agyDir };
+    }
+  } catch { /* The host has no usable installation in this profile. */ }
+  return null;
+}
 // --- End local change ---------------------------------------------------------
 
 /**
@@ -261,7 +274,10 @@ if (isInvokedDirectly()) {
   // the plugins directory the user configured, not the symlink target's parent.
   let resolved = null;
   try {
-    resolved = resolveDashboard({ shimFile: path.resolve(process.argv[1]) });
+    const shimFile = path.resolve(process.argv[1]);
+    const shimDir = path.dirname(shimFile);
+    const agy = path.basename(shimDir) === AGY_SHIM_PATH[0] && path.basename(shimFile) === AGY_SHIM_PATH[1];
+    resolved = agy ? resolveAgyDashboard(path.dirname(shimDir)) : resolveDashboard({ shimFile });
   } catch {
     resolved = null;
   }
@@ -271,12 +287,17 @@ if (isInvokedDirectly()) {
       process.stderr.write('jstack dashboard usage is unavailable in this configuration directory\n');
       process.exitCode = 1;
     } else {
-      const result = spawnSync(process.execPath, [script, ...process.argv.slice(3)], { stdio: 'inherit', env: process.env, windowsHide: true });
+      const home = resolved.agyDir && path.basename(path.dirname(resolved.agyDir)) === '.gemini'
+        ? path.dirname(path.dirname(resolved.agyDir))
+        : null;
+      const env = home ? { ...process.env, HOME: home, USERPROFILE: home } : process.env;
+      const result = spawnSync(process.execPath, [script, ...process.argv.slice(3)], { stdio: 'inherit', env, windowsHide: true });
       process.exitCode = result.status ?? 1;
     }
   } else if (resolved) {
     // Silent exit: a warning here would print on every single render.
     try {
+      if (resolved.agyDir) process.env.JSTACK_AGY_STATUSLINE_DIR = resolved.agyDir;
       await import(pathToFileURL(resolved.dist).href);
     } catch {
       // Module evaluation failed or threw. Silent exit to prevent render spam.

@@ -10,7 +10,7 @@ import type { Fingerprint } from './fingerprint.js';
 export const SCHEMA_VERSION = 1;
 export type Decision = 'undecided' | 'configured' | 'without-setup';
 export type Choice = Exclude<Decision, 'undecided'>;
-export type Host = 'claude' | 'codex' | 'unknown';
+export type Host = 'claude' | 'codex' | 'agy' | 'unknown';
 /** Only explicit sources exist. There is intentionally no `inferred` provenance. */
 export type Provenance = 'explicit-user' | 'explicit-command';
 export type DiagnosticStatus = 'pass' | 'fail' | 'incomplete' | 'unknown';
@@ -55,7 +55,7 @@ export class StateConflict extends StateError {
   constructor(readonly current: ReadResult) { super(`project hook state changed concurrently (revision ${current.state.revision}); re-read before deciding`); }
 }
 
-const HOSTS: readonly Host[] = ['claude', 'codex', 'unknown'];
+const HOSTS: readonly Host[] = ['claude', 'codex', 'agy', 'unknown'];
 const PROVENANCE: readonly Provenance[] = ['explicit-user', 'explicit-command'];
 const DECISIONS: readonly Decision[] = ['undecided', 'configured', 'without-setup'];
 const STATUSES: readonly DiagnosticStatus[] = ['pass', 'fail', 'incomplete', 'unknown'];

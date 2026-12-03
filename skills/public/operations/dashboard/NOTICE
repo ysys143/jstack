@@ -180,3 +180,14 @@ This record now pins v1.34.0 at commit `f0937fefdde558afedad2522bc8573897164bd16
 For a future update, reacquire the recorded scope, compare against `UPSTREAM.sha256`,
 reapply the local changes, and update **version fields and manifests together**.
 Identity-constant and build reproducibility axes detect omitted reapplication.
+
+## Antigravity CLI integration
+
+The import table above records the v1.34.0 absorption baseline. The AGY
+integration leaves 83 files byte-identical to that upstream version. It
+replaces the legacy token and internal endpoint client and its tests with the
+native CLI reader, adds quota normalization shared by the native statusLine
+and external usage command, and updates model, statusLine, rate limit, and
+quota rendering. The installer, shim, and native entry use the same local
+profile. The owning suite's local-file registry names the changed, rebuilt,
+and locally authored files excluded from the upstream hash population.

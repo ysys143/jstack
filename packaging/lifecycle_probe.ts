@@ -19,7 +19,61 @@ export function snapshot(paths: string[]): Record<string,unknown> {
 }
 const receipt=(root:string)=>JSON.parse(readFileSync(join(root,'package-receipt.json'),'utf8')) as PackageReceipt;
 const inside=(root:string,path:string)=>{const rel=relative(root,path);return !isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+sep);};
+function agyLifecycle(previous: string, current: string, root: string) {
+  const folder = join(root, 'agy'), home = join(folder, 'home'), project = join(folder, 'project');
+  const env = environment(home);
+  mkdirSync(project, { recursive: true });
+  const config = join(home, '.gemini', 'config');
+  const other = join(folder, 'other');
+  const old = receipt(previous), next = receipt(current);
+  if (!old.hosts?.includes('agy') || !next.hosts?.includes('agy') || old.version === next.version)
+    throw new Error('AGY lifecycle requires two checked AGY bundles with distinct versions');
+  write(join(other, '.antigravity-plugin', 'plugin.json'), { name: 'unrelated', version: '0.0.1' });
+  write(join(other, 'state.json'), { owner: 'unrelated fixture' });
+  const records: unknown[] = [];
+  const run = (binary: string, args: string[]) => {
+    const result = spawnSync(binary, args, { cwd: project, env, encoding: 'utf8', timeout: 50_000 });
+    records.push({ binary, args, status: result.status, stdout: result.stdout, stderr: result.stderr });
+    write(join(folder, 'commands.json'), records);
+    if (result.status !== 0) throw new Error(`${binary} ${args.slice(0, 2).join(' ')} failed; see commands.json`);
+    return result.stdout;
+  };
+  const jst = (action: string, ...args: string[]) => run(process.execPath, [
+    join(current, 'payload/cli/main.js'), action, '--home', home, '--host', 'agy', ...args,
+  ]);
+  const version = run('agy', ['--version']).trim();
+  run('agy', ['plugin', 'install', other]);
+  write(join(home, '.gemini', 'antigravity-cli', 'settings.json'), { statusLine: { enabled: false } });
+  for (const file of [join(config, 'skills', 'local', 'SKILL.md'), join(project, '.agents', 'skills', 'local', 'SKILL.md')]) {
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, '---\nname: local\ndescription: User-owned fixture.\n---\n');
+  }
+  const protectedPaths = [join(config, 'plugins', 'unrelated'), join(config, 'skills'), join(project, '.agents'), join(home, '.gemini', 'antigravity-cli')];
+  const preserved = snapshot(protectedPaths);
+  const checkpoints: unknown[] = [];
+  const check = (stage: string, expected?: PackageReceipt) => {
+    if (!isDeepStrictEqual(snapshot(protectedPaths), preserved)) throw new Error(stage + ': AGY user-owned files changed');
+    const rows = JSON.parse(run('agy', ['plugin', 'list', '--json']));
+    const installed = rows.filter((row: any) => row.name === 'jstack');
+    if (!rows.some((row: any) => row.name === 'unrelated' && row.enabled)) throw new Error('An unrelated AGY plugin changed');
+    if (expected) {
+      const target = join(config, 'plugins', 'jstack');
+      if (installed.length !== 1 || installed[0].enabled !== true || installed[0].version !== expected.version || installed[0].path !== target ||
+          !isDeepStrictEqual([...installed[0].skills].sort(), [...expected.publicSkills].sort())) throw new Error(stage + ': AGY registered the wrong version or skills');
+      if (checkPackage(target).sourceSha256 !== expected.sourceSha256) throw new Error(stage + ': AGY package receipt differs');
+    } else if (installed.length || existsSync(join(config, 'plugins', 'jstack'))) throw new Error('AGY plugin still installed');
+    checkpoints.push({ stage, version: expected?.version, userAssetsPreserved: true });
+  };
+  jst('install', '--source', previous); check('install', old);
+  jst('install', '--source', previous); check('same-version', old);
+  jst('update', '--source', current); check('update', next);
+  jst('rollback'); check('rollback', old);
+  jst('uninstall'); check('uninstall');
+  jst('install', '--source', current); check('reinstall', next);
+  return { host: 'agy', version, passed: true, checkpoints, modelInferenceTested: false };
+}
 export async function runHost(host:string,previous:string,packageRoot:string,root:string) {
+  if (host === 'agy') return agyLifecycle(previous, packageRoot, root);
   const folder=join(root,host);mkdirSync(folder);const home=join(folder,'home'),env=environment(home),project=join(folder,'project');mkdirSync(project);const records:unknown[]=[];
   const run=(argv:string[],options:{require?:boolean;timeout?:number;cwd?:string}={})=>{
     const out=spawnSync(argv[0],argv.slice(1),{cwd:options.cwd??project,env,encoding:'utf8',timeout:options.timeout??50_000,maxBuffer:16*1024*1024});
@@ -70,9 +124,12 @@ export async function runHost(host:string,previous:string,packageRoot:string,roo
   assertUserAssets('reinstall');return{host,version,passed:true,checkpoints,profileReadFromInstalledRuntime:true,sourceIndependentRead:true,obsoleteActiveFilesAbsent:removed.sort(),oldCacheRetained:existsSync(oldCache),userSkillsNativeDiscovery:true,modelInferenceAttempted:host==='claude',modelInferenceTested:false};
 }
 export async function main(argv=process.argv.slice(2)):Promise<number>{
-  const args=new Map<string,string>();for(let i=0;i<argv.length;i+=2){if(argv[i]==='--help'){console.log('lifecycle_probe.js --previous DIRECTORY --package DIRECTORY [--output DIRECTORY]');return 0;}if(!['--previous','--package','--output'].includes(argv[i])||!argv[i+1])throw new Error('Invalid lifecycle arguments');args.set(argv[i],argv[i+1]);}
+  const args=new Map<string,string>();for(let i=0;i<argv.length;i+=2){if(argv[i]==='--help'){console.log('lifecycle_probe.js --previous DIRECTORY --package DIRECTORY [--output DIRECTORY] [--host claude|codex|agy|both|all]');return 0;}if(!['--previous','--package','--output','--host'].includes(argv[i])||!argv[i+1])throw new Error('Invalid lifecycle arguments');args.set(argv[i],argv[i+1]);}
   if(!args.has('--previous')||!args.has('--package'))throw new Error('--previous and --package are required');const previous=resolve(args.get('--previous')!),current=resolve(args.get('--package')!);checkPackage(previous);checkPackage(current);
   const root=args.has('--output')?resolve(args.get('--output')!):mkdtempSync(join(tmpdir(),'jstack-lifecycle-'));if(args.has('--output'))mkdirSync(root);console.log('Lifecycle evidence:',root);const results:any[]=[];
-  for(const host of ['claude','codex']){let row;try{row=await runHost(host,previous,current,root);}catch(error){row={host,passed:false,error:String(error)};}results.push(row);write(join(root,'summary.json'),{previous:receipt(previous).sourceSha256,package:receipt(current).sourceSha256,hosts:results});console.log(JSON.stringify(row));}return results.every(row=>row.passed)?0:1;
+  const hostArg = args.get('--host') ?? 'all';
+  if (!['all', 'both', 'claude', 'codex', 'agy'].includes(hostArg)) throw new Error('Invalid lifecycle host');
+  const hosts = hostArg === 'all' ? checkPackage(current).hosts : hostArg === 'both' ? ['claude', 'codex'] : [hostArg];
+  for(const host of hosts){let row;try{row=await runHost(host,previous,current,root);}catch(error){row={host,passed:false,error:String(error)};}results.push(row);write(join(root,'summary.json'),{previous:receipt(previous).sourceSha256,package:receipt(current).sourceSha256,hosts:results});console.log(JSON.stringify(row));}return results.every(row=>row.passed)?0:1;
 }
 if(isMain(import.meta.url))main().then(code=>{process.exitCode=code;}).catch(error=>{console.error(String(error));process.exitCode=2;});

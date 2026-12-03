@@ -1,8 +1,8 @@
 # jstack
 
-jstack is a skill pack for Claude Code and Codex. Use it to plan and verify software
+jstack is a skill pack for Claude Code, Codex, and Antigravity CLI. Use it to plan and verify software
 changes, investigate questions, produce documents, and maintain your agent setup.
-Both hosts install the same plugin package, built from shared skill sources with
+The hosts install one plugin package, built from shared skill sources with
 host-specific entry points.
 
 ## How jstack works
@@ -183,7 +183,7 @@ backup, and report the exact command and error.
 </details>
 
 <details>
-<summary>Manual installation in Claude Code or Codex</summary>
+<summary>Manual native installation</summary>
 
 ### Install from inside your host CLI
 
@@ -224,6 +224,21 @@ these commands in the Claude Code prompt:
 Choose **User** scope to use jstack across projects in the current profile. Open
 `/plugin` and check the **Installed** tab for jstack. Follow the installation summary
 if a reload or restart is required.
+
+**Antigravity CLI**
+
+Use `jst install --host agy --source CHECKED_BUNDLE` for a checked local bundle.
+For native-only registration, use `agy plugin install CHECKED_BUNDLE`, where
+`CHECKED_BUNDLE` is the built plugin directory (`plugins/jstack` in a local
+release). Native-only registration remains outside `jst` lifecycle ownership.
+Use `agy plugin list --json` to inspect registration and `/skills` to inspect
+the session's skill discovery. Close AGY sessions before managed installation,
+updates, rollback, recovery, or uninstall.
+
+Use the installed `dashboard` skill to configure the AGY status line. The renderer
+reads the four AGY account quota buckets from stdin. `agy usage --json` is
+the on-demand account query. See [AGY capability boundaries](CAPABILITIES.md)
+for native features and verification limits.
 
 **Codex**
 
@@ -345,7 +360,8 @@ launcher, then follow the host instructions above. The examples and installer
 limitations below apply to the alternative jstack-managed route.
 
 With no host-root environment overrides, jstack uses `~/.claude` for Claude Code
-and `~/.agents` for Codex. `jst install` installs both hosts by default.
+and `~/.agents` for Codex. AGY installs under `~/.gemini/config/plugins/jstack`.
+`jst install` includes an available AGY CLI by default and reports a missing, unmanaged AGY as skipped.
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` override the respective roots for all
 installation lifecycle commands. `--home DIRECTORY` instead uses
 `DIRECTORY/.claude` and `DIRECTORY/.agents`, ignoring those overrides.

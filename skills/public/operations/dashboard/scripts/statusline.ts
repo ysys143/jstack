@@ -18,7 +18,7 @@ import { COLORS, colorize, setTheme, setSeparatorStyle } from './utils/colors.js
 import { ICON } from './utils/emoji.js';
 import { fetchUsageLimits } from './utils/api-client.js';
 import { getTranslations } from './utils/i18n.js';
-import { formatOutput } from './widgets/index.js';
+import { formatOutput, getLines } from './widgets/index.js';
 
 // The plugin's own config, not one of Claude Code's files, so it deliberately
 // stays on homedir() rather than following CLAUDE_CONFIG_DIR: setup writes it to
@@ -26,10 +26,15 @@ import { formatOutput } from './widgets/index.js';
 // existing multi-account user's dashboard to DEFAULT_CONFIG.
 const CONFIG_PATH = join(homedir(), '.claude', 'claude-dashboard.local.json');
 
+const AGY_CONFIG_PATH = join(process.env.JSTACK_AGY_STATUSLINE_DIR ?? join(homedir(), '.gemini', 'antigravity-cli'), 'claude-dashboard.local.json');
+const AGY_DEFAULT: Config = { ...DEFAULT_CONFIG, displayMode: 'custom', lines: [['model', 'context', 'version'], ['antigravityUsage']] };
+const AGY_WIDGETS = new Set(['model', 'context', 'version', 'antigravityUsage', 'antigravityUsageAll', 'cacheHit', 'tokenBreakdown']);
+
 /**
  * Cached config with mtime-based invalidation
  */
 let configCache: {
+  path: string;
   config: Config;
   mtime: number;
 } | null = null;
@@ -53,23 +58,23 @@ async function readStdin(): Promise<StdinInput | null> {
 /**
  * Load user configuration with mtime-based cache and migration support
  */
-async function loadConfig(): Promise<Config> {
+async function loadConfig(path: string, defaults: Config): Promise<Config> {
   try {
     // Check mtime for cache invalidation
-    const fileStat = await stat(CONFIG_PATH);
+    const fileStat = await stat(path);
     const mtime = fileStat.mtimeMs;
 
     // Return cached if mtime matches
-    if (configCache?.mtime === mtime) {
+    if (configCache?.path === path && configCache.mtime === mtime) {
       return configCache.config;
     }
 
-    const content = await readFile(CONFIG_PATH, 'utf-8');
+    const content = await readFile(path, 'utf-8');
     const userConfig = JSON.parse(content);
 
     // Migrate old config format (add displayMode if missing)
     const config: Config = {
-      ...DEFAULT_CONFIG,
+      ...defaults,
       ...userConfig,
     };
 
@@ -83,10 +88,10 @@ async function loadConfig(): Promise<Config> {
     }
 
     // Cache result
-    configCache = { config, mtime };
+    configCache = { path, config, mtime };
     return config;
   } catch {
-    return DEFAULT_CONFIG;
+    return defaults;
   }
 }
 
@@ -120,8 +125,18 @@ function parseStdinRateLimits(stdin: StdinInput): UsageLimits | null {
  * Main entry point
  */
 async function main(): Promise<void> {
-  // Load configuration
-  const config = await loadConfig();
+  const stdin = await readStdin();
+  if (!stdin) {
+    console.log(process.env.JSTACK_AGY_STATUSLINE_DIR ? 'AGY --' : colorize(ICON.warning, COLORS.yellow));
+    return;
+  }
+  const agy = stdin.product === 'antigravity';
+  const config = { ...await loadConfig(agy ? AGY_CONFIG_PATH : CONFIG_PATH, agy ? AGY_DEFAULT : DEFAULT_CONFIG) };
+  if (agy) {
+    const lines = getLines(config).map(line => line.filter(widget => AGY_WIDGETS.has(widget))).filter(line => line.length > 0);
+    config.displayMode = 'custom';
+    config.lines = lines.length ? lines : AGY_DEFAULT.lines;
+  }
 
   // Initialize theme and separator
   setTheme(config.theme);
@@ -130,18 +145,13 @@ async function main(): Promise<void> {
   // Get translations
   const translations = getTranslations(config);
 
-  // Read stdin
-  const stdin = await readStdin();
-  if (!stdin) {
-    console.log(colorize(ICON.warning, COLORS.yellow));
-    return;
-  }
-
   // Build rate limits: prefer stdin, fallback to API
-  const stdinLimits = parseStdinRateLimits(stdin);
+  const stdinLimits = agy ? null : parseStdinRateLimits(stdin);
   let rateLimits: UsageLimits | null;
 
-  if (!stdinLimits) {
+  if (agy) {
+    rateLimits = null;
+  } else if (!stdinLimits) {
     // Stdin rate_limits not yet available — full API fallback
     rateLimits = await fetchUsageLimits(config.cache.ttlSeconds);
   } else if (config.plan === 'max') {
@@ -167,10 +177,10 @@ async function main(): Promise<void> {
   // Format output using widget system
   const output = await formatOutput(ctx);
 
-  console.log(output);
+  console.log(agy ? output.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u20E3]/gu, '') : output);
 }
 
 // Run
 main().catch(() => {
-  console.log(colorize(ICON.warning, COLORS.yellow));
+  console.log(process.env.JSTACK_AGY_STATUSLINE_DIR ? 'AGY --' : colorize(ICON.warning, COLORS.yellow));
 });

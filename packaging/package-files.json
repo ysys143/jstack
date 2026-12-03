@@ -702,6 +702,10 @@
       "target": "hooks/_model-versions-cases.ts"
     },
     {
+      "source": "hosts/agy/hooks/hooks.json",
+      "target": "hooks/agy-hooks.json"
+    },
+    {
       "source": "hosts/claude/hooks/block_ai_attribution.ts",
       "target": "hooks/block_ai_attribution.ts"
     },
@@ -1546,6 +1550,10 @@
       "target": "skills/audit/tests/test_selfrebut_exceptions.ts"
     },
     {
+      "source": "hosts/agy/skills/public/engineering/skill-creator/SKILL.md",
+      "target": "skills/author/SKILL.agy.md"
+    },
+    {
       "source": "hosts/codex/skills/public/engineering/skill-creator/SKILL.md",
       "target": "skills/author/SKILL.codex.md"
     },
@@ -2036,6 +2044,10 @@
     {
       "source": "skills/public/engineering/benchmark-checklist/tests/run_tests.ts",
       "target": "skills/benchmark-checklist/tests/run_tests.ts"
+    },
+    {
+      "source": "hosts/agy/skills/support/runtime-adaptation/SKILL.md",
+      "target": "skills/bridge/SKILL.agy.md"
     },
     {
       "source": "hosts/codex/skills/support/runtime-adaptation/SKILL.md",
@@ -3062,6 +3074,10 @@
       "target": "skills/dashboard/NOTICE"
     },
     {
+      "source": "hosts/agy/skills/public/operations/dashboard/SKILL.md",
+      "target": "skills/dashboard/SKILL.agy.md"
+    },
+    {
       "source": "hosts/codex/skills/public/operations/dashboard/SKILL.md",
       "target": "skills/dashboard/SKILL.codex.md"
     },
@@ -3240,6 +3256,10 @@
     {
       "source": "skills/public/operations/dashboard/scripts/utils/antigravity-client.ts",
       "target": "skills/dashboard/scripts/utils/antigravity-client.ts"
+    },
+    {
+      "source": "skills/public/operations/dashboard/scripts/utils/antigravity-quota.ts",
+      "target": "skills/dashboard/scripts/utils/antigravity-quota.ts"
     },
     {
       "source": "skills/public/operations/dashboard/scripts/utils/api-client.ts",
@@ -5480,6 +5500,10 @@
     {
       "source": "skills/public/artifacts/humanize/NOTICE",
       "target": "skills/humanize/NOTICE"
+    },
+    {
+      "source": "hosts/agy/skills/public/artifacts/humanize/SKILL.md",
+      "target": "skills/humanize/SKILL.agy.md"
     },
     {
       "source": "hosts/codex/skills/public/artifacts/humanize/SKILL.md",
@@ -8528,6 +8552,10 @@
     {
       "source": "skills/public/engineering/react-performance/tests/run_tests.ts",
       "target": "skills/react/tests/run_tests.ts"
+    },
+    {
+      "source": "hosts/agy/skills/public/operations/session-memory/SKILL.md",
+      "target": "skills/recall/SKILL.agy.md"
     },
     {
       "source": "hosts/codex/skills/public/operations/session-memory/SKILL.md",
@@ -20780,6 +20808,10 @@
     {
       "source": "skills/public/workflow/test-driven-development/tests/tdd_migration.test.ts",
       "target": "skills/tdd/tests/tdd_migration.test.ts"
+    },
+    {
+      "source": "hosts/agy/skills/support/parallel-execution/SKILL.md",
+      "target": "skills/team/SKILL.agy.md"
     },
     {
       "source": "hosts/codex/skills/support/parallel-execution/SKILL.md",

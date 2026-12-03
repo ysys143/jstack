@@ -82,7 +82,7 @@ test('validateRules reports each problem class', () => {
   assert.deepEqual(problemsAfter(doc => { entry(doc, 'claude.mcp.scopes').source = 'http://example.com/docs'; }), ['claude.mcp.scopes: source must be an https URL or "observed"']);
   assert.deepEqual(problemsAfter(doc => { entry(doc, 'claude.mcp.scopes').source = 'docs'; }), ['claude.mcp.scopes: source must be an https URL or "observed"']);
   assert.deepEqual(problemsAfter(doc => { delete entry(doc, 'claude.mcp.description-cap').unit; }), ['claude.mcp.description-cap: a numeric value needs a unit']);
-  assert.deepEqual(problemsAfter(doc => { entry(doc, 'claude.mcp.description-cap').unit = 'bytes'; }), ['claude.mcp.description-cap: unit must be one of chars, tokens, fraction, chars-per-token']);
+  assert.deepEqual(problemsAfter(doc => { entry(doc, 'claude.mcp.description-cap').unit = 'seconds'; }), ['claude.mcp.description-cap: unit must be one of chars, tokens, bytes, fraction, chars-per-token']);
   assert.deepEqual(problemsAfter(doc => { entry(doc, 'codex.mcp.config').host = 'claude'; }), ['codex.mcp.config: host must be codex']);
   assert.deepEqual(problemsAfter(doc => { doc.rules.push(null as unknown as Record<string, unknown>); }), ['unknown rule id undefined']);
 });

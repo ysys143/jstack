@@ -235,7 +235,10 @@ function renderAntigravitySection(
   }
 
   return renderSection('Antigravity', usage, t, (lines) => {
-    renderUsageRows(lines, antigravityData.groups, t);
+    const rows = antigravityData.groups.some(group => group.fiveHour || group.weekly)
+      ? antigravityData.buckets
+      : antigravityData.groups;
+    renderUsageRows(lines, rows, t);
 
     const extras: string[] = [];
     if (antigravityData.model) {
@@ -425,36 +428,38 @@ export function parseGeminiUsage(limits: GeminiUsageLimits | null, installed: bo
 
 /**
  * Parse Antigravity usage limits.
- * Quota is a weekly per-family limit; the tightest group is exposed as the
- * 7d metric and groups map to buckets for JSON consumers.
+ * The tightest bucket within each window supplies the existing summary fields.
  */
 export function parseAntigravityUsage(limits: AntigravityUsageLimits | null, installed: boolean): CLIUsageInfo {
   if (!installed) return createNotInstalledResult('Antigravity');
   if (!limits) return createErrorResult('Antigravity');
 
-  let worst: AntigravityUsageLimits['groups'][number] | null = null;
+  let weekly: AntigravityUsageLimits['groups'][number]['weekly'];
+  let fiveHour: AntigravityUsageLimits['groups'][number]['fiveHour'];
   for (const group of limits.groups) {
-    if (group.usedPercent !== null && (worst?.usedPercent == null || group.usedPercent > worst.usedPercent)) {
-      worst = group;
-    }
+    const week = group.weekly ?? group;
+    if (week.usedPercent !== null && (weekly?.usedPercent == null || week.usedPercent > weekly.usedPercent)) weekly = week;
+    const short = group.fiveHour;
+    if (short?.usedPercent != null && (fiveHour?.usedPercent == null || short.usedPercent > fiveHour.usedPercent)) fiveHour = short;
   }
 
   return {
     name: 'Antigravity',
     available: true,
     error: false,
-    // Weekly family-group limits — the tightest group is the primary/7d metric
-    primaryPercent: worst?.usedPercent ?? null,
-    fiveHourPercent: null,
-    sevenDayPercent: worst?.usedPercent ?? null,
-    fiveHourReset: null,
-    sevenDayReset: normalizeToISO(worst?.resetAt ?? null),
+    primaryPercent: weekly?.usedPercent ?? fiveHour?.usedPercent ?? null,
+    fiveHourPercent: fiveHour?.usedPercent ?? null,
+    sevenDayPercent: weekly?.usedPercent ?? null,
+    fiveHourReset: normalizeToISO(fiveHour?.resetAt ?? null),
+    sevenDayReset: normalizeToISO(weekly?.resetAt ?? null),
     model: limits.model,
     plan: limits.planType,
     groups: limits.groups.map((g) => ({
       label: g.label,
       usedPercent: g.usedPercent,
       resetAt: normalizeToISO(g.resetAt),
+      ...(g.fiveHour ? { fiveHour: g.fiveHour } : {}),
+      ...(g.weekly ? { weekly: g.weekly } : {}),
     })),
     buckets: limits.buckets.map((b) => ({
       modelId: b.modelId,

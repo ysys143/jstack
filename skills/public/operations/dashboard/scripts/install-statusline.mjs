@@ -42,6 +42,7 @@ import {
   readdirSync,
   renameSync,
   realpathSync,
+  lstatSync,
   statSync,
   unlinkSync,
   chmodSync,
@@ -49,6 +50,7 @@ import {
 } from 'fs';
 import path from 'path';
 import { homedir } from 'os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
 import {
   SHIM_MARKER,
@@ -56,6 +58,8 @@ import {
   distUnder,
   readInstalledPlugins,
   resolveDashboard,
+  resolveAgyDashboard,
+  AGY_SHIM_PATH,
 } from './statusline-shim.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -476,7 +480,7 @@ async function verifyInstalledShim(shim) {
   return mod.resolveDashboard({ shimFile: shim })?.dist ?? null;
 }
 
-function writeStatusLine(settingsPath, rawBefore, desired, { backup: makeBackup = true } = {}) {
+function writeStatusLine(settingsPath, rawBefore, desired, { backup: makeBackup = true, preserveEnabledBoolean = false } = {}) {
   const exists = rawBefore !== null;
   const current = exists ? readFileSync(settingsPath, 'utf8') : null;
   if (exists && current !== rawBefore) return { changed: false, deferred: 'changed-during-repair' };
@@ -491,7 +495,9 @@ function writeStatusLine(settingsPath, rawBefore, desired, { backup: makeBackup 
   } else {
     mkdirSync(path.dirname(settingsPath), { recursive: true });
   }
-  const statusLine = settings.statusLine && typeof settings.statusLine === 'object' ? settings.statusLine : {};
+  const statusLine = settings.statusLine && typeof settings.statusLine === 'object' && !Array.isArray(settings.statusLine)
+    ? settings.statusLine
+    : preserveEnabledBoolean && typeof settings.statusLine === 'boolean' ? { enabled: settings.statusLine } : {};
   statusLine.type = 'command';
   statusLine.command = desired;
   settings.statusLine = statusLine;
@@ -992,12 +998,71 @@ function parseArgs(argv) {
   return o;
 }
 
+export function agyShimCommand(shim, platform = process.platform) {
+  if (/[\r\n\0]/.test(shim)) throw new Error('AGY statusLine path must be a single line');
+  if (platform === 'win32') {
+    if (/[%!"]/.test(shim)) throw new Error('AGY statusLine path contains cmd expansion characters');
+    return 'node "' + shim + '"';
+  }
+  return "node '" + shim.replaceAll("'", "'\"'\"'") + "'";
+}
+
+function agyStatusLine(args, env) {
+  const [action, ...options] = args;
+  let directory = path.join(homedir(), '.gemini', 'antigravity-cli');
+  let replace = false;
+  if (!['status', 'install', 'repair'].includes(action)) return { code: 2, stderr: 'usage: install-statusline.mjs agy status|install|repair [--agy-dir DIR] [--replace]' };
+  for (let i = 0; i < options.length; i += 1) {
+    const flag = options[i];
+    if (flag === '--replace' && action === 'install') replace = true;
+    else if (flag === '--agy-dir' && options[i + 1] && !options[i + 1].startsWith('--')) directory = path.resolve(options[++i]);
+    else return { code: 2, stderr: 'Invalid AGY statusLine option: ' + flag };
+  }
+  const settingsPath = path.join(directory, 'settings.json');
+  const shim = path.join(directory, ...AGY_SHIM_PATH);
+  const desired = agyShimCommand(shim);
+  const settings = readJsonObject(settingsPath);
+  const native = resolveAgyDashboard(directory);
+  const value = settings.value?.statusLine;
+  const command = value?.command;
+  let shimStat;
+  try { shimStat = lstatSync(shim); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const shimPresent = Boolean(shimStat);
+  const ownedShim = shimStat?.isFile() && isOurShimFile(shim);
+  const owner = !settings.value ? null
+    : command === desired && (!shimPresent || ownedShim) ? OWNER.OURS
+    : value == null || typeof value === 'boolean' || (typeof value === 'object' && !Array.isArray(value) && (command == null || command === '')) ? OWNER.EMPTY
+    : typeof command === 'string' && command.replaceAll('\\', '/').includes('/.gemini/config/plugins/') ? OWNER.MANAGED
+    : OWNER.USER;
+  const out = { host: 'agy', settingsPath, shim, owner, settingsState: settings.state,
+    resolves: Boolean(native), healthy: Boolean(native && owner === OWNER.OURS && ownedShim && value.type === 'command') };
+  if (action === 'status') return { code: 0, out };
+  if (!settings.value) return { code: 2, out: { ...out, error: 'AGY settings.json could not be read as an object' } };
+  if (!native) return { code: 1, out: { ...out, error: 'Install jstack in this AGY profile first' } };
+  if ((owner !== OWNER.OURS && owner !== OWNER.EMPTY && !replace) || (shimPresent && !ownedShim))
+    return { code: 3, out: { ...out, error: 'Preserved the existing statusLine or shim' } };
+  const shimChanged = syncShimTo(shim);
+  const test = spawnSync(process.execPath, [shim], {
+    env, encoding: 'utf8', windowsHide: true, timeout: 5_000,
+    input: JSON.stringify({ product: 'antigravity', model: { display_name: 'jstack fixture' } }),
+  });
+  if (test.status !== 0 || !test.stdout.trim() || test.stdout.trim() === 'AGY --')
+    return { code: 1, out: { ...out, error: 'AGY dashboard shim did not render the installed build' } };
+  const change = out.healthy ? { changed: false, backup: null }
+    : writeStatusLine(settingsPath, settings.raw, desired, { preserveEnabledBoolean: true });
+  if (change.deferred) return { code: 2, out: { ...out, error: 'AGY settings.json changed during repair' } };
+  return { code: 0, out: { ...out, owner: OWNER.OURS, healthy: true,
+    action: change.changed || shimChanged ? 'repaired' : 'unchanged', backup: change.backup } };
+}
+
 async function main(argv, env = process.env) {
+  if (argv[0] === 'agy') return agyStatusLine(argv.slice(1), env);
   const o = parseArgs(argv);
   if (!o) {
     return {
       code: 2,
-      stderr: 'usage: install-statusline.mjs status|install|repair|optin|watch [--config-dir DIR]... | codex status|repair [--codex-home DIR]',
+      stderr: 'usage: install-statusline.mjs status|install|repair|optin|watch [--config-dir DIR]... | codex status|repair [--codex-home DIR] | agy status|install|repair [--agy-dir DIR]',
     };
   }
   const dirs = o.configDirs.length ? o.configDirs : [claudeConfigDir(env)];

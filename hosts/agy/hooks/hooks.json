@@ -1,0 +1,17 @@
+{
+  "jstack": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "^(run_command|write_file|edit_file|read_file)$",
+        "hooks": [
+          { "type": "command", "command": "node payload/hooks/dispatch.js PreToolUse --host agy", "timeout": 30 }
+        ]
+      }
+    ],
+    "SessionStart": [
+      { "type": "command", "command": "node payload/hooks/link-jst.js --host agy", "timeout": 5 },
+      { "type": "command", "command": "node payload/hooks/load-recent-changes.js --host agy", "timeout": 5 }
+    ]
+  }
+}

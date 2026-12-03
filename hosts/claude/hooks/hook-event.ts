@@ -1,9 +1,9 @@
-// Normalize Claude and Codex hook payloads into one host-neutral event.
+// Normalize native hook payloads into one host-neutral event.
 // Keep this module import-light: the dispatcher loads it for every matched call.
 import { isAbsolute, relative, resolve } from 'node:path';
 import { parsePatch, type ChangeOp } from './hook-patch.js';
 import type { HookInput } from './hook-common.js';
-export type Host = 'claude' | 'codex';
+export type Host = 'claude' | 'codex' | 'agy';
 export type EventKind = 'shell' | 'edit' | 'other';
 export interface ChangedPath {
     /** Absolute path resolved against the event cwd. */
@@ -28,11 +28,14 @@ export interface NormalizedEvent {
     cwd: string;
     raw: unknown;
 }
-const SHELL_TOOLS = new Set(['Bash', 'exec_command', 'shell', 'local_shell', 'container.exec']);
+const SHELL_TOOLS = new Set(['Bash', 'exec_command', 'shell', 'local_shell', 'container.exec', 'run_command']);
 const EDIT_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
+const AGY_EDIT_TOOLS = new Set(['write_file', 'edit_file']);
 export function detectHost(payload: any, override?: string, env: NodeJS.ProcessEnv = process.env): Host {
-    if (override === 'claude' || override === 'codex')
+    if (override === 'claude' || override === 'codex' || override === 'agy')
         return override;
+    if (payload?.toolCall !== undefined || payload?.conversationId !== undefined)
+        return 'agy';
     const tool = payload?.tool_name;
     if (tool === 'apply_patch' || tool === 'exec_command' || tool === 'local_shell')
         return 'codex';
@@ -40,9 +43,32 @@ export function detectHost(payload: any, override?: string, env: NodeJS.ProcessE
         return 'codex';
     return 'claude';
 }
+export function toolInput(payload: any): any {
+    return payload?.tool_input ?? payload?.toolCall?.args ?? {};
+}
+export function workspaceDirectory(payload: any): string | undefined {
+    return [payload?.cwd, payload?.workspacePaths?.[0]].find((path): path is string => typeof path === 'string' && path.length > 0);
+}
+export function agyEditText(tool: string, input: any): string | undefined {
+    if (tool === 'write_file') return typeof input.Content === 'string' ? input.Content : undefined;
+    if (tool === 'edit_file') {
+        let batch: unknown = input.Edits;
+        if (typeof batch === 'string') {
+            try { batch = JSON.parse(batch); }
+            catch { return; }
+        }
+        if (Array.isArray(batch)) {
+            const edits: { Replacement?: unknown; ReplacementContent?: unknown }[] = batch;
+            const replacements = edits.map(edit => edit?.Replacement ?? edit?.ReplacementContent);
+            return replacements.filter((value): value is string => typeof value === 'string').join('\n');
+        }
+        const replacement = input.Replacement ?? input.ReplacementContent;
+        return typeof replacement === 'string' ? replacement : undefined;
+    }
+}
 /** Codex shell input may be a string, an argv array, or an exec_command `cmd`. */
 export function shellCommand(input: any): string | undefined {
-    const value = input?.command ?? input?.cmd;
+    const value = input?.command ?? input?.cmd ?? input?.CommandLine;
     if (typeof value === 'string')
         return value;
     if (Array.isArray(value) && value.every(part => typeof part === 'string')) {
@@ -58,10 +84,11 @@ function changed(cwd: string, name: string, op: ChangeOp, text?: string, moveTo?
 }
 export function normalize(payload: any, event?: string, hostOverride?: string, env: NodeJS.ProcessEnv = process.env): NormalizedEvent {
     const host = detectHost(payload, hostOverride, env);
-    const toolName = typeof payload?.tool_name === 'string' ? payload.tool_name : '';
-    const cwd = typeof payload?.cwd === 'string' && payload.cwd ? payload.cwd : process.cwd();
-    const input = payload?.tool_input ?? {};
-    const base = { host, event: event || payload?.hook_event_name || '', toolName, cwd, raw: payload, changes: [] as ChangedPath[] };
+    const name = host === 'agy' ? payload?.toolCall?.name : payload?.tool_name;
+    const toolName = typeof name === 'string' ? name : '';
+    const cwd = workspaceDirectory(payload) ?? process.cwd();
+    const input = toolInput(payload);
+    const base = { host, event: event || payload?.hook_event_name || payload?.hookEventName || '', toolName, cwd, raw: payload, changes: [] as ChangedPath[] };
     if (SHELL_TOOLS.has(toolName)) {
         const command = shellCommand(input);
         // A shell call that runs apply_patch is an edit as far as policies are concerned.
@@ -79,6 +106,14 @@ export function normalize(payload: any, event?: string, hostOverride?: string, e
         if (typeof file !== 'string' || !file)
             return { ...base, kind: 'edit', uncertain: `${toolName} input has no file path` };
         return { ...base, kind: 'edit', changes: [changed(cwd, file, toolName === 'Write' ? 'add' : 'update', typeof text === 'string' ? text : undefined)] };
+    }
+    if (host === 'agy' && AGY_EDIT_TOOLS.has(toolName)) {
+        const file = input.Path ?? input.TargetFile;
+        if (typeof file !== 'string' || !file)
+            return { ...base, kind: 'edit', uncertain: toolName + ' input has no file path' };
+        const text = agyEditText(toolName, input);
+        return { ...base, kind: 'edit', changes: [changed(cwd, file, toolName === 'write_file' ? 'add' : 'update', text)],
+            ...(text === undefined ? { uncertain: toolName + ' input has no new text' } : {}) };
     }
     return { ...base, kind: 'other' };
 }

@@ -116,6 +116,7 @@ categories:
     - "skills/*/SKILL.md"
     # Codex-specific entry points are also L1 documents read directly by the harness.
     - "skills/*/SKILL.codex.md"
+    - "skills/*/SKILL.agy.md"
     # NOTICE records vendored provenance and local changes; it is an L1 document.
     - "skills/*/NOTICE"
 

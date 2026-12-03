@@ -1,14 +1,14 @@
-/** `jst host-audit`: read-only audit of a Claude Code and Codex setup against documented host rules and a jstack package. */
+/** `jst host-audit`: read-only audit of a Claude Code, Codex, and Antigravity CLI setup against documented host rules and a jstack package. */
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { isMain } from '../../../../runtime/entry.js';
-import { commandDirectory, defaultRun, hostEnvironment, inventoryClaude, inventoryCodex, type InventoryOptions } from './inventory.js';
+import { commandDirectory, defaultRun, hostEnvironment, inventoryAgy, inventoryClaude, inventoryCodex, type InventoryOptions } from './inventory.js';
 import { loadRules, verifyDocs, newerHosts, type Fetcher } from './rules.js';
 import { jstackSurface, projectListing, auditFindings, exitCode } from './analyze.js';
 import type { AuditReport, Finding, Host, HostInventory, ListingProjection, Rule, JstackSurface } from './types.js';
 
-export const HELP = `jst host-audit [--host claude|codex|all] [--project DIR] [--package PLUGIN_DIR]
+export const HELP = `jst host-audit [--host claude|codex|agy|all] [--project DIR] [--package PLUGIN_DIR]
                 [--verify-docs] [--measure] [--home DIRECTORY] [--model ID] [--json]
 Read-only. Inventories the selected host profile (CLAUDE_CONFIG_DIR, CODEX_HOME,
 or the defaults ~/.claude and ~/.codex): plugins, skills, commands, subagents,
@@ -77,7 +77,7 @@ function jstackPerHost(inventories: HostInventory[], options: AuditOptions): { s
     if (!plugin) continue;
     try { const surface = jstackSurface(plugin.path!, { root: plugin.path, home }); surfaces[inventory.host] = surface; uses.push({ source: 'installed', path: plugin.path!, version: surface.version ?? plugin.version, hosts: [inventory.host] }); } catch { inventory.warnings.push(`the enabled jstack plugin at ${plugin.path} could not be read as a jstack package`); }
   }
-  if (options.packageDir) uses.push({ source: 'package', path: options.packageDir, version: surfaces[inventories[0]!.host]?.version, hosts: inventories.map(row => row.host) });
+  if (options.packageDir) uses.push({ source: 'package', path: options.packageDir, version: surfaces[inventories[0]!.host]?.version, hosts: inventories.map(row => row.host).filter(host => surfaces[host]?.entries.some(entry => entry.host === host)) });
   // An entry file whose frontmatter is not valid YAML is left out of the surface; say so rather than count less in silence.
   for (const inventory of inventories) {
     const unreadable = surfaces[inventory.host]?.unreadable ?? [];
@@ -89,7 +89,7 @@ function jstackPerHost(inventories: HostInventory[], options: AuditOptions): { s
 /** Run the whole audit. Nothing on disk changes; the only network access is --verify-docs. */
 export async function audit(options: AuditOptions): Promise<Report> {
   const { verifiedAt, rules } = loadRules(), runner = options.inventory.runner ?? defaultRun;
-  const inventories: HostInventory[] = options.hosts.map(host => (host === 'claude' ? inventoryClaude : inventoryCodex)({ ...options.inventory, runner }));
+  const inventories: HostInventory[] = options.hosts.map(host => ({ claude: inventoryClaude, codex: inventoryCodex, agy: inventoryAgy }[host])({ ...options.inventory, runner }));
   const { surfaces, uses } = jstackPerHost(inventories, options);
   const model = configuredModel(options.model, options.inventory.env ?? process.env, inventories), now = options.now ?? Date.now();
   const listing: ListingProjection[] = inventories.flatMap(inventory => projectListing(inventory, rules, { jstack: surfaces[inventory.host], now, model: inventory.host === 'claude' ? model : undefined }));
@@ -125,7 +125,7 @@ export function renderReport(report: Report, rules: Rule[] = loadRules().rules):
   if (!jstack.length) lines.push('No --package and no enabled jstack plugin: collisions with jstack are not checked.');
   else if (without.length) lines.push(`No enabled jstack plugin on ${without.join(', ')}: collisions with jstack are not checked there.`);
   lines.push('', 'Listing:');
-  for (const row of report.listing) lines.push(`- ${row.host} at ${row.window.toLocaleString('en-US')} tokens: ${row.totalChars.toLocaleString('en-US')} of ${row.budgetChars.toLocaleString('en-US')} chars (${row.basis}); jstack ${row.jstackChars.toLocaleString('en-US')}; ${row.reduced.length} reduced${row.measured ? `; jstack always-on measured by ${row.measured.tool}: ${row.measured.value.toLocaleString('en-US')} ${row.measured.unit}` : ''}`);
+  for (const row of report.listing) lines.push(`- ${row.host} ${row.host === 'agy' ? 'shared budget' : 'at ' + row.window.toLocaleString('en-US') + ' tokens'}: ${row.totalChars.toLocaleString('en-US')} of ${row.budgetChars.toLocaleString('en-US')} chars (${row.basis}); jstack ${row.jstackChars.toLocaleString('en-US')}; ${row.reduced.length} reduced${row.measured ? `; jstack always-on measured by ${row.measured.tool}: ${row.measured.value.toLocaleString('en-US')} ${row.measured.unit}` : ''}`);
   const findings = [...report.findings].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   lines.push('', findings.length ? 'Findings:' : 'Findings: none.');
   for (const finding of findings) {
@@ -143,11 +143,11 @@ export async function main(argv = process.argv.slice(2), io: Streams = process, 
     const flags = parse(argv);
     if (flags.has('--help')) { io.stdout.write(HELP); return 0; }
     const host = flags.get('--host') ?? 'all';
-    if (!['claude', 'codex', 'all'].includes(host)) throw new UsageError('--host is claude, codex or all');
+    if (!['claude', 'codex', 'agy', 'all'].includes(host)) throw new UsageError('--host is claude, codex, agy, or all');
     const packageDir = flags.get('--package') ? resolve(flags.get('--package')!) : undefined;
     if (packageDir && !existsSync(packageDir)) throw new UsageError(`--package not found: ${packageDir}`);
     const project = flags.get('--project') ? resolve(flags.get('--project')!) : undefined;
-    const report = await audit({ hosts: host === 'all' ? ['claude', 'codex'] : [host as Host], packageDir, model: flags.get('--model'), verify: flags.has('--verify-docs'), measure: flags.has('--measure'), fetcher: extra.fetcher, now: extra.now, inventory: { home: flags.get('--home'), project, env, runner: extra.runner, managed: extra.managed, adminSkills: extra.adminSkills } });
+    const report = await audit({ hosts: host === 'all' ? ['claude', 'codex', 'agy'] : [host as Host], packageDir, model: flags.get('--model'), verify: flags.has('--verify-docs'), measure: flags.has('--measure'), fetcher: extra.fetcher, now: extra.now, inventory: { home: flags.get('--home'), project, env, runner: extra.runner, managed: extra.managed, adminSkills: extra.adminSkills } });
     io.stdout.write(flags.has('--json') ? JSON.stringify(report, null, 2) + '\n' : renderReport(report));
     return exitCode(report.findings);
   } catch (error) {

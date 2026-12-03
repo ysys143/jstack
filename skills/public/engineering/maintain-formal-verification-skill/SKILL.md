@@ -1,6 +1,6 @@
 ---
 name: maintain-formal-verification-skill
-description: "Re-align formal verification with code that changed, and tell drift from bugs. Triggers: 형식 검증 갱신, 모델 동기화."
+description: "Update existing formal verification. Tell drift from bugs. Triggers: 형식 검증 갱신, 모델 동기화."
 ---
 
 # maintain-formal-verification-skill

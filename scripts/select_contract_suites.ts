@@ -81,7 +81,7 @@ export function integrationModeForPaths(paths: string[]): 'quick' | 'full' {
     if (rootDocuments.has(path)) return true;
     if (/^tests\/test_[^/]+\.(?:ts|py)$/.test(path)) return true;
     if (/^tests\/refs\/.*\.lines$/.test(path)) return true;
-    if (/^hosts\/(?:claude\/(?:agents|commands|output-styles)|codex\/skills)\/.*\.md$/.test(path)) return true;
+    if (/^hosts\/(?:claude\/(?:agents|commands|output-styles)|(?:codex|agy)\/skills)\/.*\.md$/.test(path)) return true;
     if (!owner.test(path)) return false;
     const tail = path.replace(owner, '');
     return tail === 'SKILL.md' || tail === 'NOTICE' || tail === 'NOTICE.md'
@@ -120,7 +120,7 @@ function validateDependencies(raw: unknown, owners: Map<string, CatalogEntry>, f
     if (missing.length) throw new UnsafeSnapshot(`${name} is incomplete for catalog owners: ${missing.sort(compare).join(', ')}`);
   }
   for (const [owner, roots] of Object.entries(eligibleSourceRoots)) {
-    const canonical = ownerPrefixes.get(owner)!, allowed = new Set([canonical, `hosts/codex/${canonical}`]);
+    const canonical = ownerPrefixes.get(owner)!, allowed = new Set([canonical, `hosts/codex/${canonical}`, `hosts/agy/${canonical}`]);
     if (!roots.length || roots.some(root => !allowed.has(root))) throw new UnsafeSnapshot(`eligibleSourceRoots has an unreviewed or noncanonical path for ${owner}`);
   }
   return { schemaVersion: 1, eligibleSourceRoots, ownerConsumers, rootConsumers };
@@ -198,7 +198,8 @@ function mapMember(snapshot: ValidSnapshot, member: PackageMember, source: strin
   const owner = ownerMatch[1], entry = snapshot.owners.get(owner), prefix = snapshot.ownerPrefixes.get(owner);
   if (!entry || !prefix) return undefined;
   const canonical = source === prefix || source.startsWith(`${prefix}/`)
-    || source === `hosts/codex/${prefix}` || source.startsWith(`hosts/codex/${prefix}/`);
+    || source === `hosts/codex/${prefix}` || source.startsWith(`hosts/codex/${prefix}/`)
+    || source === `hosts/agy/${prefix}` || source.startsWith(`hosts/agy/${prefix}/`);
   if (!canonical) return undefined;
   return { kind: 'owner', selector: owner, label: `skills/${owner}` };
 }

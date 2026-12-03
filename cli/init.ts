@@ -141,10 +141,11 @@ export function applyPreferences(codexRoot: string, preferences: Preferences): {
 export interface InitOptions extends HostOptions { capture?: boolean }
 
 export function initialize(options: InitOptions = {}): Record<string, unknown> {
-  const selected = requestedHosts(options), paths = locations(options);
+  const selected = requestedHosts({ ...options, hosts: options.hosts ?? ['claude', 'codex', 'agy'] }), paths = locations(options);
+  const notApplicable = (host: string) => ({ host, status: 'not-applicable', reason: 'Only Codex uses skills.config entries' });
   if (!selected.includes('codex')) {
     if (options.capture) throw new InitError('--capture-app-defaults requires the Codex host');
-    return { ok: true, captured: false, pluginDefaults: 0, hosts: [{ host: 'claude', status: 'not-applicable', reason: 'Claude does not use Codex skills.config entries' }] };
+    return { ok: true, captured: false, pluginDefaults: 0, hosts: selected.map(notApplicable) };
   }
   const directory = path.join(paths.root, 'preferences');
   const file = path.join(directory, 'codex-skill-defaults.json');
@@ -159,7 +160,7 @@ export function initialize(options: InitOptions = {}): Record<string, unknown> {
     } else preferences = readPreferences(file);
     const hosts = selected.map(host => host === 'codex'
       ? { host, status: 'configured', ...applyPreferences(paths.codex, preferences) }
-      : { host, status: 'not-applicable', reason: 'Claude does not use Codex skills.config entries' });
+      : notApplicable(host));
     return { ok: true, captured, preferenceFile: file, revision: preferences.revision, pluginDefaults: preferences.codex.plugins.length, hosts };
   });
 }
@@ -171,8 +172,8 @@ export function parseInitArguments(argv: string[]): InitOptions & { json?: boole
     if (flag === '--json') { options.json = true; continue; }
     if (flag === '--capture-app-defaults') { options.capture = true; continue; }
     if (flag === '--host') {
-      const value = argv[++i]; if (!value || !['claude', 'codex', 'all'].includes(value)) throw new InitError('Host must be claude, codex, or all');
-      options.hosts = value === 'all' ? ['claude', 'codex'] : [value as 'claude' | 'codex']; continue;
+      const value = argv[++i]; if (!value || !['claude', 'codex', 'agy', 'all'].includes(value)) throw new InitError('Host must be claude, codex, agy, or all');
+      options.hosts = value === 'all' ? undefined : [value as 'claude' | 'codex' | 'agy']; continue;
     }
     if (flag === '--home') { const value = argv[++i]; if (!value || value.startsWith('--')) throw new InitError('--home requires a directory'); options.home = value; continue; }
     throw new InitError(`Invalid init option: ${flag}`);

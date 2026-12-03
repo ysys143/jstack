@@ -18,13 +18,14 @@ import { accessSync, constants, lstatSync, mkdirSync, readFileSync, readlinkSync
 import { homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { isMain } from '../../../runtime/entry.js';
+import { render } from '../../claude/hooks/hook-output.js';
 
 export type LinkState = 'current' | 'linked' | 'replaced' | 'newer' | 'kept' | 'existing' | 'yielded' | 'foreign' | 'opted-out' | 'no-launcher' | 'failed';
 export interface LinkInput { home: string; path: string; env: Record<string, string | undefined>; pluginRoot: string; readLink?: (path: string) => string }
 export interface LinkResult { state: LinkState; link: string; launcher: string; message: string }
 
 // The launcher in a jstack version folder of a host plugin cache: .../plugins/cache/MARKETPLACE/jstack/VERSION/payload/bin/jst.
-const CACHED_LAUNCHER = /\/plugins\/cache\/[^/]+\/jstack\/[^/]+\/payload\/bin\/jst$/;
+const CACHED_LAUNCHER = /(?:\/plugins\/cache\/[^/]+\/jstack\/[^/]+|\/\.gemini\/config\/plugins\/jstack)\/payload\/bin\/jst$/;
 const versionRoot = (launcher: string) => dirname(dirname(dirname(launcher)));
 
 const executable = (file: string) => { try { accessSync(file, constants.X_OK); return statSync(file).isFile(); } catch { return false; } };
@@ -32,10 +33,12 @@ const real = (file: string) => { try { return realpathSync(file); } catch { retu
 
 /** The jstack version a plugin root declares, or undefined when it is not a readable jstack plugin. */
 export function pluginVersion(root: string): string | undefined {
-  try {
-    const manifest = JSON.parse(readFileSync(join(root, '.codex-plugin', 'plugin.json'), 'utf8'));
-    return manifest?.name === 'jstack' && typeof manifest.version === 'string' ? manifest.version : undefined;
-  } catch { return undefined; }
+  for (const name of ['.codex-plugin', '.antigravity-plugin']) {
+    try {
+      const manifest = JSON.parse(readFileSync(join(root, name, 'plugin.json'), 'utf8'));
+      if (manifest?.name === 'jstack' && typeof manifest.version === 'string') return manifest.version;
+    } catch { /* Try the next native manifest. */ }
+  }
 }
 
 /** Semantic-version order: numeric core first, then a release sorts after its prereleases; build metadata is ignored. */
@@ -132,14 +135,19 @@ function readSource(read: () => string): string | undefined {
  * On Windows it does nothing: the launcher is a POSIX script, so Codex there needs the CLI package.
  * It reports only on startup (or without hook input); a resumed session stays silent.
  */
-export function main(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform, readInput: () => string = () => (process.stdin.isTTY ? '' : readFileSync(0, 'utf8'))): number {
+export function main(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform, readInput: () => string = () => (process.stdin.isTTY ? '' : readFileSync(0, 'utf8')), agy = false): number {
+  let message = '';
   try {
-    const pluginRoot = env.PLUGIN_ROOT || env.CLAUDE_PLUGIN_ROOT, home = env.HOME ?? homedir();
-    if (!pluginRoot || platform === 'win32' || !home || !isAbsolute(home)) return 0;
-    const source = readSource(readInput);
-    const outcome = linkJst({ home, path: env.PATH ?? '', env, pluginRoot });
-    if (outcome.message && (source === undefined || source === 'startup')) process.stdout.write(`${outcome.message}\n`);
+    const pluginRoot = agy ? process.cwd() : env.PLUGIN_ROOT || env.CLAUDE_PLUGIN_ROOT;
+    const home = env.HOME ?? homedir();
+    if (pluginRoot && platform !== 'win32' && home && isAbsolute(home)) {
+      const source = readSource(readInput);
+      const outcome = linkJst({ home, path: env.PATH ?? '', env, pluginRoot });
+      if (source === undefined || source === 'startup') message = outcome.message;
+    }
   } catch { /* A hook that cannot decide steps aside. */ }
+  if (agy) process.stdout.write(render('agy', 'SessionStart', message ? [{ action: 'context', policy: 'link-jst', text: message }] : []).stdout);
+  else if (message) process.stdout.write(message + '\n');
   return 0;
 }
-if (isMain(import.meta.url)) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main(undefined, undefined, undefined, process.argv.includes('--host') && process.argv.includes('agy'));

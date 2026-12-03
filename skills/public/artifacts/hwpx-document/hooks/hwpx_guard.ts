@@ -9,7 +9,8 @@ const REQUIRED = ['Contents/header.xml', 'Contents/section0.xml'];
 const OWN_TOOLS = ['md_to_hwpx.py','validate_hwpx.py','build_hwpx.py','analyze_template.py','batch_convert.py','text_extract.py','fix_borders.py','sanitize_template.py','ensure_hwpx.sh'].flatMap(name=>[name,name.replace(/\.(?:py|sh)$/,'.js')]);
 export function candidatePaths(input: Record<string, unknown>): string[] {
     const blob = Object.values(input).filter(value => typeof value === 'string' || typeof value === 'number').join(' ');
-    return [...new Set([...blob.matchAll(/[^\s"'`<>|]+\.hwpx/g)].map(match => match[0]))];
+    const direct = [input.file_path, input.Path, input.TargetFile].filter((value): value is string => typeof value === 'string' && value.endsWith('.hwpx'));
+    return [...new Set([...direct, ...[...blob.matchAll(/[^\s"'`<>|]+\.hwpx/g)].map(match => match[0])])];
 }
 export function borderedCharPr(xml: Uint8Array): number {
     const errors: string[] = [];

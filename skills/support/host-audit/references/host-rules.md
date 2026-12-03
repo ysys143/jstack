@@ -47,6 +47,16 @@ Verified 2026-10-06 against Claude Code 2.1.291 and Codex CLI 0.160.1; the listi
 | `codex.hooks.all-load` | Codex loads the matching hooks of every source (user and repository hooks.json and config.toml, managed layers, enabled plugins). A higher-precedence layer does not replace lower-precedence hooks. |  | <https://developers.openai.com/codex/hooks> |
 | `codex.diagnostics.prompt-input` | codex debug prompt-input renders the exact model-visible prompt input list as JSON. The command is marked experimental. |  | <https://developers.openai.com/codex/cli/reference> |
 
+## Antigravity CLI
+
+| Rule | Behavior |
+| --- | --- |
+| `agy.skills.locations` | Direct user, CLI-global, shared, and workspace skill directories are inventoried. |
+| `agy.skills.precedence` | CLI skill roots have priority. Plugin skill names include the plugin identity. |
+| `agy.skills.body-bytes` | Preloaded Markdown bodies are limited to 24,000 UTF-8 bytes after frontmatter. |
+| `agy.listing.budget` | Skills share 20,000 customization tokens with agents, workflows, and MCP. The audit projects known description costs. |
+| `agy.hooks.named-groups` | The plugin root hooks file registers named groups with matcher blocks for tool events and separate SessionStart commands. |
+
 ## Agent Skills specification
 
 | Rule | Statement | Value | Source |

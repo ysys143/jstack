@@ -11,7 +11,7 @@ import { open_task, requirements, target_hashes, hash_path, assess as workflowSt
 export const STAGES = ['shape', 'execute', 'inspect', 'prove', 'release'] as const;
 export type Stage = typeof STAGES[number];
 export type State = 'active' | 'blocked' | 'paused' | 'handed-off' | 'cancelled' | 'complete';
-export interface Coordinator { id: string; host: 'claude' | 'codex'; session: string; epoch: number }
+export interface Coordinator { id: string; host: 'claude' | 'codex' | 'agy'; session: string; epoch: number }
 export interface Mapping { request: string; revision: number; requirement: string }
 export interface Binding { task: string; contractSha256: string; mapping: Mapping[] }
 export interface Evidence { basis: string; refs: Ref[]; targets: Record<string, string | null>; verdict: 'pass' | 'fail' | 'unknown'; source: string }
@@ -53,7 +53,7 @@ function confirmRequirements(t: Task, input: any): void {
 }
 function human(c: Context, source: any, expect: { host: string; session?: string }, selection = false): { ref: Ref; data: any } {
   const observed = objectFile(c.root, source?.observation), d = observed.data;
-  if (d.role !== 'user' || !['claude', 'codex'].includes(d.host) || d.message !== source.message) throw new Error('Actual host user observation required');
+  if (d.role !== 'user' || !['claude', 'codex', 'agy'].includes(d.host) || d.message !== source.message) throw new Error('Actual host user observation required');
   for (const value of [d.message, d.session, d.content]) text(value);
   if (d.host !== expect.host || d.session !== expect.session) throw new Error('Observation is not from the coordinator host session');
   if (selection && !explicitSelection(d.content)) throw new Error('Explicit sdlc selection required');
@@ -66,7 +66,7 @@ function environment(c: Context, name: unknown, coordinator: Coordinator): Ref {
   return ref;
 }
 function coordinator(value: any, session?: string): Coordinator {
-  ident(value?.id); if (!['claude', 'codex'].includes(value.host) || value.session !== session) throw new Error('Current host session required');
+  ident(value?.id); if (!['claude', 'codex', 'agy'].includes(value.host) || value.session !== session) throw new Error('Current host session required');
   text(value.session); return { id: value.id, host: value.host, session: value.session, epoch: 1 };
 }
 function semantics(t: Task): string { return digest([t.requirements, t.constraints, t.constraintsRevision]); }

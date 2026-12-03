@@ -6,6 +6,7 @@ import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { doctor, install, migrate, recover, rollback, status, uninstall, update } from './install.js';
 import type { Runner } from './hosts.js';
+import { parseArguments } from './main.js';
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'jstack-lifecycle-'));
@@ -19,6 +20,7 @@ function fixture() {
   };
   const installed: Partial<Record<'claude' | 'codex', { id: string; version: string; path: string }>> = {};
   const runner: Runner = (host, args) => {
+    if (host === 'agy') return { status: 1, stdout: '', stderr: 'fixture has no AGY', missing: true };
     if (args[0] !== 'plugin') return { status: 1, stdout: '', stderr: 'unexpected command' };
     if (args[1] === 'marketplace' && args[2] === 'add') return { status: 0, stdout: '', stderr: '' };
     if (['install', 'update', 'add'].includes(args[1] ?? '')) {
@@ -43,6 +45,68 @@ function fixture() {
   };
   return { root, home, source, runner, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
+
+test('AGY lifecycle reads back the native in-place installation and restores interrupted updates', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const native = join(f.home, '.gemini/config/plugins/jstack');
+  const manifest = '.antigravity-plugin/plugin.json';
+  const bundle = (version: string) => {
+    const path = f.source(version);
+    mkdirSync(join(path, '.antigravity-plugin'));
+    writeFileSync(join(path, manifest), JSON.stringify({ name: 'jstack', version }));
+    return path;
+  };
+  let interrupted = false;
+  let running = false;
+  const runner: Runner = (_host, args) => {
+    if (args[1] === 'install') {
+      rmSync(native, { recursive: true, force: true });
+      cpSync(args[2], native, { recursive: true });
+      if (interrupted) {
+        interrupted = false;
+        running = true;
+        return { status: 1, stdout: '', stderr: 'interrupted after native copy' };
+      }
+    }
+    if (args[1] === 'uninstall') rmSync(native, { recursive: true, force: true });
+    const rows = existsSync(native) ? [{ ...JSON.parse(readFileSync(join(native, manifest), 'utf8')), enabled: true, path: native }] : [];
+    return { status: 0, stdout: JSON.stringify(rows), stderr: '' };
+  };
+  const options = { ...parseArguments(['install', '--host', 'agy']).options, home: f.home, runner, hostStopped: () => !running };
+  const previous = bundle('1.0.0'), next = bundle('1.0.1');
+  assert.equal(install({ ...options, sourceRoot: previous }).ok, true);
+  running = true;
+  assert.match(update({ ...options, sourceRoot: next }).hosts[0].error ?? '', /Close AGY/);
+  running = false;
+  interrupted = true;
+  assert.match(update({ ...options, sourceRoot: next }).hosts[0].error ?? '', /recovery required/);
+  assert.match(readFileSync(join(native, manifest), 'utf8'), /1\.0\.1/);
+  running = false;
+  const journal = status(options).recoveryRequired?.[0];
+  assert.ok(journal);
+  const pending = JSON.parse(readFileSync(journal, 'utf8'));
+  // A recovery command runs after the failed CLI process exits.
+  pending.owner.pid = 2_147_483_647;
+  writeFileSync(journal, JSON.stringify(pending));
+  assert.equal(recover(options).ok, true);
+  assert.equal(status(options).hosts[0].version, '1.0.0');
+  assert.equal(update({ ...options, sourceRoot: next }).ok, true);
+  assert.equal(rollback(options).hosts[0].version, '1.0.0');
+  assert.equal(uninstall(options).ok, true);
+  assert.equal(existsSync(native), false);
+});
+
+test('default install skips a missing unmanaged AGY and explicit selection reports an error', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const sourceRoot = f.source('1.0.0');
+  const options = { home: f.home, runner: f.runner, sourceRoot };
+  const result = install(options);
+  assert.equal(result.ok, true);
+  assert.equal(result.hosts.find(row => row.host === 'agy')?.skipped, 'not-installed');
+  assert.equal(status({ ...options, ...parseArguments(['status', '--host', 'agy']).options, home: f.home }).ok, false);
+});
 
 test('Claude lifecycle preserves private data and supports rollback', () => {
   const f = fixture();

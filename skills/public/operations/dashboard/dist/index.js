@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 // scripts/statusline.ts
-import { readFile as readFile11, stat as stat11 } from "fs/promises";
-import { join as join8 } from "path";
-import { homedir as homedir4 } from "os";
+import { readFile as readFile10, stat as stat11 } from "fs/promises";
+import { join as join9 } from "path";
+import { homedir as homedir5 } from "os";
 
 // scripts/types.ts
 var DISPLAY_PRESETS = {
@@ -1284,6 +1284,15 @@ var modelWidget = {
   async getData(ctx) {
     const { model, effort, fast_mode } = ctx.stdin;
     const modelId = model?.id || "";
+    if (ctx.stdin.product === "antigravity") {
+      return {
+        id: modelId,
+        displayName: model?.display_name || modelId || "-",
+        effortLevel: isEffortLevel(model?.effort) ? model.effort : null,
+        fastMode: false,
+        antigravity: true
+      };
+    }
     const liveEffort = isEffortLevel(effort?.level) ? effort.level : void 0;
     const liveFastMode = typeof fast_mode === "boolean" ? fast_mode : void 0;
     if (liveEffort !== void 0 && liveFastMode !== void 0) {
@@ -1303,11 +1312,16 @@ var modelWidget = {
     };
   },
   render(data) {
+    if (data.antigravity) {
+      const hasEffort = /\((?:low|medium|high|xhigh|max|l|m|h|x)\)\s*$/i.test(data.displayName);
+      const badge = !hasEffort && data.effortLevel ? ` (${EFFORT_BADGE[data.effortLevel]})` : "";
+      return `${getTheme().model}\u25C6 ${data.displayName}${badge}${RESET}`;
+    }
     const { family, version } = parseModelName(data.displayName);
     const name = version ? `${family} ${version}` : family;
     const icon = isZaiProvider() ? ICON.orangeCircle : "\u25C6";
     const supportsEffort = family === "Opus" || family === "Sonnet" || family === "Fable";
-    const effortSuffix = supportsEffort ? `(${EFFORT_BADGE[data.effortLevel]})` : "";
+    const effortSuffix = supportsEffort && data.effortLevel ? `(${EFFORT_BADGE[data.effortLevel]})` : "";
     const fastIndicator = family === "Opus" && data.fastMode ? " \u21AF" : "";
     return `${getTheme().model}${icon} ${name}${effortSuffix}${fastIndicator}${RESET}`;
   }
@@ -1430,14 +1444,14 @@ function getLimitData(limits, key) {
     resetsAt: limit.resets_at
   };
 }
-function shouldHideAnthropicLimits() {
-  return isZaiProvider();
+function shouldHideAnthropicLimits(ctx) {
+  return ctx.stdin.product === "antigravity" || isZaiProvider();
 }
 var rateLimit5hWidget = {
   id: "rateLimit5h",
   name: "5h Rate Limit",
   async getData(ctx) {
-    if (shouldHideAnthropicLimits())
+    if (shouldHideAnthropicLimits(ctx))
       return null;
     const data = getLimitData(ctx.rateLimits, "five_hour");
     return data ?? { utilization: 0, resetsAt: null, isError: true };
@@ -1450,7 +1464,7 @@ var rateLimit7dWidget = {
   id: "rateLimit7d",
   name: "7d Rate Limit",
   async getData(ctx) {
-    if (shouldHideAnthropicLimits())
+    if (shouldHideAnthropicLimits(ctx))
       return null;
     return getLimitData(ctx.rateLimits, "seven_day");
   },
@@ -1462,7 +1476,7 @@ var rateLimit7dSonnetWidget = {
   id: "rateLimit7dSonnet",
   name: "7d Sonnet Rate Limit",
   async getData(ctx) {
-    if (shouldHideAnthropicLimits())
+    if (shouldHideAnthropicLimits(ctx))
       return null;
     if (ctx.config.plan !== "max")
       return null;
@@ -1476,7 +1490,7 @@ var rateLimit7dFableWidget = {
   id: "rateLimit7dFable",
   name: "7d Fable Rate Limit",
   async getData(ctx) {
-    if (shouldHideAnthropicLimits())
+    if (shouldHideAnthropicLimits(ctx))
       return null;
     if (ctx.config.plan !== "max")
       return null;
@@ -1658,9 +1672,9 @@ async function countFiles(dir, pattern) {
     return 0;
   }
 }
-async function fileExists(path5) {
+async function fileExists(path4) {
   try {
-    await stat4(path5);
+    await stat4(path4);
     return true;
   } catch {
     return false;
@@ -1689,9 +1703,9 @@ async function countMcps(projectDir) {
     { path: join4(homeDir, ".config", "claude-code", "mcp.json"), key: "mcpServers" }
   ];
   const counts = await Promise.all(
-    mcpPaths.map(async ({ path: path5, key }) => {
+    mcpPaths.map(async ({ path: path4, key }) => {
       try {
-        const content = await readFile4(path5, "utf-8");
+        const content = await readFile4(path4, "utf-8");
         const config = JSON.parse(content);
         return Object.keys(config[key] || {}).length;
       } catch {
@@ -3420,430 +3434,143 @@ var geminiUsageAllWidget = {
 };
 
 // scripts/utils/antigravity-client.ts
-import { readFile as readFile9, stat as stat9 } from "fs/promises";
-import os4 from "os";
-import path4 from "path";
-var API_TIMEOUT_MS4 = 5e3;
-var ANTIGRAVITY_DIR = path4.join(".gemini", "antigravity-cli");
-var OAUTH_TOKEN_FILE = "antigravity-oauth-token";
-var SETTINGS_FILE2 = "settings.json";
-var CODE_ASSIST_ENDPOINT2 = "https://cloudcode-pa.googleapis.com";
-var CODE_ASSIST_API_VERSION2 = "v1internal";
-var CODE_ASSIST_METADATA = {
-  ideType: "ANTIGRAVITY",
-  platform: "PLATFORM_UNSPECIFIED",
-  pluginType: "GEMINI"
-};
-var USER_AGENT = "antigravity";
-var GOOGLE_TOKEN_ENDPOINT2 = "https://oauth2.googleapis.com/token";
-var OAUTH_CLIENT_ID2 = "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com";
-var OAUTH_CLIENT_SECRET2 = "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";
-var TOKEN_REFRESH_BUFFER_MS2 = 5 * 60 * 1e3;
-var antigravityCacheMap = /* @__PURE__ */ new Map();
-var inFlightFetch = null;
-var pendingRefreshRequests2 = /* @__PURE__ */ new Map();
-var installedCheck = null;
-var cachedCredentials2 = null;
-var cachedSettings2 = null;
-function getTokenPath() {
-  return path4.join(os4.homedir(), ANTIGRAVITY_DIR, OAUTH_TOKEN_FILE);
+import { execFile as execFile6 } from "node:child_process";
+import { access, realpath, stat as stat9 } from "node:fs/promises";
+import { constants } from "node:fs";
+import { homedir as homedir3 } from "node:os";
+import { delimiter, join as join6 } from "node:path";
+
+// scripts/utils/antigravity-quota.ts
+var FAMILIES = [{ id: "gemini", label: "Gemini" }, { id: "3p", label: "Claude" }];
+var WINDOWS = [{ id: "5h", label: "5h" }, { id: "weekly", label: "7d" }];
+var SLOTS = new Set(FAMILIES.flatMap((family) => WINDOWS.map((window) => family.id + "-" + window.id)));
+function object(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
-function isAntigravityInstalled() {
-  installedCheck ??= stat9(getTokenPath()).then(
-    () => true,
-    () => false
-  );
-  return installedCheck;
-}
-function parseExpiry(expiry) {
-  if (typeof expiry !== "string") {
-    return void 0;
-  }
-  let ms = Date.parse(expiry);
-  if (Number.isNaN(ms)) {
-    ms = Date.parse(expiry.replace(/\.(\d{3})\d+/, ".$1"));
-  }
-  return Number.isNaN(ms) ? void 0 : ms;
-}
-async function getCredentialsFromFile3() {
-  try {
-    const tokenPath = getTokenPath();
-    const fileStat = await stat9(tokenPath);
-    if (cachedCredentials2 && cachedCredentials2.mtime === fileStat.mtimeMs) {
-      return cachedCredentials2.data;
-    }
-    const raw = await readFile9(tokenPath, "utf-8");
-    const json = JSON.parse(raw);
-    const accessToken = json?.token?.access_token;
-    if (!accessToken) {
-      return null;
-    }
-    const data = {
-      accessToken,
-      refreshToken: json?.token?.refresh_token,
-      expiryDate: parseExpiry(json?.token?.expiry)
-    };
-    cachedCredentials2 = { data, mtime: fileStat.mtimeMs };
-    return data;
-  } catch {
-    return null;
-  }
-}
-function tokenNeedsRefresh2(credentials) {
-  if (!credentials.expiryDate) {
-    return false;
-  }
-  return credentials.expiryDate < Date.now() + TOKEN_REFRESH_BUFFER_MS2;
-}
-function accountKeyFor(credentials) {
-  return hashToken(credentials.refreshToken ?? credentials.accessToken);
-}
-function refreshedTokenCachePath(accountKey) {
-  return fileCachePath(`antigravity-token-${accountKey}.json`);
-}
-async function getCachedRefreshedCredentials(refreshTokenValue, accountKey) {
-  const fromFile = await loadFileCache(
-    refreshedTokenCachePath(accountKey),
-    STALE_CACHE_TTL_SECONDS
-  );
-  if (!fromFile?.data) {
-    return null;
-  }
-  if (fromFile.data.refreshFailedAt !== void 0 && (Date.now() - fromFile.data.refreshFailedAt) / 1e3 < NEGATIVE_CACHE_SECONDS) {
-    debugLog("antigravity", "refresh backoff active, skipping refresh attempt");
-    return "backoff";
-  }
-  if (!fromFile.data.accessToken) {
-    return null;
-  }
-  const creds = {
-    accessToken: fromFile.data.accessToken,
-    refreshToken: refreshTokenValue,
-    expiryDate: fromFile.data.expiryDate
+function readWindow(value) {
+  const bucket = object(value);
+  const remaining = bucket.remaining_fraction;
+  if (bucket.disabled === true || typeof remaining !== "number" || !Number.isFinite(remaining) || remaining < 0 || remaining > 1)
+    return { usedPercent: null, resetAt: null };
+  const reset = typeof bucket.reset_time === "string" ? Date.parse(bucket.reset_time) : NaN;
+  const countdown = bucket.reset_in_seconds;
+  return {
+    usedPercent: Math.round((1 - remaining) * 100),
+    resetAt: reset > 0 && !(typeof countdown === "number" && countdown <= 0) ? new Date(reset).toISOString() : null
   };
-  return tokenNeedsRefresh2(creds) ? null : creds;
 }
-async function recordRefreshFailure(accountKey) {
-  await saveFileCache(refreshedTokenCachePath(accountKey), {
-    refreshFailedAt: Date.now()
+function groupsFromSlots(slots) {
+  const groups = FAMILIES.map((family) => {
+    const fiveHour = readWindow(slots[`${family.id}-5h`]);
+    const weekly = readWindow(slots[`${family.id}-weekly`]);
+    return { label: family.label, ...weekly, fiveHour, weekly };
   });
+  const buckets = groups.flatMap((group, index) => WINDOWS.map((window) => ({
+    modelId: FAMILIES[index].id + "-" + window.id,
+    label: group.label + " " + window.label,
+    ...window.id === "5h" ? group.fiveHour : group.weekly
+  })));
+  return { groups, buckets };
 }
-async function refreshTokenInternal2(refreshTokenValue, accountKey) {
-  try {
-    debugLog("antigravity", "refreshTokenInternal: attempting refresh...");
-    const response = await fetch(GOOGLE_TOKEN_ENDPOINT2, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: refreshTokenValue,
-        client_id: OAUTH_CLIENT_ID2,
-        client_secret: OAUTH_CLIENT_SECRET2
-      }),
-      signal: AbortSignal.timeout(API_TIMEOUT_MS4)
-    });
-    if (!response.ok) {
-      debugLog("antigravity", "refreshTokenInternal: failed", response.status);
-      return null;
-    }
-    const data = await response.json();
-    if (!data.access_token) {
-      debugLog("antigravity", "refreshTokenInternal: no access_token in response");
-      return null;
-    }
-    const expiresInMs = typeof data.expires_in === "number" && Number.isFinite(data.expires_in) ? data.expires_in * 1e3 : 36e5;
-    const newCredentials = {
-      accessToken: data.access_token,
-      refreshToken: refreshTokenValue,
-      expiryDate: Date.now() + expiresInMs
-    };
-    await saveFileCache(refreshedTokenCachePath(accountKey), {
-      accessToken: newCredentials.accessToken,
-      expiryDate: newCredentials.expiryDate
-    });
-    debugLog("antigravity", "refreshTokenInternal: success");
-    return newCredentials;
-  } catch (err) {
-    debugLog("antigravity", "refreshTokenInternal: error", err);
+function antigravityStdinLimits(stdin) {
+  return { ...groupsFromSlots(stdin.quota ?? {}), model: stdin.model?.display_name, planType: stdin.plan_tier };
+}
+function parseAgyUsageJson(value) {
+  const response = object(object(object(value).command).data);
+  if (!Array.isArray(response.groups))
     return null;
-  }
-}
-function refreshToken2(refreshTokenValue, accountKey) {
-  const pending = pendingRefreshRequests2.get(accountKey);
-  if (pending) {
-    debugLog("antigravity", "refreshToken: using pending refresh request");
-    return pending;
-  }
-  const refreshPromise = (async () => {
-    const refreshed = await refreshTokenInternal2(refreshTokenValue, accountKey);
-    if (!refreshed) {
-      await recordRefreshFailure(accountKey);
-    }
-    return refreshed;
-  })().finally(() => {
-    pendingRefreshRequests2.delete(accountKey);
-  });
-  pendingRefreshRequests2.set(accountKey, refreshPromise);
-  return refreshPromise;
-}
-async function getValidCredentials2(fileCreds, accountKey) {
-  if (!tokenNeedsRefresh2(fileCreds)) {
-    return fileCreds;
-  }
-  if (!fileCreds.refreshToken) {
-    debugLog("antigravity", "getValidCredentials: token expired, no refresh token");
-    return null;
-  }
-  const reused = await getCachedRefreshedCredentials(fileCreds.refreshToken, accountKey);
-  if (reused === "backoff") {
-    return null;
-  }
-  if (reused) {
-    return reused;
-  }
-  debugLog("antigravity", "getValidCredentials: token expired, attempting refresh");
-  return refreshToken2(fileCreds.refreshToken, accountKey);
-}
-async function getAntigravitySettings() {
-  try {
-    const settingsPath = path4.join(os4.homedir(), ANTIGRAVITY_DIR, SETTINGS_FILE2);
-    const fileStat = await stat9(settingsPath);
-    if (cachedSettings2 && cachedSettings2.mtime === fileStat.mtimeMs) {
-      return cachedSettings2.data;
-    }
-    const raw = await readFile9(settingsPath, "utf-8");
-    const json = JSON.parse(raw);
-    const data = {
-      model: typeof json?.model === "string" ? json.model : void 0
-    };
-    cachedSettings2 = { data, mtime: fileStat.mtimeMs };
-    return data;
-  } catch {
-    return null;
-  }
-}
-var projectMetaCacheMap = /* @__PURE__ */ new Map();
-var PROJECT_META_CACHE_TTL_MS = 5 * 60 * 1e3;
-var PROJECT_META_FILE_TTL_SECONDS = 86400;
-async function postCodeAssist(rpc, accessToken, body) {
-  return fetch(`${CODE_ASSIST_ENDPOINT2}/${CODE_ASSIST_API_VERSION2}:${rpc}`, {
-    method: "POST",
-    headers: {
-      "Accept": "application/json",
-      "Content-Type": "application/json",
-      "User-Agent": USER_AGENT,
-      "Authorization": `Bearer ${accessToken}`
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(API_TIMEOUT_MS4)
-  });
-}
-async function getProjectMeta(credentials, accountKey) {
-  const cacheFile = fileCachePath(`antigravity-project-${accountKey}.json`);
-  const isUsable = (meta, timestamp) => meta.failedAt === void 0 || (Date.now() - timestamp) / 1e3 < NEGATIVE_CACHE_SECONDS;
-  const cached = projectMetaCacheMap.get(accountKey);
-  if (cached && Date.now() - cached.timestamp < PROJECT_META_CACHE_TTL_MS && isUsable(cached.data, cached.timestamp)) {
-    return cached.data;
-  }
-  const fromFile = await loadFileCache(cacheFile, PROJECT_META_FILE_TTL_SECONDS);
-  if (fromFile && isUsable(fromFile.data, fromFile.timestamp)) {
-    projectMetaCacheMap.set(accountKey, { data: fromFile.data, timestamp: fromFile.timestamp });
-    return fromFile.data;
-  }
-  const failed = async () => {
-    const meta = { projectId: null, failedAt: Date.now() };
-    projectMetaCacheMap.set(accountKey, { data: meta, timestamp: Date.now() });
-    await saveFileCache(cacheFile, meta);
-    return meta;
-  };
-  try {
-    const response = await postCodeAssist("loadCodeAssist", credentials.accessToken, {
-      metadata: CODE_ASSIST_METADATA
-    });
-    if (!response.ok) {
-      debugLog("antigravity", "loadCodeAssist: response not ok", response.status);
-      return failed();
-    }
-    const data = await response.json();
-    const rawProject = data?.cloudaicompanionProject;
-    const projectId = typeof rawProject === "string" ? rawProject : rawProject?.id ?? null;
-    const meta = { projectId, planType: data?.planInfo?.planType };
-    projectMetaCacheMap.set(accountKey, { data: meta, timestamp: Date.now() });
-    await saveFileCache(cacheFile, meta);
-    return meta;
-  } catch (err) {
-    debugLog("antigravity", "loadCodeAssist error:", err);
-    return failed();
-  }
-}
-function isExcludedModelId(modelId) {
-  if (modelId.startsWith("chat_") || modelId.startsWith("tab_") || modelId.startsWith("rev_")) {
-    return true;
-  }
-  return modelId.includes("image") || modelId.includes("mquery") || modelId.includes("lite");
-}
-function usedPercentFrom(quota) {
-  const remaining = quota.remainingFraction;
-  if (remaining === void 0) {
-    return quota.isExhausted ? 100 : null;
-  }
-  const used = remaining <= 1 ? (1 - remaining) * 100 : 100 - remaining;
-  return clampPercent(used);
-}
-function familyLabel(modelId, label) {
-  const haystack = `${modelId} ${label}`.toLowerCase();
-  if (haystack.includes("gemini")) {
-    return "Gemini";
-  }
-  if (haystack.includes("claude") || haystack.includes("gpt")) {
-    return "Claude+GPT";
-  }
-  return label;
-}
-function fetchAntigravityUsage(ttlSeconds = 60) {
-  inFlightFetch ??= fetchAntigravityUsageInternal(ttlSeconds).finally(() => {
-    inFlightFetch = null;
-  });
-  return inFlightFetch;
-}
-async function fetchAntigravityUsageInternal(ttlSeconds) {
-  const fileCreds = await getCredentialsFromFile3();
-  if (!fileCreds) {
-    debugLog("antigravity", "fetchAntigravityUsage: no credentials file");
-    return null;
-  }
-  const accountKey = accountKeyFor(fileCreds);
-  const cacheFile = fileCachePath(`antigravity-usage-${accountKey}.json`);
-  const errCacheFile = fileCachePath(`antigravity-usage-err-${accountKey}.json`);
-  const cached = antigravityCacheMap.get(accountKey);
-  if (cached) {
-    const ageSeconds = (Date.now() - cached.timestamp) / 1e3;
-    const effectiveTtl = cached.isError ? NEGATIVE_CACHE_SECONDS : ttlSeconds;
-    if (ageSeconds < effectiveTtl) {
-      if (cached.isError) {
-        debugLog("antigravity", "Negative cache hit, skipping API call");
-        return null;
-      }
-      debugLog("antigravity", "fetchAntigravityUsage: returning cached data");
-      return cached.data;
+  const slots = {};
+  for (const rawGroup of response.groups) {
+    const group = object(rawGroup);
+    const family = typeof group.name !== "string" ? void 0 : /^gemini models$/i.test(group.name) ? "gemini" : /^claude and gpt models$/i.test(group.name) ? "3p" : void 0;
+    if (!Array.isArray(group.buckets))
+      continue;
+    for (const rawBucket of group.buckets) {
+      const bucket = object(rawBucket);
+      const key = typeof bucket.id === "string" && SLOTS.has(bucket.id) ? bucket.id : family && (bucket.window === "5h" || bucket.window === "weekly") ? family + "-" + bucket.window : void 0;
+      if (key)
+        slots[key] = bucket;
     }
   }
-  const fileEntry = await loadFileCache(cacheFile, STALE_CACHE_TTL_SECONDS);
-  if (fileEntry && (Date.now() - fileEntry.timestamp) / 1e3 < ttlSeconds) {
-    debugLog("antigravity", "file cache hit");
-    antigravityCacheMap.set(accountKey, { data: fileEntry.data, timestamp: fileEntry.timestamp });
-    return fileEntry.data;
-  }
-  const staleFallback = () => {
-    if (cached && !cached.isError) {
-      debugLog("antigravity", "Returning stale cache data");
-      return cached.data;
-    }
-    if (fileEntry) {
-      debugLog("antigravity", "stale file cache fallback");
-      return fileEntry.data;
-    }
-    return null;
-  };
-  const errEntry = await loadFileCache(errCacheFile, NEGATIVE_CACHE_SECONDS);
-  if (errEntry) {
-    debugLog("antigravity", "cross-process negative cache hit, skipping API call");
-    return staleFallback();
-  }
-  const credentials = await getValidCredentials2(fileCreds, accountKey);
-  if (!credentials) {
-    debugLog("antigravity", "fetchAntigravityUsage: no valid credentials, serving stale");
-    return staleFallback();
-  }
-  const result = await fetchFromAntigravityApi(credentials, accountKey);
-  if (result) {
-    await saveFileCache(cacheFile, result);
-    return result;
-  }
-  debugLog("antigravity", `Setting negative cache for ${NEGATIVE_CACHE_SECONDS}s`);
-  antigravityCacheMap.set(accountKey, {
-    data: null,
-    timestamp: Date.now(),
-    isError: true
-  });
-  await saveFileCache(errCacheFile, { failedAt: Date.now() });
-  return staleFallback();
+  return Object.keys(slots).length ? groupsFromSlots(slots) : null;
 }
-async function fetchFromAntigravityApi(credentials, accountKey) {
-  try {
-    debugLog("antigravity", "fetchFromAntigravityApi: starting...");
-    const [meta, settings] = await Promise.all([
-      getProjectMeta(credentials, accountKey),
-      getAntigravitySettings()
-    ]);
-    const response = await postCodeAssist(
-      "fetchAvailableModels",
-      credentials.accessToken,
-      meta.projectId ? { project: meta.projectId } : {}
-    );
-    debugLog("antigravity", "fetchAvailableModels: response status", response.status);
-    if (!response.ok) {
-      return null;
-    }
-    let data;
+
+// scripts/utils/antigravity-client.ts
+var inFlight = /* @__PURE__ */ new Map();
+var USAGE_TIMEOUT_MS = 15e3;
+async function findAgy() {
+  const name = process.platform === "win32" ? "agy.exe" : "agy";
+  const searchPath = Object.entries(process.env).find(([key]) => key.toLowerCase() === "path")?.[1] ?? "";
+  const dirs = [...searchPath.split(delimiter).filter(Boolean), join6(homedir3(), ".local", "bin")];
+  for (const dir of dirs) {
     try {
-      data = await response.json();
-    } catch {
-      debugLog("antigravity", "fetchAvailableModels: invalid JSON response");
-      return null;
-    }
-    if (!data || typeof data !== "object") {
-      debugLog("antigravity", "fetchAvailableModels: invalid response - not an object");
-      return null;
-    }
-    const models = data.models ?? {};
-    const buckets = [];
-    for (const [modelId, info] of Object.entries(models)) {
-      if (!info.quotaInfo || isExcludedModelId(modelId)) {
+      const path4 = await realpath(join6(dir, name));
+      const info = await stat9(path4);
+      if (!info.isFile())
         continue;
-      }
-      buckets.push({
-        modelId,
-        label: info.displayName || modelId,
-        usedPercent: usedPercentFrom(info.quotaInfo),
-        resetAt: info.quotaInfo.resetTime ?? null
-      });
+      if (process.platform !== "win32")
+        await access(path4, constants.X_OK);
+      return path4;
+    } catch {
     }
-    const groupMap = /* @__PURE__ */ new Map();
-    for (const bucket of buckets) {
-      const label = familyLabel(bucket.modelId, bucket.label);
-      let group = groupMap.get(label);
-      if (!group) {
-        group = { label, usedPercent: null, resetAt: null };
-        groupMap.set(label, group);
-      }
-      if (bucket.usedPercent !== null && (group.usedPercent === null || bucket.usedPercent > group.usedPercent)) {
-        group.usedPercent = bucket.usedPercent;
-      }
-      if (bucket.resetAt && (!group.resetAt || Date.parse(bucket.resetAt) < Date.parse(group.resetAt))) {
-        group.resetAt = bucket.resetAt;
-      }
-    }
-    buckets.sort((a, b) => a.label.localeCompare(b.label));
-    const limits = {
-      model: settings?.model,
-      planType: meta.planType,
-      groups: Array.from(groupMap.values()).sort((a, b) => a.label.localeCompare(b.label)),
-      buckets
-    };
-    antigravityCacheMap.set(accountKey, { data: limits, timestamp: Date.now() });
-    debugLog("antigravity", `fetchFromAntigravityApi: success, ${buckets.length} models / ${limits.groups.length} groups`);
-    return limits;
-  } catch (err) {
-    debugLog("antigravity", "fetchFromAntigravityApi: error", err);
-    return null;
   }
+  return null;
+}
+async function isAntigravityInstalled() {
+  return await findAgy() !== null;
+}
+function readUsage(path4) {
+  return new Promise((resolve) => {
+    execFile6(path4, ["usage", "--json"], { timeout: USAGE_TIMEOUT_MS, maxBuffer: 512 * 1024, windowsHide: true, encoding: "utf8" }, (error, stdout) => {
+      if (error) {
+        resolve(null);
+        return;
+      }
+      try {
+        resolve(parseAgyUsageJson(JSON.parse(stdout)));
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+async function loadUsage(path4, key, ttlSeconds) {
+  const cache = fileCachePath("antigravity-usage-cli-v1-" + key + ".json");
+  const failed = fileCachePath("antigravity-usage-cli-v1-error-" + key + ".json");
+  const cached = await loadFileCache(cache, ttlSeconds);
+  if (cached)
+    return cached.data;
+  if (await loadFileCache(failed, NEGATIVE_CACHE_SECONDS))
+    return null;
+  const usage = await readUsage(path4);
+  if (usage)
+    await saveFileCache(cache, usage);
+  else
+    await saveFileCache(failed, true);
+  return usage;
+}
+async function fetchAntigravityUsage(ttlSeconds = 60) {
+  const path4 = await findAgy();
+  if (!path4)
+    return null;
+  const home = homedir3();
+  const [binary, settings] = await Promise.all([
+    stat9(path4).catch(() => null),
+    stat9(join6(home, ".gemini", "antigravity-cli", "settings.json")).catch(() => null)
+  ]);
+  const key = hashToken(JSON.stringify([home, path4, binary?.mtimeMs, settings?.mtimeMs]));
+  const active = inFlight.get(key);
+  if (active)
+    return active;
+  const pending = loadUsage(path4, key, ttlSeconds).finally(() => inFlight.delete(key));
+  inFlight.set(key, pending);
+  return pending;
 }
 
 // scripts/widgets/antigravity-usage.ts
 async function getLimits(ctx) {
+  if (ctx.stdin.product === "antigravity")
+    return antigravityStdinLimits(ctx.stdin);
   const installed = await isAntigravityInstalled();
   debugLog("antigravity", "isAntigravityInstalled:", installed);
   if (!installed) {
@@ -3868,15 +3595,19 @@ var antigravityUsageWidget = {
   },
   render(data, ctx) {
     const theme = getTheme();
-    const icon = colorize(ICON.antigravity, theme.info);
+    const icon = colorize("AGY", theme.info);
     if (data.isError) {
-      return `${icon} Antigravity ${colorize(ICON.warning, theme.warning)}`;
+      return `${icon} Antigravity ${colorize("--", theme.warning)}`;
     }
     if (data.groups.length === 0) {
       return `${icon} Antigravity ${colorize("--", theme.secondary)}`;
     }
     const parts = data.groups.map((group) => {
       const label = colorize(group.label, theme.secondary);
+      if (group.fiveHour && group.weekly) {
+        const format = (window) => window?.usedPercent != null ? formatUsageWithReset(window.usedPercent, window.resetAt, ctx.translations) : colorize("--", theme.secondary);
+        return `${label} 5h ${format(group.fiveHour)} 7d ${format(group.weekly)}`;
+      }
       if (group.usedPercent !== null) {
         return `${label} ${formatUsageWithReset(group.usedPercent, group.resetAt, ctx.translations)}`;
       }
@@ -3900,9 +3631,9 @@ var antigravityUsageAllWidget = {
   },
   render(data, ctx) {
     const theme = getTheme();
-    const icon = colorize(ICON.antigravity, theme.info);
+    const icon = colorize("AGY", theme.info);
     if (data.isError) {
-      return `${icon} Antigravity ${colorize(ICON.warning, theme.warning)}`;
+      return `${icon} Antigravity ${colorize("--", theme.warning)}`;
     }
     if (data.buckets.length === 0) {
       return `${icon} Antigravity ${colorize("--", theme.secondary)}`;
@@ -3918,7 +3649,7 @@ var antigravityUsageAllWidget = {
 };
 
 // scripts/utils/zai-api-client.ts
-var API_TIMEOUT_MS5 = 5e3;
+var API_TIMEOUT_MS4 = 5e3;
 function calculateUsagePercent(currentValue, remaining) {
   const total = currentValue + remaining;
   if (total <= 0) {
@@ -4023,7 +3754,7 @@ async function fetchFromZaiApi(baseUrl, authToken) {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${authToken}`
       },
-      signal: AbortSignal.timeout(API_TIMEOUT_MS5)
+      signal: AbortSignal.timeout(API_TIMEOUT_MS4)
     });
     debugLog("zai", "fetchFromZaiApi: response status", response.status);
     if (!response.ok) {
@@ -4283,11 +4014,11 @@ var forecastWidget = {
 };
 
 // scripts/utils/budget.ts
-import { readFile as readFile10, mkdir as mkdir4, writeFile as writeFile4 } from "fs/promises";
-import { join as join6 } from "path";
-import { homedir as homedir3 } from "os";
-var BUDGET_DIR = join6(homedir3(), ".cache", "claude-dashboard");
-var BUDGET_FILE = join6(BUDGET_DIR, "budget.json");
+import { readFile as readFile9, mkdir as mkdir4, writeFile as writeFile4 } from "fs/promises";
+import { join as join7 } from "path";
+import { homedir as homedir4 } from "os";
+var BUDGET_DIR = join7(homedir4(), ".cache", "claude-dashboard");
+var BUDGET_FILE = join7(BUDGET_DIR, "budget.json");
 var budgetCache = null;
 var dirEnsured = false;
 var pendingRecordDaily = null;
@@ -4301,7 +4032,7 @@ async function loadBudgetState() {
   }
   const fresh = { date: today, dailyTotal: 0, sessions: {} };
   try {
-    const content = await readFile10(BUDGET_FILE, "utf-8");
+    const content = await readFile9(BUDGET_FILE, "utf-8");
     const state = JSON.parse(content);
     if (state.date !== today || !Number.isFinite(state.dailyTotal) || !state.sessions || typeof state.sessions !== "object") {
       return fresh;
@@ -4537,7 +4268,7 @@ var todayCostWidget = {
 
 // scripts/utils/history-parser.ts
 import { open as open3, stat as stat10 } from "fs/promises";
-import { join as join7 } from "path";
+import { join as join8 } from "path";
 var CHUNK = 16 * 1024;
 function resolvePastedText(display, pastedContents) {
   if (!pastedContents)
@@ -4550,7 +4281,7 @@ function resolvePastedText(display, pastedContents) {
 var historyCache = null;
 async function getLastUserPrompt(sessionId) {
   try {
-    const historyPath = join7(getClaudeConfigDir(), "history.jsonl");
+    const historyPath = join8(getClaudeConfigDir(), "history.jsonl");
     const fileStat = await stat10(historyPath);
     if (historyCache && historyCache.path === historyPath && historyCache.fileSize === fileStat.size) {
       const cached = historyCache.results.get(sessionId);
@@ -4914,7 +4645,10 @@ async function formatOutput(ctx) {
 }
 
 // scripts/statusline.ts
-var CONFIG_PATH = join8(homedir4(), ".claude", "claude-dashboard.local.json");
+var CONFIG_PATH = join9(homedir5(), ".claude", "claude-dashboard.local.json");
+var AGY_CONFIG_PATH = join9(process.env.JSTACK_AGY_STATUSLINE_DIR ?? join9(homedir5(), ".gemini", "antigravity-cli"), "claude-dashboard.local.json");
+var AGY_DEFAULT = { ...DEFAULT_CONFIG, displayMode: "custom", lines: [["model", "context", "version"], ["antigravityUsage"]] };
+var AGY_WIDGETS = /* @__PURE__ */ new Set(["model", "context", "version", "antigravityUsage", "antigravityUsageAll", "cacheHit", "tokenBreakdown"]);
 var configCache = null;
 async function readStdin() {
   try {
@@ -4928,17 +4662,17 @@ async function readStdin() {
     return null;
   }
 }
-async function loadConfig() {
+async function loadConfig(path4, defaults) {
   try {
-    const fileStat = await stat11(CONFIG_PATH);
+    const fileStat = await stat11(path4);
     const mtime = fileStat.mtimeMs;
-    if (configCache?.mtime === mtime) {
+    if (configCache?.path === path4 && configCache.mtime === mtime) {
       return configCache.config;
     }
-    const content = await readFile11(CONFIG_PATH, "utf-8");
+    const content = await readFile10(path4, "utf-8");
     const userConfig = JSON.parse(content);
     const config = {
-      ...DEFAULT_CONFIG,
+      ...defaults,
       ...userConfig
     };
     if (config.preset) {
@@ -4948,10 +4682,10 @@ async function loadConfig() {
         config.lines = lines;
       }
     }
-    configCache = { config, mtime };
+    configCache = { path: path4, config, mtime };
     return config;
   } catch {
-    return DEFAULT_CONFIG;
+    return defaults;
   }
 }
 function convertStdinLimit(window) {
@@ -4974,18 +4708,26 @@ function parseStdinRateLimits(stdin) {
   };
 }
 async function main() {
-  const config = await loadConfig();
+  const stdin = await readStdin();
+  if (!stdin) {
+    console.log(process.env.JSTACK_AGY_STATUSLINE_DIR ? "AGY --" : colorize(ICON.warning, COLORS.yellow));
+    return;
+  }
+  const agy = stdin.product === "antigravity";
+  const config = { ...await loadConfig(agy ? AGY_CONFIG_PATH : CONFIG_PATH, agy ? AGY_DEFAULT : DEFAULT_CONFIG) };
+  if (agy) {
+    const lines = getLines(config).map((line) => line.filter((widget) => AGY_WIDGETS.has(widget))).filter((line) => line.length > 0);
+    config.displayMode = "custom";
+    config.lines = lines.length ? lines : AGY_DEFAULT.lines;
+  }
   setTheme(config.theme);
   setSeparatorStyle(config.separator);
   const translations = getTranslations(config);
-  const stdin = await readStdin();
-  if (!stdin) {
-    console.log(colorize(ICON.warning, COLORS.yellow));
-    return;
-  }
-  const stdinLimits = parseStdinRateLimits(stdin);
+  const stdinLimits = agy ? null : parseStdinRateLimits(stdin);
   let rateLimits;
-  if (!stdinLimits) {
+  if (agy) {
+    rateLimits = null;
+  } else if (!stdinLimits) {
     rateLimits = await fetchUsageLimits(config.cache.ttlSeconds);
   } else if (config.plan === "max") {
     const apiLimits = await fetchUsageLimits(config.cache.ttlSeconds);
@@ -5004,8 +4746,8 @@ async function main() {
     rateLimits
   };
   const output = await formatOutput(ctx);
-  console.log(output);
+  console.log(agy ? output.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u20E3]/gu, "") : output);
 }
 main().catch(() => {
-  console.log(colorize(ICON.warning, COLORS.yellow));
+  console.log(process.env.JSTACK_AGY_STATUSLINE_DIR ? "AGY --" : colorize(ICON.warning, COLORS.yellow));
 });

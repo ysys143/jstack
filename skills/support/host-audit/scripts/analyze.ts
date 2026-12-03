@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { handlerId, holdsBareName, pluginHolds, syncedOverride } from './inventory.js';
+import { agyHookEntries, handlerId, holdsBareName, pluginHolds, syncedOverride } from './inventory.js';
 import { displayWidth } from './width.js';
 import type { Finding, HookEntry, Host, HostInventory, ListedEntry, ListingProjection, McpServer, Origin, Rule, RuleId, Severity, JstackSurface } from './types.js';
 
@@ -41,7 +41,7 @@ function num(rules: Rule[], id: RuleId): number {
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const pct = (fraction: number) => `${Number((fraction * 100).toFixed(2))}%`;
-const hostName = (host: Host) => (host === 'claude' ? 'Claude' : 'Codex');
+const hostName = (host: Host) => ({ claude: 'Claude', codex: 'Codex', agy: 'Antigravity' })[host];
 /** Inventories record a plugin as its id (`jstack@jstack`); a package's own entries say `jstack`. */
 const isJstack = (x: { origin: Origin; plugin?: string }) => x.origin === 'plugin' && !!x.plugin && JSTACK_NAME.test(x.plugin.split('@')[0]!);
 const joined = (items: string[], max = 8) => items.slice(0, max).join(', ') + (items.length > max ? `, +${items.length - max} more` : '');
@@ -180,6 +180,23 @@ function claudeKept(rows: Row[], budget: number, score: (r: Row) => number): { r
  * `model` selects the characters per token of the Claude budget; without it the current-model value is used.
  */
 export function projectListing(inventory: HostInventory, rules: Rule[], options: { windows?: number[]; jstack?: JstackSurface; now?: number; model?: string } = {}): ListingProjection[] {
+  if (inventory.host === 'agy') {
+    const rows = entriesOf(inventory, options.jstack).filter(entry => !entry.disabled).map(entry => ({
+      entry, chars: entry.qualified.length + entry.source.length + entry.descriptionChars,
+    }));
+    const totalChars = sum(rows.map(row => row.chars));
+    const budgetChars = num(rules, 'agy.listing.budget') * 4;
+    const reduced: string[] = [];
+    let remaining = totalChars;
+    for (const row of [...rows].sort((a, b) => b.chars - a.chars)) {
+      if (remaining <= budgetChars) break;
+      reduced.push(row.entry.qualified);
+      remaining -= row.chars - row.entry.qualified.length;
+    }
+    return [{ host: 'agy', window: 0, budgetChars, totalChars, reduced,
+      jstackChars: sum(rows.filter(row => isJstack(row.entry)).map(row => row.chars)),
+      basis: '20,000 shared customization tokens, estimated at 4 chars per token; workflow and MCP schema costs are outside this estimate' }];
+  }
   const { jstack, now = Date.now() } = options, claude = inventory.host === 'claude';
   const rows = claude ? claudeRows(inventory, rules, jstack) : codexRows(inventory, jstack), newlines = claude ? Math.max(0, rows.length - 1) : 0;
   // The host's own block and the newline that joins it to the rest; it is kept before anything else, so the rest shares what is left.
@@ -313,7 +330,7 @@ const sourceOf = (x: { origin: Origin; plugin?: string; source: string }) => (x.
 function hookFindings(inv: HostInventory, jstack?: JstackSurface): Finding[] {
   if (inv.settings.disableAllHooks) return [];
   const host = inv.host, hooks = hooksOf(inv, jstack), out: Finding[] = [];
-  const rule: RuleId = host === 'claude' ? 'claude.hooks.plugin-merge' : 'codex.hooks.all-load';
+  const rule: RuleId = host === 'claude' ? 'claude.hooks.plugin-merge' : host === 'agy' ? 'agy.hooks.named-groups' : 'codex.hooks.all-load';
   const groups = new Map<string, HookEntry[]>();
   for (const h of hooks) groups.set(`${h.event}\0${h.handler}`, [...(groups.get(`${h.event}\0${h.handler}`) ?? []), h]);
   for (const group of groups.values()) {
@@ -322,7 +339,7 @@ function hookFindings(inv: HostInventory, jstack?: JstackSurface): Finding[] {
     if (owners.size < 2) continue;
     const { event, handler } = group[0]!, plugins = new Set(group.filter(h => h.origin === 'plugin').map(h => h.plugin ?? '')), copy = group.some(h => h.origin !== 'plugin');
     const action = !copy ? 'Keep one registration: disable all but one of the plugins that add it.' : plugins.size > 1 ? 'Keep one registration: remove the settings copy and disable all but one of the plugins that add it.' : 'Keep one registration: remove the settings copy or disable the plugin that adds the other.';
-    out.push({ code: 'duplicate-hook', severity: 'warn', host, title: `Hook ${handler} on ${event} is registered by ${owners.size} sources`, detail: host === 'claude' ? 'Claude runs a plugin hook separately from settings hooks and from other plugins, so the handler runs once per source on every matching event; copies in several settings files run once.' : 'Codex loads every hook source, so the handler runs once per source on every matching event.', evidence: [...new Set(group.map(h => `${sourceOf(h)} (${h.matcher || 'all'})`))], rules: [rule], action });
+    out.push({ code: 'duplicate-hook', severity: 'warn', host, title: `Hook ${handler} on ${event} is registered by ${owners.size} sources`, detail: host === 'claude' ? 'Claude runs a plugin hook separately from settings hooks and from other plugins, so the handler runs once per source on every matching event; copies in several settings files run once.' : host === 'agy' ? 'The handler appears in multiple enabled AGY hook groups.' : 'Codex loads every hook source, so the handler runs once per source on every matching event.', evidence: [...new Set(group.map(h => `${sourceOf(h)} (${h.matcher || 'all'})`))], rules: [rule], action });
   }
   const routers = hooks.filter(h => h.event === 'UserPromptSubmit'), sources = [...new Set(routers.map(sourceOf))];
   if (sources.length) out.push({ code: 'prompt-routers', severity: sources.length >= 2 ? 'warn' : 'info', host, title: `${plural(sources.length, 'source')} inject${sources.length === 1 ? 's' : ''} context before every ${hostName(host)} prompt`, detail: `UserPromptSubmit hooks run on every prompt and can add context to it: ${joined(sources)}.${jstack ? (routers.some(isJstack) ? ' jstack adds some of them.' : ' jstack adds none.') : ''}`, evidence: sources, rules: [rule], ...(sources.length >= 2 ? { action: 'Keep the routers you rely on; competing ones can steer the same prompt differently.' } : {}) });
@@ -391,6 +408,20 @@ export function auditFindings(inventories: HostInventory[], rules: Rule[], optio
   const out: Finding[] = [];
   for (const inv of inventories) {
     const jstack = options.jstack && 'entries' in options.jstack ? options.jstack : options.jstack?.[inv.host];
+    if (inv.host === 'agy') {
+      const limit = num(rules, 'agy.skills.body-bytes');
+      for (const entry of entriesOf(inv, jstack)) {
+        if (entry.bodyBytes !== undefined && entry.bodyBytes > limit)
+          out.push({ code: 'agy-skill-body-truncated', severity: 'warn', host: 'agy', title: entry.qualified + ' exceeds the AGY skill body limit',
+            detail: `${entry.bodyBytes} UTF-8 bytes; AGY preloads at most ${limit} bytes.`, evidence: [entry.source], rules: ['agy.skills.body-bytes'] });
+      }
+      const p = options.listing.find(row => row.host === 'agy');
+      if (p && p.totalChars > p.budgetChars)
+        out.push({ code: 'listing-over-budget', severity: 'warn', host: 'agy', title: 'The estimated AGY customization listing exceeds its budget',
+          detail: p.basis, evidence: p.reduced, rules: ['agy.listing.budget'] });
+      out.push(...specFindings(inv, jstack), ...hookFindings(inv, jstack), ...pluginFindings(inv));
+      continue;
+    }
     out.push(...listingFindings(inv, rules, { ...options, jstack }), ...specFindings(inv, jstack), ...collisionFindings(inv, jstack), ...agentFindings(inv, rules, jstack), ...hookFindings(inv, jstack), ...mcpFindings(inv), ...overrideFindings(inv, jstack), ...pluginFindings(inv));
   }
   return out.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
@@ -435,6 +466,7 @@ function markdownFiles(dir: string, declared: unknown, fallback: string): string
 /** The hook rows of one hooks file or inline manifest object, each handler identified the way the inventory identifies the same command (the plugin root and the home spelled out). */
 function hookRows(source: unknown, dir: string, host: Host, identity: { root: string; home?: string }): SurfaceHook[] {
   const config = typeof source === 'string' ? readJson(resolve(dir, source)) : (source as Obj | undefined);
+  if (host === 'agy') return agyHookEntries(config, { host, origin: 'plugin', plugin: 'jstack', source: 'hooks.json' }, identity);
   const events = (config?.hooks ?? {}) as Record<string, unknown>, rows: SurfaceHook[] = [];
   for (const [event, groups] of Object.entries(events))
     for (const group of list(groups) as Obj[])
@@ -449,7 +481,8 @@ function hookRows(source: unknown, dir: string, host: Host, identity: { root: st
  */
 export function jstackSurface(pluginDir: string, identity: { root?: string; home?: string } = {}): JstackSurface {
   const dir = resolve(pluginDir), root = identity.root ?? dir, claude = readJson(join(dir, '.claude-plugin/plugin.json')), codex = readJson(join(dir, '.codex-plugin/plugin.json'));
-  if (!claude && !codex) throw new Error(`not a jstack package: no .claude-plugin/plugin.json or .codex-plugin/plugin.json in ${dir}`);
+  const agy = readJson(join(dir, '.antigravity-plugin/plugin.json'));
+  if (!claude && !codex && !agy) throw new Error(`not a jstack package: no supported host manifest in ${dir}`);
   const entries: ListedEntry[] = [];
   const unreadable: string[] = [];
   const add = (host: Host, kind: ListedEntry['kind'], fm: Obj | undefined, fallbackName: string, source: string) => {
@@ -470,6 +503,12 @@ export function jstackSurface(pluginDir: string, identity: { root?: string; home
     }
     add('codex', 'skill', fm, basename(dirname(file)), `r0/${relative(codexRoot, file).split('\\').join('/')}`);
   }
+  if (agy) for (const file of strings(agy.skills).flatMap(path => skillFiles(resolve(dir, path)))) {
+    const fm = frontMatter(file);
+    const count = entries.length;
+    add('agy', 'skill', fm, basename(dirname(file)), file);
+    if (entries.length > count) entries.at(-1)!.bodyBytes = Buffer.byteLength(readFileSync(file, 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''));
+  }
 
   const catalog = [join(dir, 'payload/contracts/skill-catalog.json'), join(dir, 'contracts/skill-catalog.json')].map(readJson).find(Boolean);
   const names = new Set(entries.filter(e => e.kind === 'skill').map(e => e.name));
@@ -477,8 +516,9 @@ export function jstackSurface(pluginDir: string, identity: { root?: string; home
 
   const hooks = new Map<string, SurfaceHook>();
   const sources: [Host, unknown[]][] = [['claude', [existsSync(join(dir, 'hooks/hooks.json')) ? 'hooks/hooks.json' : undefined, ...list(claude?.hooks)].filter(Boolean)], ['codex', list(codex?.hooks)]];
+  if (agy) sources.push(['agy', ['hooks.json']]);
   for (const [host, files] of sources) for (const file of files) for (const row of hookRows(file, dir, host, { root, home: identity.home })) hooks.set(`${host}\0${row.event}\0${row.matcher}\0${row.handler}`, row);
 
   const of = (kind: ListedEntry['kind']) => [...new Set(entries.filter(e => e.host === 'claude' && e.kind === kind).map(e => e.name))].sort();
-  return { version: [claude?.version, codex?.version].find((v): v is string => typeof v === 'string'), skills: [...names].sort(), commands: of('command'), agents: of('agent'), entries, ...(unreadable.length ? { unreadable } : {}), hooks: [...hooks.values()] };
+  return { version: [claude?.version, codex?.version, agy?.version].find((v): v is string => typeof v === 'string'), skills: [...names].sort(), commands: of('command'), agents: of('agent'), entries, ...(unreadable.length ? { unreadable } : {}), hooks: [...hooks.values()] };
 }

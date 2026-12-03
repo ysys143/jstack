@@ -1,6 +1,6 @@
 /** Shared shapes of the host setup audit: what is inventoried, the documented rules it applies, and what it reports. */
 
-export type Host = 'claude' | 'codex';
+export type Host = 'claude' | 'codex' | 'agy';
 /** Where an entry comes from, in the host's own terms. `local` is Claude's per-project entry in ~/.claude.json. */
 export type Origin = 'managed' | 'admin' | 'user' | 'project' | 'local' | 'plugin' | 'bundled' | 'connector';
 export type Override = 'on' | 'name-only' | 'user-invocable-only' | 'off';
@@ -12,6 +12,7 @@ export interface ListedEntry {
   qualified: string;
   origin: Origin; source: string; plugin?: string;
   descriptionChars: number; whenToUseChars: number;
+  bodyBytes?: number;
   /** Display width as Claude Code measures listing text (East Asian wide characters count 2); absent means equal to the character count. */
   descriptionWidth?: number; whenToUseWidth?: number;
   disableModelInvocation?: boolean; userInvocable?: boolean;
@@ -65,6 +66,7 @@ export interface HostInventory {
   home: string; homeSource: 'env' | 'default' | 'option';
   version?: string;
   plugins: PluginInfo[]; entries: ListedEntry[]; mcp: McpServer[]; hooks: HookEntry[];
+  instructions?: string[];
   settings: HostSettings;
   /** Things that could not be read, stated plainly ("config.toml is not valid TOML"). */
   warnings: string[];
@@ -73,7 +75,7 @@ export interface HostInventory {
 /** One documented (or observed) host behavior the audit relies on. */
 export interface Rule {
   id: RuleId; host: Host | 'spec'; topic: string; statement: string;
-  value?: number | string | boolean; unit?: 'chars' | 'tokens' | 'fraction' | 'chars-per-token';
+  value?: number | string | boolean; unit?: 'chars' | 'tokens' | 'bytes' | 'fraction' | 'chars-per-token';
   /** An official documentation URL, or `observed` for behavior read from a host binary or measured. */
   source: string;
   /** Text that appears on the source page; re-checked at install. For `observed`, the literal found. */
@@ -95,6 +97,8 @@ export const RULE_IDS = [
   'codex.listing.budget-fraction', 'codex.listing.fallback-chars', 'codex.listing.max-context-tokens-cap', 'codex.listing.shorten-then-omit', 'codex.listing.path-alias',
   'codex.agents.locations', 'codex.agents.builtin-override',
   'codex.mcp.config', 'codex.hooks.all-load', 'codex.diagnostics.prompt-input',
+  'agy.skills.locations', 'agy.skills.precedence', 'agy.skills.body-bytes', 'agy.listing.budget',
+  'agy.hooks.named-groups',
   'spec.skill.name', 'spec.skill.description',
 ] as const;
 export type RuleId = typeof RULE_IDS[number];

@@ -1,7 +1,7 @@
 // Policy registry for the single dispatcher. Prefilters are pure string tests with no
 // imports or I/O; a policy module is loaded only after its prefilter matches.
 // Dynamic imports use string literals so packaging can rewrite their targets.
-import { legacyInputs, type EventKind, type NormalizedEvent } from './hook-event.js';
+import { agyEditText, legacyInputs, toolInput, type EventKind, type NormalizedEvent } from './hook-event.js';
 import { containsEmoji } from './emoji-pattern.js';
 import type { Verdict } from './hook-output.js';
 import type { HookResult } from './hook-common.js';
@@ -33,10 +33,14 @@ export function inspectedText(event: NormalizedEvent): string {
     if (event.kind === 'shell')
         return event.command ?? '';
     const parsed = event.changes.map(c => c.text ?? '').join('\n');
+    if (event.host === 'agy' && event.uncertain) {
+        const input = toolInput(event.raw);
+        return agyEditText(event.toolName, input) ?? (event.toolName === 'edit_file' && typeof input.Edits === 'string' ? input.Edits : '');
+    }
     if (event.uncertain && event.changes.length === 0) {
         // A host may omit the target path while still supplying new content.
         // Path-based checks remain unknown, but content guards must see it.
-        const input = (event.raw as any)?.tool_input ?? {};
+        const input = toolInput(event.raw);
         if (event.toolName === 'Write' && typeof input.content === 'string')
             return input.content;
         if (event.toolName === 'Edit' && typeof input.new_string === 'string')
@@ -80,10 +84,11 @@ export const POLICIES: readonly Policy[] = [
     },
     {
         id: 'hwpx', replaces: ['skills/hwpx/hooks/hwpx_guard.js'], events: ['PreToolUse'], kinds: ['shell', 'edit', 'other'], failClosed: false, expensive: false,
-        prefilter: event => /\.hwpx/i.test(JSON.stringify((event.raw as any)?.tool_input ?? '')),
+        prefilter: event => /\.hwpx/i.test(JSON.stringify(toolInput(event.raw))),
         async run(event) {
             const { handle } = await import('../../../skills/public/artifacts/hwpx-document/hooks/hwpx_guard.js');
-            return fromResult('hwpx', handle(event.raw as { tool_input?: unknown }));
+            const input = toolInput(event.raw);
+            return fromResult('hwpx', handle({ tool_input: event.host === 'agy' && event.command !== undefined ? { ...input, command: event.command } : input }));
         },
     },
     {
