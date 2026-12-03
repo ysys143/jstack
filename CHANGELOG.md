@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## 0.0.6 — 2026-12-03
+
+### Added
+
+- `dag-manager` coordinates parallel work with a versioned WBS, typed
+  dependency gates, and completion evidence. It generates Markdown and HTML
+  views and is available by explicit invocation in Claude Code and Codex.
+
 ## 0.0.5 — 2026-12-02
 
 ### Added
