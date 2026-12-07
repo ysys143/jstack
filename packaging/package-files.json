@@ -3842,8 +3842,16 @@
       "target": "skills/deck/assets/design-packs/ppt-warm-minimal-diagram-deck.md"
     },
     {
+      "source": "skills/public/artifacts/slides/assets/design-packs/tex-beamer-minimal-serif.md",
+      "target": "skills/deck/assets/design-packs/tex-beamer-minimal-serif.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/assets/templates/academic-beamer-basic.pptx",
       "target": "skills/deck/assets/templates/academic-beamer-basic.pptx"
+    },
+    {
+      "source": "skills/public/artifacts/slides/assets/templates/minimal-serif-beamer-ko.tex",
+      "target": "skills/deck/assets/templates/minimal-serif-beamer-ko.tex"
     },
     {
       "source": "skills/public/artifacts/slides/references/design-slop.md",
@@ -3858,12 +3866,20 @@
       "target": "skills/deck/references/styles.md"
     },
     {
+      "source": "skills/public/artifacts/slides/references/xelatex-beamer.md",
+      "target": "skills/deck/references/xelatex-beamer.md"
+    },
+    {
       "source": "skills/public/artifacts/slides/requirements.txt",
       "target": "skills/deck/requirements.txt"
     },
     {
       "source": "skills/public/artifacts/slides/scripts/assemble.py",
       "target": "skills/deck/scripts/assemble.py"
+    },
+    {
+      "source": "skills/public/artifacts/slides/scripts/beamer_check.ts",
+      "target": "skills/deck/scripts/beamer_check.ts"
     },
     {
       "source": "skills/public/artifacts/slides/scripts/ensure_marp.ts",
@@ -3888,6 +3904,10 @@
     {
       "source": "skills/public/artifacts/slides/tests/refs/styles.md.lines",
       "target": "skills/deck/tests/refs/styles.md.lines"
+    },
+    {
+      "source": "skills/public/artifacts/slides/tests/refs/xelatex-beamer.md.lines",
+      "target": "skills/deck/tests/refs/xelatex-beamer.md.lines"
     },
     {
       "source": "skills/public/artifacts/slides/tests/run_tests.ts",

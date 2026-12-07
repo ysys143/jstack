@@ -1,0 +1,318 @@
+% !TEX program = xelatex
+% Starter template for the tex-beamer-minimal-serif design pack (16:9 XeLaTeX Beamer)
+% Style: lecture-grade minimal, all-serif, single navy hue, flat right angles, noun-phrase titles
+% Build: node scripts/beamer_check.js presentation.tex --build   (or xelatex three times)
+\RequirePackage{fix-cm}
+\documentclass[aspectratio=169,10pt,c]{beamer}
+
+% ============================================================================
+% 1. Korean typesetting and all-serif fonts (XeLaTeX + kotex + Noto Serif CJK KR)
+% ============================================================================
+\usepackage{kotex}
+\usepackage{fontspec}
+\setmainfont{Noto Serif CJK KR}[
+  UprightFont={Noto Serif CJK KR},
+  BoldFont={Noto Serif CJK KR Bold},
+  Scale=0.86
+]
+\setsansfont{Noto Serif CJK KR}[
+  UprightFont={Noto Serif CJK KR},
+  BoldFont={Noto Serif CJK KR Bold},
+  Scale=0.86
+]
+\setmainhangulfont{Noto Serif CJK KR}[
+  UprightFont={Noto Serif CJK KR},
+  BoldFont={Noto Serif CJK KR Bold},
+  Scale=0.86
+]
+\setsanshangulfont{Noto Serif CJK KR}[
+  UprightFont={Noto Serif CJK KR},
+  BoldFont={Noto Serif CJK KR Bold},
+  Scale=0.86
+]
+
+% Break Korean lines at word boundaries (keep-all)
+\XeTeXlinebreakpenalty=10000
+\usepackage{ragged2e}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{calc}
+\usepackage{etoolbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+% ============================================================================
+% 2. Single hue: one chromatic Primary plus achromatic black, ink, gray, white
+% ============================================================================
+\definecolor{Primary}{HTML}{1B365D}      % the only chromatic color: deep navy (change this one line to re-hue)
+\definecolor{FootBlack}{HTML}{141619}    % footer left, achromatic black
+\definecolor{Ink}{HTML}{191C20}          % body ink
+\definecolor{Muted}{HTML}{596068}        % footnotes and secondary text
+\definecolor{RuleGray}{HTML}{C6CCD3}     % thin rules
+
+\colorlet{HeadSec}{white!72!Primary}
+
+% ============================================================================
+% 3. Beamer chrome: flat, right-angled, no shadow, no gradient
+% ============================================================================
+\usetheme{default}
+\usefonttheme{serif}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=13mm, text margin right=13mm}
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=Ink}
+\setbeamercolor{structure}{fg=Primary}
+\setbeamercolor{itemize item}{fg=Primary}
+\setbeamercolor{itemize subitem}{fg=Muted}
+\setbeamercolor{enumerate item}{fg=Primary}
+
+% Flat vector bullet (avoids 3D balls and math font size substitution warnings)
+\setbeamertemplate{itemize item}{\raisebox{0.28ex}{\tikz\fill[Primary] (0,0) rectangle (3.3pt,3.3pt);}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.18ex}{\color{Muted}--}}
+\setbeamertemplate{enumerate item}{\bfseries\color{Primary}\insertenumlabel.}
+\setlength{\leftmargini}{1.3em}
+\setlength{\leftmarginii}{1.1em}
+
+\makeatletter
+\patchcmd{\@listI}{\itemsep3\p@}{\itemsep6.5\p@}{}{}
+\patchcmd{\@listI}{\topsep3\p@}{\topsep3\p@}{}{}
+\patchcmd{\@listI}{\parsep2\p@}{\parsep0\p@}{}{}
+\makeatother
+
+% Empty headline (maximum margin)
+\setbeamertemplate{headline}{}
+
+% Frame title: flat right-angled Primary band
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=7.2mm,dp=2.6mm,leftskip=13mm,rightskip=13mm]{}%
+    \tikz[remember picture,overlay]{
+      \fill[Primary] (current page.north west) rectangle ($(current page.north east)+(0,-9.8mm)$);
+    }%
+    {\fontsize{12.0}{14.0}\selectfont\bfseries\color{white}\insertframetitle}%
+    \hfill
+    {\fontsize{7.5}{9.0}\selectfont\color{HeadSec}\insertsectionhead}%
+  \end{beamercolorbox}%
+}
+\makeatother
+
+% Footer: two-part black and Primary bar, identical on every slide
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.36\paperwidth,ht=3.2mm,dp=1.6mm,right,rightskip=3.5mm]{}%
+      \tikz[remember picture,overlay]{
+        \fill[FootBlack] (current page.south west) rectangle ($(current page.south west)+(.36\paperwidth,4.8mm)$);
+      }%
+      {\fontsize{6.4}{7.6}\selectfont\color{white!88!FootBlack}\insertshortauthor}%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.64\paperwidth,ht=3.2mm,dp=1.6mm,leftskip=3.5mm,rightskip=6mm]{}%
+      \tikz[remember picture,overlay]{
+        \fill[Primary] ($(current page.south west)+(.36\paperwidth,0)$) rectangle ($(current page.south east)+(0,4.8mm)$);
+      }%
+      {\fontsize{6.4}{7.6}\selectfont\color{white}\insertshorttitle}%
+      \hfill
+      \ifnum\value{framenumber}>1
+        {\fontsize{6.4}{7.6}\selectfont\bfseries\color{white}\insertframenumber\,/\,\inserttotalframenumber}%
+      \fi
+    \end{beamercolorbox}%
+  }%
+  \vskip0pt%
+}
+
+\linespread{1.24}
+\setlength{\parskip}{4pt}
+
+% ============================================================================
+% 4. Typesetting macros: inline single-hue emphasis and a one-line source note
+% ============================================================================
+\newcommand{\kw}[1]{{\bfseries\color{Primary}#1}}
+\newcommand{\emphk}[1]{{\bfseries\color{Ink}#1}}
+
+% Short left rule with one line of source or caveat (reserves bottom margin)
+\newcommand{\sourcenote}[1]{%
+  \par\vspace{1.8mm}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[Ink!65, line width=0.45pt]
+      ($(current page.south west)+(13mm,10.2mm)$) -- ($(current page.south west)+(62mm,10.2mm)$);
+    \node[
+      anchor=north west,
+      text width=\dimexpr\paperwidth-26mm\relax,
+      inner sep=0pt,
+      align=left,
+      font=\fontsize{6.4}{8.0}\selectfont\color{Muted}
+    ] at ($(current page.south west)+(13mm,9.3mm)$) {#1};
+  \end{tikzpicture}%
+}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+% Shared right-angled wireframe TikZ styles (no rounded corners, shadow, or card)
+\tikzset{
+  wfbox/.style={
+    draw=Ink!75, line width=0.65pt, fill=white,
+    align=center, inner sep=4.0pt, font=\fontsize{7.8}{9.8}\selectfont
+  },
+  wfnavy/.style={
+    draw=Primary, line width=1.05pt, fill=white,
+    align=center, inner sep=4.0pt, font=\fontsize{7.8}{9.8}\selectfont
+  },
+  wfarr/.style={-{Stealth[length=2.0mm,width=1.4mm]}, line width=0.75pt, color=Ink!75},
+  wfarrn/.style={-{Stealth[length=2.0mm,width=1.4mm]}, line width=0.9pt, color=Primary}
+}
+
+% ============================================================================
+% 5. Presentation metadata (replace with the real values; do not guess)
+% ============================================================================
+\title[발표 짧은 제목]{발표 제목 첫째 줄\\발표 제목 둘째 줄}
+\subtitle{핵심 부제 또는 논증의 세 축}
+\author[발표자(소속)]{발표자(소속)}
+\institute{학술대회 공식 명칭 · 세션 정보}
+\date{발표 일자 · 개최 장소}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1: 표지
+% ============================================================================
+\begin{frame}[c]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[Primary] ($(current page.north west)+(0,-14.5mm)$) rectangle ($(current page.north east)+(0,-45.0mm)$);
+\end{tikzpicture}
+
+\vspace*{4.0mm}
+\begin{center}
+  {\fontsize{16.8}{22.5}\selectfont\bfseries\color{white}
+  발표 제목 첫째 줄\\
+  발표 제목 둘째 줄\par}
+  \vspace{2.6mm}
+  {\fontsize{9.5}{12.2}\selectfont\color{white!90!Primary}
+  핵심 부제 또는 논증의 세 축\par}
+\end{center}
+
+\vspace{10.5mm}
+\begin{center}
+  {\fontsize{10.8}{13.5}\selectfont\color{Ink}\insertauthor\par}
+  \vspace{2.4mm}
+  {\fontsize{9.2}{11.5}\selectfont\color{Muted}\insertinstitute\par}
+  \vspace{2.0mm}
+  {\fontsize{8.8}{11.0}\selectfont\color{Muted}\insertdate\par}
+\end{center}
+\vspace*{2mm}
+\end{frame}
+
+% ============================================================================
+% SECTION Ⅰ: 서론 (불릿 슬라이드 패턴)
+% ============================================================================
+\section{Ⅰ. 서론}
+
+\begin{frame}{핵심 문제 제기와 분석의 범위}
+\raggedright
+\begin{itemize}
+  \item 기존 접근의 한계를 짚고, 본 발표가 제안하는 \kw{핵심 개념 전환}을 한 문장으로 제시한다.
+  \item 각 불릿은 1.5–2줄 이내로 유지하고, 문장 안에서 결정적인 개념어에만 \kw{단일 주색 강조}를 건다.
+  \item 필요 시 소제목을 \emphk{굵은 먹색:}으로 열어 청중이 발표자의 구두 설명을 따라오게 만든다.
+\end{itemize}
+\sourcenote{출처 또는 해석 단서 한 줄 요약 (저자, 연도).}
+\end{frame}
+
+% ============================================================================
+% SECTION Ⅱ: 구조 도식 (직각 와이어프레임 패턴)
+% ============================================================================
+\section{Ⅱ. 분석틀}
+
+\begin{frame}{3단계 논증 구조와 핵심 분기점}
+\begin{center}
+\begin{tikzpicture}[node distance=5.0mm]
+  \node[wfbox, text width=34mm, minimum height=13mm] (m1) {
+    {\bfseries\color{Primary}1단계: 전제}\\[1pt]
+    {\fontsize{7.2}{9.0}\selectfont 기존 통념의 조건}
+  };
+  \node[wfbox, text width=34mm, minimum height=13mm, right=of m1] (m2) {
+    {\bfseries\color{Primary}2단계: 구성}\\[1pt]
+    {\fontsize{7.2}{9.0}\selectfont 방법론적 전환}
+  };
+  \node[wfnavy, text width=38mm, minimum height=13mm, right=of m2] (m3) {
+    {\bfseries\color{Primary}3단계: 한계와 설계}\\[1pt]
+    {\fontsize{7.2}{9.0}\selectfont 구조적 분기와 대안}
+  };
+  \draw[wfarr] (m1.east) -- (m2.west);
+  \draw[wfarrn] (m2.east) -- (m3.west);
+\end{tikzpicture}
+\end{center}
+
+\vspace{4.0mm}
+\raggedright
+\begin{itemize}
+  \item \emphk{도식의 역할:} 핵심 흐름과 \kw{강조 단계(진한 테두리)}만 드러낸다.
+  \item \emphk{여백 원칙:} 도식과 불릿 아래에 충분한 흰 여백을 남겨 각주선과 겹치지 않게 한다.
+\end{itemize}
+\sourcenote{그림 1: 직각 와이어프레임 흐름도 예시. 둥근 모서리·그림자·색 바탕 카드를 쓰지 않는다.}
+\end{frame}
+
+% ============================================================================
+% SECTION Ⅲ: 비교 표 (booktabs 패턴)
+% ============================================================================
+\section{Ⅲ. 비교 분석}
+
+\begin{frame}{영역별 비교와 핵심 시사점 (표 1)}
+\begingroup
+\setlength{\tabcolsep}{5.5pt}
+\renewcommand{\arraystretch}{1.18}
+{\fontsize{7}{9.4}\selectfont
+\begin{tabularx}{\textwidth}{@{}L{26mm} L{50mm} Y@{}}
+\toprule
+\bfseries 구분 & \bfseries 선행 연구의 메커니즘 & \bfseries 본 연구에서의 함의 \\
+\midrule
+\textcolor{Primary}{\bfseries 영역 A} &
+핵심 기제와 대표 수치(\textbf{$R^2 > 0.99$}) 요약 &
+적용 가능한 범위와 구조적 제약 \\
+\midrule
+\textcolor{Primary}{\bfseries 영역 B} &
+비교 조건과 경험적 근거 정리 &
+\textcolor{Primary}{\bfseries 핵심 전환 지점} 강조 \\
+\bottomrule
+\end{tabularx}
+}
+\endgroup
+
+\vspace{3.0mm}
+\raggedright
+{\fontsize{8}{10.6}\selectfont
+\emphk{핵심 요약:} 표 아래에는 한 문장짜리 해석만 덧붙여 청중의 시선을 결론으로 모은다.}
+\sourcenote{표 1 요약. 표 내부 수식에는 정수 폰트 크기(7pt, 8pt 등)를 써서 폰트 크기 대체 경고를 막는다.}
+\end{frame}
+
+% ============================================================================
+% SECTION Ⅳ: 결론
+% ============================================================================
+\section{Ⅳ. 결론}
+
+\begin{frame}{결론: 핵심 명제와 향후 과제}
+\raggedright
+{\fontsize{9.6}{12.8}\selectfont
+본 발표의 핵심 결론을 한 문장으로 제시하되, 결정적인 두 축에만 \kw{단일 주색 강조}를 배치한다.\par}
+
+\vspace{3.5mm}
+\begin{itemize}\setlength{\itemsep}{5.5pt}
+  \item \emphk{첫째 귀결:} 이론적 함의 한 줄 요약.
+  \item \emphk{둘째 귀결:} 방법론적 또는 제도적 함의 한 줄 요약.
+\end{itemize}
+
+\vspace{4.0mm}
+{\color{RuleGray}\hrule height 0.45pt}
+\vspace{2.4mm}
+{\fontsize{8}{10.8}\selectfont\color{Ink}
+\emphk{향후 과제:} 후속 실증 검증이나 비교 연구 계획을 1–2줄로 간결히 제시한다.\par}
+
+\vspace{3.0mm}
+{\fontsize{8.8}{10.6}\selectfont\bfseries\color{Primary}경청해 주셔서 감사합니다.\quad{\normalfont\color{Muted}질문과 토론을 환영합니다.}}
+\end{frame}
+
+\end{document}

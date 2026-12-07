@@ -78,3 +78,9 @@ HTML 발표 팩은 marp·pptx가 아니라 단일 파일 HTML 덱으로 만드�
 - `deck-proof-compare` — Proof Compare Review: 디자인·카피 리뷰(가상 SaaS 「한장」 리뉴얼 2차 교정 회의) 18장 브라우저 발표 덱 — 교정지 백색 위에서 붉은 펜이 지우고 청연필…  · paper-two-ink/serif-editorial-handwritten/split-compare/airy/wipe-reveal
 - `deck-scrolly-brief` — Scrolly Brief: 데이터 브리핑(가상 리서치 조직의 생활물가 브리프) 19장 브라우저 발표 덱 — 순백·잉크 위에 형광펜 노랑 한 점, 차트는 제자리에 고정…  · mono-highlight/editorial-grotesk/sticky-split/airy/scroll-driven
 - `deck-zoom-atlas` — Zoom Atlas Lecture: 강의·개념 지도(가상 경제학 원론 4강 「가격의 바다」) 18장 브라우저 발표 덱 — 심해 네이비 해도 한 장이 모든 장 뒤에 깔리고 카메…  · dark-cartographic/serif-editorial/spatial-canvas/layered-dense/camera-zoom
+
+## 카탈로그 — TeX 발표 (덱 1)
+
+TeX 팩은 marp·pptx가 아니라 XeLaTeX Beamer로 조판하는 `.tex`와 `.pdf` 산출물용이다. 수식과 학술 조판이 필요한 구두 발표에 쓴다.
+
+- `tex-beamer-minimal-serif` — TeX 비머 미니멀 세리프: 강연형 학술 발표 — 전면 세리프, 딥 네이비 한 계열과 무채색, 평면 직각(카드·그림자·곡선 없음), 명사구 제목, 넓은 여백의 1단 세로 중앙 흐름. 시작 파일(5쪽)과 빌드·검증 스크립트 포함.  · single-hue/serif/centered/airy/none

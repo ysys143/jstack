@@ -131,3 +131,21 @@ references/marp.md is our usage guide, not a copy of marp-cli code or documentat
 marp-cli itself is not bundled; the skill invokes the user's environment.
 
 - Source: https://github.com/marp-team/marp-cli — MIT
+
+## tex-beamer-minimal-serif (maintainer-imported)
+
+assets/design-packs/tex-beamer-minimal-serif.md, assets/templates/minimal-serif-beamer-ko.tex,
+references/xelatex-beamer.md, and scripts/beamer_check.ts were imported on the
+maintainer's instruction from a personal skill (`terrytao-pt`) in the maintainer's
+skill library on another machine. No LICENSE file or upstream record accompanied it,
+and no third-party code or text was identified in it or bundled here.
+
+The slide density and pacing (wide margins, one centered column, short source note
+under a rule, two-part footer) follow publicly visible lecture slides by Terence Tao.
+No slide text, figure, or file was copied, and the pack implies no endorsement.
+
+Changes made at import: the pack and macro names no longer carry a person's name
+(`\taofootnote` became `\sourcenote`); the checker is a Node TypeScript script (jstack's core has no
+Python prerequisite) that writes its auxiliary files to a temporary directory, reports missing tools with exit 2 instead of
+crashing, judges the single-hue rule by color angle rather than by color names,
+reads frame titles that contain nested braces, and rejects embedded mono fonts.
