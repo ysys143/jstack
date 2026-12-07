@@ -1,6 +1,6 @@
 ---
 name: slides
-description: "Design presentation slides and pick a PPT design pack. Triggers: 발표자료, 슬라이드, Beamer."
+description: "Design presentation slides and pick a PPT design pack. Triggers: 발표자료, 슬라이드."
 ---
 
 # Deck — presentation design and production

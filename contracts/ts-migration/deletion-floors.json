@@ -15,7 +15,7 @@
     "skills/dag-manager": 6,
     "skills/dashboard": 11,
     "skills/decide": 2,
-    "skills/deck": 82,
+    "skills/deck": 85,
     "skills/delegate": 4,
     "skills/diagram": 27,
     "skills/disk-manager": 8,
@@ -248,6 +248,12 @@
       "baselineRecords": 81,
       "nativeRecords": 82,
       "reason": "The academic beamer design pack starter template added one contracted entry to the deck payload."
+    },
+    {
+      "suite": "skills/deck",
+      "baselineRecords": 82,
+      "nativeRecords": 85,
+      "reason": "The TeX Beamer pack adds the xelatex-beamer reference and the beamer_check script, each with its own measured deletion axis, and the new pack gets a second axis."
     },
     {
       "suite": "skills/verify",

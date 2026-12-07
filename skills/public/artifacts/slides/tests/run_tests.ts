@@ -438,7 +438,7 @@ function main(): any {
         const content = readFileSync(join(designPackDir, name), "utf8");
         check(`design pack: ${name} is substantive`, content.startsWith("#") && content.length >= 500, `${content.length}B`);
     }
-    check_ref_contracts(check, ROOT, [["marp.md", "Browser dependency, non-editable PPTX, local-file warning, CJK fonts", ["--pptx-editable", "--browser", "--allow-local-files", "font-family"], 3148], ["design-slop.md", "21 deduction items, two cause tags, impact/cost axes, procurement reversals, original-work notice", ["**Original work.**", "not an AI detector", "`input`", "`no-verify`", "Two axes — deduction x cost", "Reversals in procurement", "No findings is a valid result"], 4517], ["styles.md", "Three substantive axes and concrete values for three styles", ["Background brightness", "Title typeface", "Decoration density", "Swiss", "#FFFFFF", "monochrome print"], 3993], ["xelatex-beamer.md", "XeLaTeX Beamer warnings with fixes, toolchain exit codes, orphan-line limit", ["fix-cm", "\\newline", "\\XeTeXlinebreakpenalty", "\\prevdepth", "\\mbox", "\\sourcenote", "unmeasured", "Orphan lines"], 1]]);
+    check_ref_contracts(check, ROOT, [["marp.md", "Browser dependency, non-editable PPTX, local-file warning, CJK fonts", ["--pptx-editable", "--browser", "--allow-local-files", "font-family"], 3148], ["design-slop.md", "21 deduction items, two cause tags, impact/cost axes, procurement reversals, original-work notice", ["**Original work.**", "not an AI detector", "`input`", "`no-verify`", "Two axes — deduction x cost", "Reversals in procurement", "No findings is a valid result"], 4517], ["styles.md", "Three substantive axes and concrete values for three styles", ["Background brightness", "Title typeface", "Decoration density", "Swiss", "#FFFFFF", "monochrome print"], 3993], ["xelatex-beamer.md", "XeLaTeX Beamer warnings with fixes, toolchain exit codes, orphan-line limit", ["fix-cm", "\\newline", "\\XeTeXlinebreakpenalty", "\\prevdepth", "\\mbox", "\\sourcenote", "unmeasured", "Orphan lines"], 2637]]);
     ev = join(dirname(dirname(ROOT)), "evals", "discriminating", "deck-design-slop", "graders", "criteria.md");
     check("eval: discriminating-case criteria exist", isFile(ev));
     if (truth(isFile(ev))) {
@@ -466,10 +466,10 @@ function main(): any {
         __items.push(1);
     } return __items; })().reduce((sum: number, value: any) => sum + Number(value), 0);
     for (const [file, needles] of [["LICENSE.pptx-design-styles", ["MIT License", "Permission is hereby granted", "corazzon/pptx-design-styles"]]] as [string, string[]][]) { const path = join(ROOT, file), text = existsSync(path) ? readFileSync(path, 'utf8') : ''; check(`Provenance: ${file} keeps its attribution and license terms`, needles.every(needle => text.includes(needle)), needles.filter(needle => !text.includes(needle)).join(', ')); }
-    check_contract_coverage(check, __file__, ROOT, { per_file: {"LICENSE.pptx-design-styles": 1,  "NOTICE": 3, "SKILL.md": 23, "references/design-slop.md": 17, "references/marp.md": 10, "references/styles.md": 12, "references/xelatex-beamer.md": 1, ...Object.fromEntries(designPackNames.map(name => [`assets/design-packs/${name}`, 1])) }, live_ran: live_ran });
-    check_body_deletion(check, __file__, ROOT, { minimum: 48, extra_strip: ["references/marp.md", "references/styles.md", "NOTICE"], live_ran: live_ran });
-    check_script_contracts(check, __file__, ROOT, { scripts: { "scripts/ensure_marp.js": 4, "scripts/assemble.py": 9, "scripts/pdf2pptx.py": 8, "scripts/beamer_check.js": 1 }, live_ran: live_ran });
-    check_total(check, results, 246);
+    check_contract_coverage(check, __file__, ROOT, { per_file: {"LICENSE.pptx-design-styles": 1,  "NOTICE": 3, "SKILL.md": 25, "references/design-slop.md": 17, "references/marp.md": 10, "references/styles.md": 12, "references/xelatex-beamer.md": 3, ...Object.fromEntries(designPackNames.map(name => [`assets/design-packs/${name}`, ({ "catalog.md": 2, "tex-beamer-minimal-serif.md": 2 } as Record<string, number>)[name] ?? 1])) }, live_ran: live_ran });
+    check_body_deletion(check, __file__, ROOT, { minimum: 50, extra_strip: ["references/marp.md", "references/styles.md", "NOTICE"], live_ran: live_ran });
+    check_script_contracts(check, __file__, ROOT, { scripts: { "scripts/ensure_marp.js": 4, "scripts/assemble.py": 9, "scripts/pdf2pptx.py": 8, "scripts/beamer_check.js": 19 }, live_ran: live_ran });
+    check_total(check, results, 277);
     passed = (() => { const __items: any[] = []; for (const [_name, ok, _detail] of iterable(results)) {
         if (!truth(ok))
             continue;
