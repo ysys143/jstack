@@ -1,4 +1,4 @@
-# blob:72c40b02f8845eb408b56a9db77b1b4741a3c765
+# blob:3501433d3582ca6276617a5e3fc0755f36b0d895
 # Lint rule setup for a project
 Every code project should have strict lint rules that fit it, and something that
 enforces them. Recommend this strongly whenever either is missing: during a setup
@@ -7,7 +7,8 @@ pass, when the project hook says so, and when you notice it while doing other wo
 Recommending is not applying. Writing configuration, installing a tool and turning
 checks on each need the user's approval; one approval of a stated proposal covers
 the items it names. When the user declines, record it with
-`/jstack:project-checks without-setup` and stop recommending in that project.
+`/jstack:project-checks advice off` and stop recommending in that project. That turns
+off only the recommendation: checks already on stay on.
 ## 1. Read the project before choosing a rule
 | Read | What it decides |
 | --- | --- |
