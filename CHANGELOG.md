@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## 0.0.10 — 2026-12-08
+
+### Added
+
+- Hooks strongly recommend lint rules fitted to the project when a code file has none,
+  when existing rules are not run by the project check, or when checks are off. The
+  recommendation appears once per session and never writes configuration, installs
+  tools or turns checks on.
+- `project-checks advice off` and `advice on` silence or restore only the
+  recommendation; the check decision is unchanged.
+- `repository-setup` gains a lint rule setup procedure.
+
+### Changed
+
+- A configured Go project with a golangci configuration now runs `golangci-lint run`
+  instead of `go vet`, so existing violations of those rules can block a commit. Where
+  `golangci-lint` is not installed, `go vet` runs and the result says the project rules
+  were not checked.
+
 ## 0.0.9 — 2026-12-07
 
 ### Added
