@@ -37,6 +37,9 @@ test('only rules the project chose count, searched from the file up to the root'
   assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', 'src/lib.rs': '#![deny(warnings)]\n' }), 'enforced');
   assert.equal(rules('src/bin/tool.rs', 'rust', { 'Cargo.toml': '[package]\n', 'src/bin/tool.rs': '#![forbid(clippy::all)]\n' }), 'enforced');
   assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', '.cargo/config.toml': '[build]\nrustflags = ["-Dwarnings"]\n' }), 'other');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', '.cargo/config.toml': '# rustflags = ["-Dwarnings"]\n' }), 'none');
+  const binaries = view({ 'Cargo.toml': '[package]\n', 'src/bin/a.rs': '#![forbid(clippy::all)]\n', 'src/bin/b.rs': '' });
+  assert.deepEqual(lintAdvice(['src/bin/a.rs', 'src/bin/b.rs'], 'configured', binaries), [{ kind: 'no-rules', language: 'rust', paths: ['src/bin/b.rs'] }]);
   assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\nall = "deny"\n', 'member/Cargo.toml': '[package]\n' }), 'none');
   assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\nall = "deny"\n', 'member/Cargo.toml': '[lints]\nworkspace = true\n' }), 'enforced');
 });

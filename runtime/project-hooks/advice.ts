@@ -41,7 +41,7 @@ function rustRules(file: string, view: ProjectView): Rules {
   // `deny(warnings)` fails on Clippy warnings too. A binary under src/bin carries its own attributes.
   const attribute = [at(crate, 'src/lib.rs'), at(crate, 'src/main.rs'), file].some(name => /^\s*#!\[(deny|forbid)\([^\]]*(clippy|\bwarnings\b)/m.test(view.read(name) ?? ''));
   if (attribute || chosen.some(table => DENIES.test(table))) return 'enforced';
-  return declared || upward(file).some(dir => /clippy|-[DW]\s*\w/.test(view.read(at(dir, '.cargo/config.toml')) ?? '')) ? 'other' : 'none';
+  return declared || upward(file).some(dir => /clippy|-[DW]\s*\w/.test((view.read(at(dir, '.cargo/config.toml')) ?? '').replace(/#.*$/gm, ''))) ? 'other' : 'none';
 }
 
 /**
@@ -80,7 +80,8 @@ export function lintAdvice(paths: readonly string[], decision: Decision, view: P
     const file = normalizeRelative(input);
     const language = file ? classifyPath(file) : undefined;
     if (!file || !language) continue;
-    const place = `${language}:${upward(file)[0]}`;
+    // A Rust file can carry its own crate attribute, so it is judged by itself.
+    const place = `${language}:${language === 'rust' ? file : upward(file)[0]}`;
     const rules = seen.get(place) ?? projectRules(file, language, view);
     seen.set(place, rules);
     const kind: AdviceKind | undefined = rules === 'none' ? 'no-rules' : rules === 'unrun' ? 'not-run' : rules === 'enforced' && decision === 'undecided' ? 'checks-off' : undefined;
