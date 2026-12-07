@@ -150,7 +150,7 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
         }
     }
     // After the diagnostic status: a recommendation is not an incomplete check.
-    findings.push(...recommendations(event, env, location, base));
+    findings.push(...recommendations(event, env, location, base, read.state.advice?.off === true));
     return findings;
 }
 /** Identifies one host session so the recommendation appears once in it; a day when the host names none. */
@@ -159,9 +159,9 @@ function sessionKey(event: NormalizedEvent): string {
     const id = [raw?.session_id, raw?.sessionId, raw?.conversationId].find(v => typeof v === 'string' && v);
     return typeof id === 'string' ? id : new Date().toISOString().slice(0, 10);
 }
-function recommendations(event: NormalizedEvent, env: NodeJS.ProcessEnv, location: StateLocation, input: PlanInput): Verdict[] {
+function recommendations(event: NormalizedEvent, env: NodeJS.ProcessEnv, location: StateLocation, input: PlanInput, off: boolean): Verdict[] {
     // Only Git projects are asked. Antigravity drops PostToolUse output, so wait for the commit there.
-    if (location.kind !== 'git' || (event.host === 'agy' && event.event === 'PostToolUse'))
+    if (off || location.kind !== 'git' || (event.host === 'agy' && event.event === 'PostToolUse'))
         return [];
     // A damaged state file may hide a configured project: still ask for missing rules, not for turning checks on.
     const { status } = input.state;

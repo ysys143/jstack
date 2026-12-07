@@ -45,6 +45,8 @@ export interface HookState {
   decision: Decision; approval?: Approval; history: Omit<Approval, 'messageRef' | 'answerSha256'>[];
   /** Written by earlier versions that asked from a hook; still read so old state files stay valid, never written. */
   pending?: PendingPrompt;
+  /** The user's answer to the lint recommendation. Independent of the decision: checks stay as chosen. */
+  advice?: { off: boolean; host: Host; recordedAt: string; messageRef: string };
   observed: { host: Host; jstackVersion: string };
   diagnostic?: Diagnostic; updatedAt: string;
 }
@@ -141,6 +143,8 @@ function parseState(raw: string, location: StateLocation): ReadResult | HookStat
   }
   if (!Array.isArray(data.history)) return bad('has invalid history');
   if (data.pending !== undefined && !(isObject(data.pending) && isIso(data.pending.since) && HOSTS.includes(data.pending.host as Host))) return bad('has an invalid pending prompt');
+  const advice = data.advice;
+  if (advice !== undefined && !(isObject(advice) && typeof advice.off === 'boolean' && HOSTS.includes(advice.host as Host) && isIso(advice.recordedAt) && shortText(advice.messageRef, 200))) return bad('has an invalid advice setting');
   if (!isObject(data.observed) || !HOSTS.includes(data.observed.host as Host) || typeof data.observed.jstackVersion !== 'string') return bad('has invalid observed metadata');
   if (data.diagnostic !== undefined && !validDiagnostic(data.diagnostic)) return bad('has an invalid diagnostic');
   if (!isIso(data.updatedAt)) return bad('has an invalid timestamp');
@@ -211,6 +215,15 @@ export function reopenDecision(location: StateLocation, input: { provenance: Pro
   }, { replaceInvalid: true });
 }
 
+/** Turn the lint recommendation off or on at the user's request, leaving the check decision alone. */
+export function recordAdvice(location: StateLocation, input: { off: boolean; host: Host; messageRef: string; expectedRevision: number; now?: number }, env: NodeJS.ProcessEnv = process.env): HookState {
+  assertNotHook(env);
+  if (!shortText(input.messageRef, 200)) throw new StateError('advice needs a messageRef naming the actual user message or command invocation');
+  return update(location, input.expectedRevision, current => ({
+    ...current.state, advice: { off: input.off, host: input.host, recordedAt: isoNow(input.now), messageRef: input.messageRef }, updatedAt: isoNow(input.now),
+  }), { replaceInvalid: true });
+}
+
 /**
  * Record a diagnostic result. Attempts accumulate per fingerprint digest until a pass,
  * so callers can bound retries. A non-pass result is stored but never reused as success.
@@ -232,6 +245,7 @@ export function describeState(result: ReadResult): string {
   const { state } = result;
   const lines = [`decision: ${state.decision}`];
   if (result.explanation) lines.push(`note: ${result.explanation}`);
+  if (state.advice?.off) lines.push('lint recommendation: off');
   if (state.approval) lines.push(`approved: ${state.approval.provenance} via ${state.approval.host} at ${state.approval.recordedAt}`);
   if (state.diagnostic) lines.push(`diagnostic: ${state.diagnostic.status} at ${state.diagnostic.checkedAt}${state.diagnostic.summary ? ` (${state.diagnostic.summary})` : ''}`);
   return lines.join('\n');

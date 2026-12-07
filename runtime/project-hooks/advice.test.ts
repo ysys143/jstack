@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { lintAdvice, projectRules } from './advice.js';
 import { selectCheckers } from './select.js';
-import { recordDecision, resolveStateLocation } from './state.js';
+import { readState, recordDecision, resolveStateLocation } from './state.js';
+import { run } from './decision_cli.js';
 import type { ProjectView } from './select.js';
 
 const view = (files: Record<string, string>): ProjectView => ({ exists: p => p in files, read: p => files[p] });
@@ -105,4 +106,21 @@ test('an explicit no and a directory outside Git stay silent', () => {
     assert.deepEqual(edit(declined, 'a.py', 's1'), {});
     assert.deepEqual(edit(loose, 'a.py', 's1'), {});
   } finally { for (const root of [declined, loose]) rmSync(root, { recursive: true, force: true }); }
+});
+
+test('turning the recommendation off silences only that and keeps the check decision', () => {
+  const root = project();
+  try {
+    run(['choose', 'configured', '--message-ref', 'cmd-1'], {}, root);
+    const off = run(['advice', 'off', '--message-ref', 'cmd-2'], {}, root) as any;
+    assert.deepEqual([off.decision, off.lintRecommendation], ['configured', 'off']);
+    assert.equal(context(edit(root, 'a.py', 's1')).includes('STRONGLY RECOMMENDED'), false);
+    run(['choose', 'configured', '--message-ref', 'cmd-3'], {}, root);
+    assert.equal(readState(resolveStateLocation(root)).state.advice?.off, true);
+    run(['advice', 'on', '--message-ref', 'cmd-4'], {}, root);
+    assert.match(context(edit(root, 'b.py', 's2')), /STRONGLY RECOMMENDED/);
+    assert.equal((run(['status'], {}, root) as any).decision, 'configured');
+    assert.throws(() => run(['advice', 'off', '--message-ref', 'cmd-5'], { JSTACK_HOOK_CONTEXT: '1' }, root), /not from a hook/);
+    assert.throws(() => run(['advice', 'off'], {}, root), /message-ref/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

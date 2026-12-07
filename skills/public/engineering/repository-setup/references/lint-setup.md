@@ -8,7 +8,8 @@ pass, when the project hook says so, and when you notice it while doing other wo
 Recommending is not applying. Writing configuration, installing a tool and turning
 checks on each need the user's approval; one approval of a stated proposal covers
 the items it names. When the user declines, record it with
-`/jstack:project-checks without-setup` and stop recommending in that project.
+`/jstack:project-checks advice off` and stop recommending in that project. That turns
+off only the recommendation: checks already on stay on.
 
 ## 1. Read the project before choosing a rule
 
