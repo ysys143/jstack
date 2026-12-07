@@ -118,7 +118,7 @@ export function adviceContext(advice: readonly Advice[]): string {
     '[STRONGLY RECOMMENDED] Set lint rules that fit this project and enforce them.',
     ...lines,
     'Tell the user this in your next reply and recommend doing it now; do not drop it because the current task is something else.',
-    'To set rules, follow the lint rule setup procedure of the repository-setup skill (references/lint-setup.md): derive them from this code base, do not paste a generic preset.',
+    'To set rules, follow the lint rule setup procedure of the repository-setup skill (skills/setup/references/lint-setup.md): derive them from this code base, do not paste a generic preset.',
     'Do not create or change configuration, install tools, or turn checks on without the user\'s approval.',
     'If the user does not want this recommendation here, record that with /jstack:project-checks advice off (or `jst project-hooks advice off`). It silences only the recommendation; project checks stay as they are. "Later" is not a no.',
   ].join('\n');

@@ -55,7 +55,8 @@ exist unenforced. `without-setup` ends that recommendation along with the checks
 
 When the hook recommends lint rules, or the project has none of its own for a
 language being changed, strongly recommend setting them: follow the
-repository-setup skill's `references/lint-setup.md`.
+repository-setup skill
+(`skills/setup/references/lint-setup.md`).
 
 When the user does not want the recommendation in this project, turn off only that;
 project checks stay as chosen. `advice on` brings it back. Run it only for the

@@ -1065,13 +1065,13 @@ never asks for or records a decision, installs a tool, formats files, or creates
 the recommendation below, stays quiet unless the state file is damaged.
 `JSTACK_PROJECT_HOOKS=0` disables the lane, including the recommendation.
 
-**Lint recommendation** (`runtime/project-hooks/advice.ts`). In a Git project that
+**Lint recommendation** (`runtime/project-hooks/advice.js`). In a Git project that
 is undecided or configured, a changed or staged file whose language has no project
 lint rules gets a strong recommendation to set rules fitted to the project. Rules
 that exist while the project is undecided get a recommendation to turn checks on.
 It is model context plus one user message, never a block, and appears once per
-session, language and kind; the marker is `jstack/lint-advice.json` in the worktree
-Git directory. It runs no checker, writes no configuration and records no decision.
+session, language and kind; the marker is `lint-advice.json` beside the decision
+state in the worktree Git directory. It runs no checker, writes no configuration and records no decision.
 `jst project-hooks advice off` silences it and leaves the check decision alone;
 `advice on` restores it. `without-setup` silences it along with the checks. A linter the hook does
 not run (flake8, pylint, oxlint, staticcheck) counts as the project's rules and is
