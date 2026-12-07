@@ -1061,8 +1061,19 @@ The project lane (`runtime/project-hooks`) runs only on `git commit` (PreToolUse
 or on edits to Python, JavaScript/TypeScript, Go, or Rust paths (PostToolUse). It
 sets `JSTACK_HOOK_CONTEXT=1`, reads decision state, and records a diagnostic; it
 never asks for or records a decision, installs a tool, formats files, or creates
-`.jstack/`. An undecided project is off: the lane runs nothing and stays quiet
-unless the state file is damaged. `JSTACK_PROJECT_HOOKS=0` disables the lane.
+`.jstack/`. An undecided project is off: the lane runs no checker and, apart from
+the recommendation below, stays quiet unless the state file is damaged.
+`JSTACK_PROJECT_HOOKS=0` disables the lane, including the recommendation.
+
+**Lint recommendation** (`runtime/project-hooks/advice.ts`). In a Git project that
+is undecided or configured, a changed or staged file whose language has no project
+lint rules gets a strong recommendation to set rules fitted to the project. Rules
+that exist while the project is undecided get a recommendation to turn checks on.
+It is model context plus one user message, never a block, and appears once per
+session, language and kind; the marker is `jstack/lint-advice.json` in the worktree
+Git directory. It runs no checker, writes no configuration and records no decision.
+`without-setup` silences it. Antigravity drops PostToolUse output, so it receives
+the recommendation at the commit boundary only.
 
 ---
 

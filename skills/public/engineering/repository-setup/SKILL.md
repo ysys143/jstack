@@ -46,6 +46,16 @@ unrelated edits and explicit user constraints. Discovered files are not proof
 of host loading, and duplicate text is not proof of a semantic conflict.
 Healthy guidance may need no change. Session memory belongs to the `recall` skill.
 
+## Lint rules: strongly recommend them in every code project
+
+A code project without lint rules of its own, or with rules nothing enforces, is
+not set up. Say so and strongly recommend fixing it, in every setup pass and when
+the project hook reports it, even when the request was about something else. Then
+read `references/lint-setup.md`: it derives strict rules from this code base, asks
+for approval before writing anything, and proves the rules reject a violation.
+This is the one place where "nobody uses it yet" is not a reason to leave it out.
+An explicit no from the user ends the recommendation for that project.
+
 ## Comment convention governance mode
 
 When the request concerns comment style, comment lint, an ESLint custom rule, or

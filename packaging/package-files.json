@@ -1122,6 +1122,14 @@
       "target": "runtime/profiles_conventions.test.ts"
     },
     {
+      "source": "runtime/project-hooks/advice.test.ts",
+      "target": "runtime/project-hooks/advice.test.ts"
+    },
+    {
+      "source": "runtime/project-hooks/advice.ts",
+      "target": "runtime/project-hooks/advice.ts"
+    },
+    {
       "source": "runtime/project-hooks/decision_cli.test.ts",
       "target": "runtime/project-hooks/decision_cli.test.ts"
     },
@@ -18918,6 +18926,10 @@
       "target": "skills/setup/references/instruction-maintenance.md"
     },
     {
+      "source": "skills/public/engineering/repository-setup/references/lint-setup.md",
+      "target": "skills/setup/references/lint-setup.md"
+    },
+    {
       "source": "skills/public/engineering/repository-setup/references/python-convention.md",
       "target": "skills/setup/references/python-convention.md"
     },
@@ -18956,6 +18968,10 @@
     {
       "source": "skills/public/engineering/repository-setup/tests/refs/instruction-maintenance.md.lines",
       "target": "skills/setup/tests/refs/instruction-maintenance.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/repository-setup/tests/refs/lint-setup.md.lines",
+      "target": "skills/setup/tests/refs/lint-setup.md.lines"
     },
     {
       "source": "skills/public/engineering/repository-setup/tests/refs/python-convention.md.lines",

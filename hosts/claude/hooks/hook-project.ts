@@ -9,6 +9,7 @@ import {
     readState, recordDiagnostic, relevantConfigPaths, resolveExecutable, resolveStateLocation, retryAllowed, selectCheckers,
     checkablePaths, type Fingerprint, type Plan, type PlanChange, type PlanInput, type ReadResult, type RetryTrigger, type Selection, type StateLocation,
 } from '../../../runtime/project-hooks/index.js';
+import { adviceContext, adviceNotice, lintAdvice, unseenAdvice } from '../../../runtime/project-hooks/advice.js';
 import type { ChangedPath, NormalizedEvent } from './hook-event.js';
 import type { Verdict } from './hook-output.js';
 const POLICY = 'project';
@@ -148,7 +149,25 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
             findings.push({ action: 'unknown', policy: POLICY, text: `project diagnostic could not be recorded (${(error as Error).message})` });
         }
     }
+    // After the diagnostic status: a recommendation is not an incomplete check.
+    findings.push(...recommendations(event, env, location, base));
     return findings;
+}
+/** Identifies one host session so the recommendation appears once in it; a day when the host names none. */
+function sessionKey(event: NormalizedEvent): string {
+    const raw = event.raw as Record<string, unknown> | undefined;
+    const id = [raw?.session_id, raw?.sessionId, raw?.conversationId].find(v => typeof v === 'string' && v);
+    return typeof id === 'string' ? id : new Date().toISOString().slice(0, 10);
+}
+function recommendations(event: NormalizedEvent, env: NodeJS.ProcessEnv, location: StateLocation, input: PlanInput): Verdict[] {
+    // Only Git projects are asked. Antigravity drops PostToolUse output, so wait for the commit there.
+    if (location.kind !== 'git' || (event.host === 'agy' && event.event === 'PostToolUse'))
+        return [];
+    const decision = input.state.status === 'ok' ? input.state.decision : 'undecided';
+    const advice = unseenAdvice(location, sessionKey(event), lintAdvice(checkablePaths(input.changes).paths, decision, input.view));
+    if (!advice.length)
+        return [];
+    return [{ action: 'context', policy: POLICY, text: adviceContext(advice) }, { action: 'message', policy: POLICY, text: adviceNotice(advice) }];
 }
 function verdicts(plan: Plan, root: string, env: NodeJS.ProcessEnv, deps: LaneDeps): Verdict[] {
     const out: Verdict[] = [];

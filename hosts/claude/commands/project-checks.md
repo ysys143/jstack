@@ -48,5 +48,10 @@ creating `pyproject.toml`. If a checker or project manifest is missing, describe
 the gap and ask separately before changing project files. A `without-setup`
 decision keeps persistent jstack project checks inactive; the user can still request
 a one-off check. An undecided project is also inactive: the hooks run no project
-checks and do not ask, so a decision is recorded only when the user runs this
-command.
+checks, and a decision is recorded only when the user runs this command. While it
+is undecided or configured, the hooks still strongly recommend, once per session,
+lint rules that fit the project where none exist, and turning checks on where rules
+exist unenforced. `without-setup` ends that recommendation.
+
+When `status` or `recommend` shows a language without lint rules, strongly recommend
+setting them: follow the repository-setup skill's `references/lint-setup.md`.
