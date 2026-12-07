@@ -162,8 +162,8 @@ check("Lint: a project without enforced rules is strongly recommended to get the
 live_ran = results.filter((r:any)=>truth(!truth(starts(at(r,0),META)))).map((r:any)=>1).reduce((a:number,b:number)=>a+b,0);
 check_script_contracts(check,SELF,ROOT,{scripts:{"scripts/load_guidelines.js":15,"scripts/instruction_inventory.js":1,"scripts/project_portability.js":1},live_ran:live_ran});
 for (const [file, needles] of [["LICENSE.claude-plugins-official", ["Apache License", "Version 2.0", "TERMS AND CONDITIONS"]]] as [string, string[]][]) { const path = join(ROOT, file), text = existsSync(path) ? readFileSync(path, 'utf8') : ''; check(`Provenance: ${file} keeps its attribution and license terms`, needles.every(needle => text.includes(needle)), needles.filter(needle => !text.includes(needle)).join(', ')); }
-check_contract_coverage(check,SELF,ROOT,{per_file:{"LICENSE.claude-plugins-official": 1, "SKILL.md":46,"references/instruction-maintenance.md":5,"references/checklist.md":16,"references/comment-convention-governance.md":7,"references/convention-conflicts.md":11,"references/python-convention.md":13,"scripts/load_guidelines.js":15,"scripts/instruction_inventory.js":1,"scripts/project_portability.js":1,"references/testing-guidance.md":3,"references/lint-setup.md":3,"NOTICE":1},live_ran:live_ran});
-check_body_deletion(check,SELF,ROOT,{minimum:46,live_ran:live_ran});
+check_contract_coverage(check,SELF,ROOT,{per_file:{"LICENSE.claude-plugins-official": 1, "SKILL.md":47,"references/instruction-maintenance.md":5,"references/checklist.md":16,"references/comment-convention-governance.md":7,"references/convention-conflicts.md":11,"references/python-convention.md":13,"scripts/load_guidelines.js":15,"scripts/instruction_inventory.js":1,"scripts/project_portability.js":1,"references/testing-guidance.md":3,"references/lint-setup.md":3,"NOTICE":1},live_ran:live_ran});
+check_body_deletion(check,SELF,ROOT,{minimum:47,live_ran:live_ran});
 check_no_constant_assertions(check,SELF);
 check_total(check, results, 143);
 passed = results.filter(result=>result[1]).length;
