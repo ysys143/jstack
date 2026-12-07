@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## 0.0.9 — 2026-12-07
+
+### Added
+
+- Add the `tex-beamer-minimal-serif` design pack to `slides`: all-serif, one-hue XeLaTeX
+  Beamer decks with a starter template and a build-and-verify script that reports a
+  missing tool as unmeasured instead of passing.
+
+### Fixed
+
+- Allow a fresh Antigravity CLI install and a managed update while sessions are open.
+
 ## 0.0.8 — 2026-12-03
 
 ### Added
