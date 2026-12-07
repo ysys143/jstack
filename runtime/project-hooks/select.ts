@@ -10,7 +10,7 @@ export interface ProjectView {
   read(relative: string): string | undefined;
 }
 export type Language = 'python' | 'javascript' | 'go' | 'rust';
-export type CheckerId = 'ruff' | 'eslint' | 'biome' | 'package-script' | 'go-vet' | 'clippy';
+export type CheckerId = 'ruff' | 'eslint' | 'biome' | 'package-script' | 'go-vet' | 'golangci-lint' | 'clippy';
 export type ActionKind = 'lint' | 'format' | 'typecheck' | 'test';
 export interface Selection {
   /** Stable key `<subproject>#<checker>#<kind>` used for batching and deduplication. */
@@ -48,6 +48,7 @@ const MANIFESTS: Record<Language, readonly string[]> = {
 const ESLINT_CONFIGS = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts',
   '.eslintrc', '.eslintrc.json', '.eslintrc.js', '.eslintrc.cjs', '.eslintrc.yaml', '.eslintrc.yml'];
 const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
+export const GOLANGCI_CONFIGS = ['.golangci.yml', '.golangci.yaml', '.golangci.toml', '.golangci.json'];
 const PYTHON_PROJECT_SIGNS = ['requirements.txt', 'Pipfile', 'setup.py', 'setup.cfg', 'uv.lock', 'poetry.lock'];
 
 const join = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
@@ -81,6 +82,14 @@ function findUp(start: string, names: readonly string[], view: ProjectView): str
   for (const dir of ancestors(start)) for (const name of names) if (view.exists(join(dir, name))) return join(dir, name);
   return undefined;
 }
+/** Directory-by-directory, as Ruff resolves it: a pyproject.toml without [tool.ruff] does not shadow a parent's. */
+export function findRuffConfig(start: string, view: ProjectView): string | undefined {
+  for (const dir of ancestors(start)) {
+    for (const name of ['ruff.toml', '.ruff.toml']) if (view.exists(join(dir, name))) return join(dir, name);
+    if (/^\s*\[tool\.ruff(\.|\])/m.test(view.read(join(dir, 'pyproject.toml')) ?? '')) return join(dir, 'pyproject.toml');
+  }
+  return undefined;
+}
 function parseJson(text: string | undefined): Record<string, unknown> | undefined {
   if (text === undefined) return undefined;
   try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : undefined; } catch { return undefined; }
@@ -98,8 +107,7 @@ type Choose = (group: Group, view: ProjectView, options: SelectOptions) => { sel
 const choosePython: Choose = ({ subproject, paths }, view, options) => {
   const rel = paths.map(p => relativeTo(subproject, p));
   const pyproject = view.read(join(subproject, 'pyproject.toml'));
-  const ruffConfig = findUp(subproject, ['ruff.toml', '.ruff.toml'], view)
-    ?? (pyproject !== undefined && /^\s*\[tool\.ruff(\.|\])/m.test(pyproject) ? join(subproject, 'pyproject.toml') : undefined);
+  const ruffConfig = findRuffConfig(subproject, view);
   const gaps: Gap[] = [];
   if (pyproject === undefined) gaps.push({ kind: 'missing-manifest', language: 'python', subproject, paths, offer: 'create-pyproject',
     message: `Python subproject '${subproject || '.'}' has no pyproject.toml; offer to create one after examining its Python version, dependencies, and layout` });
@@ -133,9 +141,13 @@ const chooseJavaScript: Choose = ({ subproject, paths }, view, options) => {
   return { selections, gaps };
 };
 
-const chooseGo: Choose = ({ subproject, paths }) => {
+const chooseGo: Choose = ({ subproject, paths }, view) => {
   const packages = [...new Set(paths.map(p => dirname(relativeTo(subproject, p))))].sort().map(d => (d ? `./${d}` : '.'));
-  return { selections: [{ subproject, language: 'go', checker: 'go-vet', kind: 'lint', tool: 'go', argv: ['go', 'vet', ...packages], paths, pathScoped: true, source: 'ecosystem-default' }], gaps: [] };
+  // A golangci configuration is the project's chosen rule set; go vet alone would not enforce it.
+  const selection: Omit<Selection, 'id'> = findUp(subproject, GOLANGCI_CONFIGS, view)
+    ? { subproject, language: 'go', checker: 'golangci-lint', kind: 'lint', tool: 'golangci-lint', argv: ['golangci-lint', 'run', ...packages], paths, pathScoped: true, source: 'project-config' }
+    : { subproject, language: 'go', checker: 'go-vet', kind: 'lint', tool: 'go', argv: ['go', 'vet', ...packages], paths, pathScoped: true, source: 'ecosystem-default' };
+  return { selections: [selection], gaps: [] };
 };
 
 const chooseRust: Choose = ({ subproject, paths }) => ({
@@ -188,7 +200,7 @@ export function selectCheckers(changedPaths: readonly string[], view: ProjectVie
 /** Root-relative configuration and lock paths relevant to the selected subprojects, for fingerprinting. */
 export function relevantConfigPaths(result: SelectionResult, view: ProjectView): string[] {
   const names = ['pyproject.toml', 'setup.cfg', 'setup.py', 'ruff.toml', '.ruff.toml', 'package.json', ...BIOME_CONFIGS, ...ESLINT_CONFIGS,
-    'go.mod', 'go.sum', 'Cargo.toml', 'Cargo.lock', 'clippy.toml', 'uv.lock', 'poetry.lock', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock'];
+    'go.mod', 'go.sum', ...GOLANGCI_CONFIGS, 'Cargo.toml', 'Cargo.lock', 'clippy.toml', 'uv.lock', 'poetry.lock', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock'];
   const out = new Set<string>();
   const subs = new Set([...result.selections.map(s => s.subproject), ...result.gaps.flatMap(g => (g.subproject !== undefined ? [g.subproject] : []))]);
   for (const sub of subs) for (const dir of ancestors(sub)) for (const name of names) if (view.exists(join(dir, name))) out.add(join(dir, name));

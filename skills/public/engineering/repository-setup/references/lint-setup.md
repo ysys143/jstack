@@ -32,9 +32,9 @@ starter preset pasted unchanged is not a project rule set.
 | --- | --- | --- |
 | Python (Ruff) | `E`, `W`, `F`, `I`, `UP`, `B`, `SIM`, `RUF` | `ASYNC` async code · `S` untrusted input · `PT` pytest · `DTZ` time zones · `ANN` typed public API · `DJ` Django · `FAST` FastAPI · `NPY`, `PD` data work |
 | TypeScript (ESLint) | typescript-eslint `strictTypeChecked` and `stylisticTypeChecked` | React hooks rules · accessibility rules for a UI · import boundary rules for layered packages |
-| JavaScript or TypeScript on Biome | recommended rules plus the strict groups the code needs | Stay on Biome; do not add ESLint beside it |
+| JavaScript or TypeScript on Biome | recommended rules, then `correctness`, `suspicious`, `security` or `a11y` rules the code needs | Stay on Biome; do not add ESLint beside it |
 | Go (golangci-lint) | `errcheck`, `govet`, `staticcheck` | `gosec` untrusted input · `revive` public packages |
-| Rust (Clippy) | `[lints]` in `Cargo.toml` denying `clippy::all` | selected `pedantic` lints for a published library |
+| Rust (Clippy) | `[lints]` in `Cargo.toml` denying `clippy::all` | selected `pedantic` lints, also at `deny`, for a published library |
 
 Rule and preset names change between releases. Check each one against the
 documentation of the version this project installs before proposing it.
@@ -55,10 +55,12 @@ installed.
 
 After approval, write the configuration where the project hook finds it: `ruff.toml`
 or `[tool.ruff]` in `pyproject.toml`; an ESLint or Biome configuration or a
-`scripts.lint` entry in `package.json`; `.golangci.yml`; `clippy.toml` or `[lints]`
-in `Cargo.toml`. A Python or JavaScript project also needs its manifest for the
-hook to select a checker. Propose the same command for CI. Then ask the user to turn
-checks on with `/jstack:project-checks configured`.
+`scripts.lint` entry in `package.json`; `.golangci.yml`, which makes the hook run
+`golangci-lint`; `[lints]` in each crate's `Cargo.toml` at `deny`, since a warning
+does not fail the hook. A Python or JavaScript project also needs its manifest for
+the hook to select a checker. A project that already uses another linter keeps it:
+the hook does not run it, so enforce it in CI and say that. Propose the same command
+for CI. Then ask the user to turn checks on with `/jstack:project-checks configured`.
 
 ## 5. Prove the rules fire
 

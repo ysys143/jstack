@@ -163,7 +163,9 @@ function recommendations(event: NormalizedEvent, env: NodeJS.ProcessEnv, locatio
     // Only Git projects are asked. Antigravity drops PostToolUse output, so wait for the commit there.
     if (location.kind !== 'git' || (event.host === 'agy' && event.event === 'PostToolUse'))
         return [];
-    const decision = input.state.status === 'ok' ? input.state.decision : 'undecided';
+    // A damaged state file may hide a configured project: still ask for missing rules, not for turning checks on.
+    const { status } = input.state;
+    const decision = status === 'ok' ? input.state.decision : status === 'missing' ? 'undecided' : 'configured';
     const advice = unseenAdvice(location, sessionKey(event), lintAdvice(checkablePaths(input.changes).paths, decision, input.view));
     if (!advice.length)
         return [];

@@ -1072,8 +1072,14 @@ that exist while the project is undecided get a recommendation to turn checks on
 It is model context plus one user message, never a block, and appears once per
 session, language and kind; the marker is `jstack/lint-advice.json` in the worktree
 Git directory. It runs no checker, writes no configuration and records no decision.
-`without-setup` silences it. Antigravity drops PostToolUse output, so it receives
-the recommendation at the commit boundary only.
+`without-setup` silences it and also turns project checks off. A linter the hook does
+not run (flake8, pylint, oxlint, staticcheck) counts as the project's rules and is
+not advised against. A damaged state file still asks for missing rules but not for
+turning checks on. The marker takes no lock; where it cannot be written (a read-only
+Git directory) the recommendation repeats on every relevant event. Antigravity drops
+PostToolUse output, so it receives the recommendation at the commit boundary only.
+In a configured Go project a golangci configuration selects `golangci-lint run`
+instead of `go vet`.
 
 ---
 

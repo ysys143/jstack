@@ -53,5 +53,6 @@ is undecided or configured, the hooks still strongly recommend, once per session
 lint rules that fit the project where none exist, and turning checks on where rules
 exist unenforced. `without-setup` ends that recommendation.
 
-When `status` or `recommend` shows a language without lint rules, strongly recommend
-setting them: follow the repository-setup skill's `references/lint-setup.md`.
+When the hook recommends lint rules, or the project has none of its own for a
+language being changed, strongly recommend setting them: follow the
+repository-setup skill's `references/lint-setup.md`.

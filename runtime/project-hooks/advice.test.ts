@@ -4,23 +4,37 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { hasProjectRules, lintAdvice } from './advice.js';
+import { lintAdvice, projectRules } from './advice.js';
+import { selectCheckers } from './select.js';
 import { recordDecision, resolveStateLocation } from './state.js';
 import type { ProjectView } from './select.js';
 
 const view = (files: Record<string, string>): ProjectView => ({ exists: p => p in files, read: p => files[p] });
 
 test('only rules the project chose count, searched from the file up to the root', () => {
-  assert.equal(hasProjectRules('a.py', 'python', view({ 'pyproject.toml': '[project]\nname="x"\n' })), false);
-  assert.equal(hasProjectRules('a.py', 'python', view({ 'pyproject.toml': '[tool.ruff.lint]\n' })), true);
-  assert.equal(hasProjectRules('pkg/sub/a.py', 'python', view({ 'ruff.toml': '', 'pkg/pyproject.toml': '[project]\n' })), true);
-  assert.equal(hasProjectRules('web/src/a.ts', 'javascript', view({ 'web/package.json': '{"scripts":{"build":"tsc"}}' })), false);
-  assert.equal(hasProjectRules('web/src/a.ts', 'javascript', view({ 'web/package.json': '{"scripts":{"lint":"eslint ."}}' })), true);
-  assert.equal(hasProjectRules('web/src/a.ts', 'javascript', view({ 'eslint.config.mjs': '' })), true);
-  assert.equal(hasProjectRules('m/a.go', 'go', view({ 'm/go.mod': 'module m' })), false);
-  assert.equal(hasProjectRules('m/a.go', 'go', view({ '.golangci.yml': '' })), true);
-  assert.equal(hasProjectRules('src/a.rs', 'rust', view({ 'Cargo.toml': '[package]\n' })), false);
-  assert.equal(hasProjectRules('src/a.rs', 'rust', view({ 'Cargo.toml': '[lints.clippy]\n' })), true);
+  const rules = (file: string, language: Parameters<typeof projectRules>[1], files: Record<string, string>) => projectRules(file, language, view(files));
+  assert.equal(rules('a.py', 'python', { 'pyproject.toml': '[project]\nname="x"\n' }), 'none');
+  assert.equal(rules('a.py', 'python', { 'pyproject.toml': '[tool.ruff.lint]\n' }), 'enforceable');
+  assert.equal(rules('a.py', 'python', { 'setup.cfg': '[flake8]\n' }), 'other');
+  assert.equal(rules('a.py', 'python', { 'pyproject.toml': '[tool.pylint.main]\n' }), 'other');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"build":"tsc"}}' }), 'none');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"lint":"tsc --noEmit"}}' }), 'none');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"lint":"eslint ."}}' }), 'enforceable');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'package.json': '{"scripts":{"lint":"turbo run lint"}}', 'web/package.json': '{}' }), 'none');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'eslint.config.mjs': '' }), 'enforceable');
+  assert.equal(rules('web/a.ts', 'javascript', { '.oxlintrc.json': '{}' }), 'other');
+  assert.equal(rules('m/a.go', 'go', { 'm/go.mod': 'module m' }), 'none');
+  assert.equal(rules('m/a.go', 'go', { '.golangci.yml': '' }), 'enforceable');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', 'clippy.toml': '' }), 'none');
+  assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\n', 'member/Cargo.toml': '[package]\n' }), 'none');
+  assert.equal(rules('member/src/a.rs', 'rust', { 'member/Cargo.toml': '[lints]\nworkspace = true\n' }), 'enforceable');
+});
+
+test('what counts as set up is what the hook then runs', () => {
+  const monorepo = view({ 'pyproject.toml': '[tool.ruff]\n', 'pkg/pyproject.toml': '[project]\n' });
+  assert.deepEqual(selectCheckers(['pkg/a.py'], monorepo).selections.map(s => s.checker), ['ruff']);
+  assert.deepEqual(selectCheckers(['a.go'], view({ 'go.mod': 'module m', '.golangci.yml': '' })).selections.map(s => s.argv.slice(0, 2)), [['golangci-lint', 'run']]);
+  assert.deepEqual(selectCheckers(['a.go'], view({ 'go.mod': 'module m' })).selections.map(s => s.checker), ['go-vet']);
 });
 
 test('advice follows the decision: missing rules, unenforced rules, or silence after a no', () => {
@@ -31,6 +45,7 @@ test('advice follows the decision: missing rules, unenforced rules, or silence a
   assert.deepEqual(lintAdvice(['a.py'], 'configured', ruled), []);
   assert.deepEqual(lintAdvice(['a.py'], 'without-setup', bare), []);
   assert.deepEqual(lintAdvice(['notes.md', '../outside.py'], 'undecided', bare), []);
+  assert.deepEqual(lintAdvice(['a.py'], 'undecided', view({ '.flake8': '' })), []);
 });
 
 const dispatcher = resolve('dist/hosts/claude/hooks/dispatch.js');
