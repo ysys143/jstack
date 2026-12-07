@@ -7,48 +7,66 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Decision, StateLocation } from './state.js';
-import { classifyPath, findRuffConfig, GOLANGCI_CONFIGS, normalizeRelative, type Language, type ProjectView } from './select.js';
+import {
+  BIOME_CONFIGS, classifyPath, ESLINT_CONFIGS, findRuffConfig, findSubproject, GOLANGCI_CONFIGS, normalizeRelative, selectCheckers,
+  type Language, type ProjectView,
+} from './select.js';
 
-export type AdviceKind = 'no-rules' | 'checks-off';
+export type AdviceKind = 'no-rules' | 'not-run' | 'checks-off';
 export interface Advice { kind: AdviceKind; language: Language; paths: string[]; }
 
 const NAMES: Record<Language, string> = { python: 'Python', javascript: 'JavaScript/TypeScript', go: 'Go', rust: 'Rust' };
-const ESLINT_OR_BIOME = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts',
-  '.eslintrc', '.eslintrc.json', '.eslintrc.js', '.eslintrc.cjs', '.eslintrc.yaml', '.eslintrc.yml', 'biome.json', 'biome.jsonc'];
 const MARKER_LIMIT = 200;
+/** A lint script that only type-checks, formats or echoes is not a rule set. */
+const NOT_RULES = /^\s*(tsc|prettier|echo|true|exit)\b[^&|;]*$/;
+const DENIES = /=\s*(\{[^}]*level\s*=\s*)?["'](deny|forbid)["']/;
 
 function upward(file: string): string[] {
   const parts = file.split('/').slice(0, -1);
   return parts.map((_, i) => parts.slice(0, parts.length - i).join('/')).concat('');
 }
 const at = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
+const tables = (text: string, header: RegExp) => text.split(/^(?=[ \t]*\[)/m).filter(table => header.test(table));
+
+/** Clippy fails only on denied lints, chosen in the owning crate, its workspace or a crate attribute. */
+function rustRules(file: string, view: ProjectView): Rules {
+  const crate = findSubproject(file, 'rust', view);
+  if (crate === undefined) return 'none';
+  const manifest = view.read(at(crate, 'Cargo.toml')) ?? '';
+  let chosen = tables(manifest, /^\s*\[lints(\.|\])/);
+  const inherits = /^\s*lints\.workspace\s*=\s*true/m.test(manifest) || chosen.some(table => /^\s*workspace\s*=\s*true/m.test(table));
+  const declared = inherits || chosen.length > 0;
+  if (inherits) chosen = upward(file).flatMap(dir => tables(view.read(at(dir, 'Cargo.toml')) ?? '', /^\s*\[workspace\.lints(\.|\])/));
+  const attribute = ['src/lib.rs', 'src/main.rs'].some(name => /^\s*#!\[(deny|forbid)\([^\]]*clippy/m.test(view.read(at(crate, name)) ?? ''));
+  if (attribute || chosen.some(table => DENIES.test(table))) return 'enforced';
+  return declared || upward(file).some(dir => /clippy|-[DW]\b/.test(view.read(at(dir, '.cargo/config.toml')) ?? '')) ? 'other' : 'none';
+}
 
 /**
- * `enforceable`: rules the project hook runs. `other`: rules of a linter the hook does
- * not run, which stay the project's choice. Tool defaults are `none`.
+ * `enforced`: rules the project hook runs. `unrun`: rules the hook would not run as the
+ * project is laid out. `other`: the project's own arrangement the hook leaves alone.
+ * Tool defaults are `none`.
  */
-export type Rules = 'enforceable' | 'other' | 'none';
+export type Rules = 'enforced' | 'unrun' | 'other' | 'none';
 export function projectRules(file: string, language: Language, view: ProjectView): Rules {
+  if (language === 'rust') return rustRules(file, view);
   const dirs = upward(file);
   const exists = (...names: string[]) => dirs.some(dir => names.some(name => view.exists(at(dir, name))));
   const contains = (name: string, pattern: RegExp) => dirs.some(dir => pattern.test(view.read(at(dir, name)) ?? ''));
-  const nearest = (name: string) => dirs.map(dir => view.read(at(dir, name))).find(text => text !== undefined);
+  const run = selectCheckers([file], view).selections.find(s => s.kind === 'lint' && s.source !== 'ecosystem-default');
   if (language === 'python') {
-    if (findRuffConfig(dirs[0]!, view)) return 'enforceable';
+    if (findRuffConfig(dirs[0]!, view)) return run ? 'enforced' : 'unrun';
     return exists('.flake8', '.pylintrc', 'pylintrc') || contains('setup.cfg', /^\s*\[(flake8|pylint)/m)
       || contains('tox.ini', /^\s*\[(flake8|pylint)/m) || contains('pyproject.toml', /^\s*\[tool\.(pylint|flake8)/m) ? 'other' : 'none';
   }
-  if (language === 'go') return exists(...GOLANGCI_CONFIGS) ? 'enforceable' : exists('staticcheck.conf') ? 'other' : 'none';
-  // clippy.toml only tunes lints; the [lints] table of the owning crate is what chooses them.
-  if (language === 'rust') return /^\s*(\[lints(\.|\])|lints\.workspace\s*=\s*true)/m.test(nearest('Cargo.toml') ?? '') ? 'enforceable' : 'none';
-  if (exists(...ESLINT_OR_BIOME)) return 'enforceable';
-  if (exists('.oxlintrc.json')) return 'other';
-  try {
-    const pkg = JSON.parse(nearest('package.json') ?? 'null');
-    const lint = pkg?.scripts?.lint;
-    // A script that only type-checks or echoes is not a rule set.
-    return pkg?.eslintConfig || (typeof lint === 'string' && !/^\s*(tsc|echo|true|exit)\b[^&|;]*$/.test(lint)) ? 'enforceable' : 'none';
-  } catch { return 'none'; }
+  if (language === 'go') return exists(...GOLANGCI_CONFIGS) ? (run ? 'enforced' : 'unrun') : exists('staticcheck.conf') ? 'other' : 'none';
+  let pkg: any;
+  try { pkg = JSON.parse(dirs.map(dir => view.read(at(dir, 'package.json'))).find(text => text !== undefined) ?? 'null'); } catch { pkg = undefined; }
+  const lint = pkg?.scripts?.lint;
+  const scripted = typeof lint === 'string' && !NOT_RULES.test(lint);
+  if (run && (run.checker !== 'package-script' || scripted)) return 'enforced';
+  if (scripted || pkg?.eslintConfig || exists(...ESLINT_CONFIGS, ...BIOME_CONFIGS)) return 'unrun';
+  return exists('.oxlintrc.json') ? 'other' : 'none';
 }
 
 /** One advice per language and kind. Pure: the caller decides whether it was already shown. */
@@ -63,7 +81,7 @@ export function lintAdvice(paths: readonly string[], decision: Decision, view: P
     const place = `${language}:${upward(file)[0]}`;
     const rules = seen.get(place) ?? projectRules(file, language, view);
     seen.set(place, rules);
-    const kind: AdviceKind | undefined = rules === 'none' ? 'no-rules' : rules === 'enforceable' && decision === 'undecided' ? 'checks-off' : undefined;
+    const kind: AdviceKind | undefined = rules === 'none' ? 'no-rules' : rules === 'unrun' ? 'not-run' : rules === 'enforced' && decision === 'undecided' ? 'checks-off' : undefined;
     if (!kind) continue;
     const key = `${language}:${kind}`;
     const advice = found.get(key) ?? { kind, language, paths: [] };
@@ -94,25 +112,31 @@ export function unseenAdvice(location: StateLocation, session: string, advice: r
       fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
       fs.writeFileSync(temporary, `${JSON.stringify([...shown, ...fresh.map(entry => entry.key)].slice(-MARKER_LIMIT))}\n`, { mode: 0o600, flag: 'wx' });
       fs.renameSync(temporary, file);
-    } catch { fs.rmSync(temporary, { force: true }); }
+    } catch {
+      try { fs.rmSync(temporary, { force: true }); } catch { /* the advice still goes out */ }
+    }
   }
   return fresh.map(entry => entry.item);
 }
 
 /** Short line for the user. */
 export function adviceNotice(advice: readonly Advice[]): string {
-  return advice.map(a => a.kind === 'no-rules'
-    ? `jstack strongly recommends lint rules for this project: none are set for ${NAMES[a.language]}.`
-    : `jstack strongly recommends turning project checks on: ${NAMES[a.language]} lint rules exist but nothing enforces them (/jstack:project-checks).`).join('\n');
+  const text: Record<AdviceKind, (name: string) => string> = {
+    'no-rules': name => `jstack strongly recommends lint rules for this project: none are set for ${name}.`,
+    'not-run': name => `jstack strongly recommends fixing lint enforcement: ${name} lint rules exist but project checks cannot run them.`,
+    'checks-off': name => `jstack strongly recommends turning project checks on: ${name} lint rules exist but nothing enforces them (/jstack:project-checks).`,
+  };
+  return advice.map(a => text[a.kind](NAMES[a.language])).join('\n');
 }
 
 /** Instruction for the model, which has to carry the recommendation to the user. */
 export function adviceContext(advice: readonly Advice[]): string {
   const lines = advice.map(a => {
     const where = `${a.paths.slice(0, 3).join(', ')}${a.paths.length > 3 ? ` and ${a.paths.length - 3} more` : ''}`;
-    return a.kind === 'no-rules'
-      ? `- ${NAMES[a.language]}: no project lint rules govern ${where}; tool defaults are all that could check it.`
-      : `- ${NAMES[a.language]}: lint rules govern ${where}, but project checks are off, so nothing enforces them.`;
+    const name = NAMES[a.language];
+    if (a.kind === 'no-rules') return `- ${name}: no project lint rules govern ${where}; tool defaults are all that could check it.`;
+    if (a.kind === 'checks-off') return `- ${name}: lint rules govern ${where}, but project checks are off, so nothing enforces them.`;
+    return `- ${name}: lint rules exist for ${where}, but the project check would not run them (no manifest it recognizes, or a lint script that runs no linter).`;
   });
   return [
     '[STRONGLY RECOMMENDED] Set lint rules that fit this project and enforce them.',

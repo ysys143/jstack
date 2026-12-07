@@ -90,8 +90,13 @@ function pluginVersion(env: NodeJS.ProcessEnv, host: NormalizedEvent['host']): {
     }
     return { version: 'unknown', manifest: hookManifest };
 }
-function runSelection(root: string, action: Selection, env: NodeJS.ProcessEnv): Verdict | undefined {
+export function runSelection(root: string, action: Selection, env: NodeJS.ProcessEnv): Verdict | undefined {
     const tool = resolveExecutable(action.tool, env);
+    if (!tool && action.fallback) {
+        const note = `${action.id}: ${action.tool} is not available; ran ${action.fallback.argv.join(' ')} instead, so the project's ${action.checker} rules were not checked`;
+        const other = runSelection(root, { ...action, ...action.fallback, fallback: undefined }, env);
+        return other ? { ...other, text: `${note}\n${other.text}` } : { action: 'unknown', policy: POLICY, text: note };
+    }
     if (!tool)
         return { action: 'unknown', policy: POLICY, text: `${action.id}: ${action.tool} is not available; ${action.kind} result is unknown` };
     const [command, ...args] = action.argv;
@@ -150,7 +155,7 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
         }
     }
     // After the diagnostic status: a recommendation is not an incomplete check.
-    findings.push(...recommendations(event, env, location, base, read.state.advice?.off === true));
+    findings.push(...recommendations(event, location, base, read.state.advice?.off === true));
     return findings;
 }
 /** Identifies one host session so the recommendation appears once in it; a day when the host names none. */
@@ -159,7 +164,16 @@ function sessionKey(event: NormalizedEvent): string {
     const id = [raw?.session_id, raw?.sessionId, raw?.conversationId].find(v => typeof v === 'string' && v);
     return typeof id === 'string' ? id : new Date().toISOString().slice(0, 10);
 }
-function recommendations(event: NormalizedEvent, env: NodeJS.ProcessEnv, location: StateLocation, input: PlanInput, off: boolean): Verdict[] {
+function recommendations(event: NormalizedEvent, location: StateLocation, input: PlanInput, off: boolean): Verdict[] {
+    // An advice failure must not take the check verdicts of this event down with it.
+    try {
+        return adviceVerdicts(event, location, input, off);
+    }
+    catch {
+        return [];
+    }
+}
+function adviceVerdicts(event: NormalizedEvent, location: StateLocation, input: PlanInput, off: boolean): Verdict[] {
     // Only Git projects are asked. Antigravity drops PostToolUse output, so wait for the commit there.
     if (off || location.kind !== 'git' || (event.host === 'agy' && event.event === 'PostToolUse'))
         return [];

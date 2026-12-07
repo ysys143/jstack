@@ -221,7 +221,7 @@ export function recordAdvice(location: StateLocation, input: { off: boolean; hos
   if (!shortText(input.messageRef, 200)) throw new StateError('advice needs a messageRef naming the actual user message or command invocation');
   return update(location, input.expectedRevision, current => ({
     ...current.state, advice: { off: input.off, host: input.host, recordedAt: isoNow(input.now), messageRef: input.messageRef }, updatedAt: isoNow(input.now),
-  }), { replaceInvalid: true });
+  }));
 }
 
 /**

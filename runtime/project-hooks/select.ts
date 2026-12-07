@@ -23,6 +23,8 @@ export interface Selection {
   /** False when the tool cannot be restricted to paths (package scripts, clippy). */
   pathScoped: boolean;
   source: 'project-script' | 'project-config' | 'ecosystem-default';
+  /** Run instead when `tool` is absent; the configured rules then stay unchecked and say so. */
+  fallback?: { tool: string; argv: string[] };
 }
 export type GapKind = 'missing-manifest' | 'no-configured-checker' | 'standalone-script' | 'uncertain-path';
 export interface Gap {
@@ -45,9 +47,9 @@ const MANIFESTS: Record<Language, readonly string[]> = {
   go: ['go.mod'],
   rust: ['Cargo.toml'],
 };
-const ESLINT_CONFIGS = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts',
+export const ESLINT_CONFIGS = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts',
   '.eslintrc', '.eslintrc.json', '.eslintrc.js', '.eslintrc.cjs', '.eslintrc.yaml', '.eslintrc.yml'];
-const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
+export const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
 export const GOLANGCI_CONFIGS = ['.golangci.yml', '.golangci.yaml', '.golangci.toml', '.golangci.json'];
 const PYTHON_PROJECT_SIGNS = ['requirements.txt', 'Pipfile', 'setup.py', 'setup.cfg', 'uv.lock', 'poetry.lock'];
 
@@ -145,7 +147,7 @@ const chooseGo: Choose = ({ subproject, paths }, view) => {
   const packages = [...new Set(paths.map(p => dirname(relativeTo(subproject, p))))].sort().map(d => (d ? `./${d}` : '.'));
   // A golangci configuration is the project's chosen rule set; go vet alone would not enforce it.
   const selection: Omit<Selection, 'id'> = findUp(subproject, GOLANGCI_CONFIGS, view)
-    ? { subproject, language: 'go', checker: 'golangci-lint', kind: 'lint', tool: 'golangci-lint', argv: ['golangci-lint', 'run', ...packages], paths, pathScoped: true, source: 'project-config' }
+    ? { subproject, language: 'go', checker: 'golangci-lint', kind: 'lint', tool: 'golangci-lint', argv: ['golangci-lint', 'run', ...packages], paths, pathScoped: true, source: 'project-config', fallback: { tool: 'go', argv: ['go', 'vet', ...packages] } }
     : { subproject, language: 'go', checker: 'go-vet', kind: 'lint', tool: 'go', argv: ['go', 'vet', ...packages], paths, pathScoped: true, source: 'ecosystem-default' };
   return { selections: [selection], gaps: [] };
 };

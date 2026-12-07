@@ -1069,6 +1069,9 @@ the recommendation below, stays quiet unless the state file is damaged.
 is undecided or configured, a changed or staged file whose language has no project
 lint rules gets a strong recommendation to set rules fitted to the project. Rules
 that exist while the project is undecided get a recommendation to turn checks on.
+Rules the check would not run (no recognized manifest, a nested configuration the
+selection does not reach, or a `scripts.lint` that only type-checks or formats) get
+that said instead. For Rust only denied lints count, since a warning does not fail.
 It is model context plus one user message, never a block, and appears once per
 session, language and kind; the marker is `lint-advice.json` beside the decision
 state in the worktree Git directory. It runs no checker, writes no configuration and records no decision.
@@ -1080,7 +1083,10 @@ turning checks on. The marker takes no lock; where it cannot be written (a read-
 Git directory) the recommendation repeats on every relevant event. Antigravity drops
 PostToolUse output, so it receives the recommendation at the commit boundary only.
 In a configured Go project a golangci configuration selects `golangci-lint run`
-instead of `go vet`.
+instead of `go vet`, so existing violations of those rules can now block a commit.
+Where `golangci-lint` is not installed, `go vet` runs and the result says the
+project rules were not checked. `advice off` and `on` never replace a damaged state
+file; only a decision does.
 
 ---
 

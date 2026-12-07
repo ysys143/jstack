@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { lintAdvice, projectRules } from './advice.js';
 import { selectCheckers } from './select.js';
 import { readState, recordDecision, resolveStateLocation } from './state.js';
 import { run } from './decision_cli.js';
+import { runSelection } from '../../hosts/claude/hooks/hook-project.js';
 import type { ProjectView } from './select.js';
 
 const view = (files: Record<string, string>): ProjectView => ({ exists: p => p in files, read: p => files[p] });
@@ -15,31 +16,61 @@ const view = (files: Record<string, string>): ProjectView => ({ exists: p => p i
 test('only rules the project chose count, searched from the file up to the root', () => {
   const rules = (file: string, language: Parameters<typeof projectRules>[1], files: Record<string, string>) => projectRules(file, language, view(files));
   assert.equal(rules('a.py', 'python', { 'pyproject.toml': '[project]\nname="x"\n' }), 'none');
-  assert.equal(rules('a.py', 'python', { 'pyproject.toml': '[tool.ruff.lint]\n' }), 'enforceable');
+  assert.equal(rules('a.py', 'python', { 'pyproject.toml': '[tool.ruff.lint]\n' }), 'enforced');
   assert.equal(rules('a.py', 'python', { 'setup.cfg': '[flake8]\n' }), 'other');
   assert.equal(rules('a.py', 'python', { 'pyproject.toml': '[tool.pylint.main]\n' }), 'other');
   assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"build":"tsc"}}' }), 'none');
   assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"lint":"tsc --noEmit"}}' }), 'none');
-  assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"lint":"eslint ."}}' }), 'enforceable');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"lint":"prettier --check ."}}' }), 'none');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'web/package.json': '{"scripts":{"lint":"eslint ."}}' }), 'enforced');
   assert.equal(rules('web/src/a.ts', 'javascript', { 'package.json': '{"scripts":{"lint":"turbo run lint"}}', 'web/package.json': '{}' }), 'none');
-  assert.equal(rules('web/src/a.ts', 'javascript', { 'eslint.config.mjs': '' }), 'enforceable');
+  assert.equal(rules('web/src/a.ts', 'javascript', { 'eslint.config.mjs': '', 'web/package.json': '{}' }), 'enforced');
   assert.equal(rules('web/a.ts', 'javascript', { '.oxlintrc.json': '{}' }), 'other');
   assert.equal(rules('m/a.go', 'go', { 'm/go.mod': 'module m' }), 'none');
-  assert.equal(rules('m/a.go', 'go', { '.golangci.yml': '' }), 'enforceable');
+  assert.equal(rules('m/a.go', 'go', { '.golangci.yml': '', 'm/go.mod': 'module m' }), 'enforced');
   assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', 'clippy.toml': '' }), 'none');
-  assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\n', 'member/Cargo.toml': '[package]\n' }), 'none');
-  assert.equal(rules('member/src/a.rs', 'rust', { 'member/Cargo.toml': '[lints]\nworkspace = true\n' }), 'enforceable');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[lints.clippy]\nall = "deny"\n' }), 'enforced');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[lints.clippy]\nall = { level = "forbid", priority = -1 }\n' }), 'enforced');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[lints.clippy]\nall = "warn"\n' }), 'other');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', 'src/lib.rs': '#![deny(clippy::all)]\n' }), 'enforced');
+  assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\nall = "deny"\n', 'member/Cargo.toml': '[package]\n' }), 'none');
+  assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\nall = "deny"\n', 'member/Cargo.toml': '[lints]\nworkspace = true\n' }), 'enforced');
 });
 
-test('what counts as set up is what the hook then runs', () => {
+test('rules count as enforced only when the hook would run them', () => {
+  const unrun: [string, Parameters<typeof projectRules>[1], Record<string, string>][] = [
+    ['a.ts', 'javascript', { 'eslint.config.mjs': '', 'package.json': '{"scripts":{"lint":"tsc --noEmit"}}' }],
+    ['a.py', 'python', { 'ruff.toml': '', 'requirements.txt': '' }],
+    ['src/pkg/a.py', 'python', { 'src/pkg/ruff.toml': '', 'pyproject.toml': '[project]\n' }],
+    ['a.go', 'go', { '.golangci.yml': '' }],
+  ];
+  for (const [file, language, files] of unrun) {
+    assert.equal(projectRules(file, language, view(files)), 'unrun', file);
+    for (const decision of ['configured', 'undecided'] as const) assert.deepEqual(lintAdvice([file], decision, view(files)).map(a => a.kind), ['not-run'], file);
+  }
   const monorepo = view({ 'pyproject.toml': '[tool.ruff]\n', 'pkg/pyproject.toml': '[project]\n' });
+  assert.equal(projectRules('pkg/a.py', 'python', monorepo), 'enforced');
   assert.deepEqual(selectCheckers(['pkg/a.py'], monorepo).selections.map(s => s.checker), ['ruff']);
   assert.deepEqual(selectCheckers(['a.go'], view({ 'go.mod': 'module m', '.golangci.yml': '' })).selections.map(s => s.argv.slice(0, 2)), [['golangci-lint', 'run']]);
   assert.deepEqual(selectCheckers(['a.go'], view({ 'go.mod': 'module m' })).selections.map(s => s.checker), ['go-vet']);
 });
 
+test('without golangci-lint the check falls back to go vet and says the rules were not checked', { skip: process.platform === 'win32' }, () => {
+  const bin = mkdtempSync(join(tmpdir(), 'jstack-fake-go-'));
+  try {
+    const [selection] = selectCheckers(['a.go'], view({ 'go.mod': 'module m', '.golangci.yml': '' })).selections;
+    const go = (status: number) => { writeFileSync(join(bin, 'go'), `#!/bin/sh\necho vet-ran\nexit ${status}\n`, { mode: 0o755 }); return runSelection(bin, selection!, { PATH: bin }); };
+    const passed = go(0)!;
+    assert.equal(passed.action, 'unknown');
+    assert.match(passed.text, /golangci-lint is not available; ran go vet \. instead, .*rules were not checked/);
+    const failed = go(1)!;
+    assert.equal(failed.action, 'deny');
+    assert.match(failed.text, /rules were not checked\n\[FAIL\]/);
+  } finally { rmSync(bin, { recursive: true, force: true }); }
+});
+
 test('advice follows the decision: missing rules, unenforced rules, or silence after a no', () => {
-  const bare = view({}); const ruled = view({ 'ruff.toml': '' });
+  const bare = view({}); const ruled = view({ 'pyproject.toml': '[tool.ruff]\n' });
   assert.deepEqual(lintAdvice(['a.py', 'b.py', 'README.md'], 'undecided', bare), [{ kind: 'no-rules', language: 'python', paths: ['a.py', 'b.py'] }]);
   assert.deepEqual(lintAdvice(['a.py'], 'configured', bare).map(a => a.kind), ['no-rules']);
   assert.deepEqual(lintAdvice(['a.py'], 'undecided', ruled).map(a => a.kind), ['checks-off']);
@@ -122,5 +153,24 @@ test('turning the recommendation off silences only that and keeps the check deci
     assert.equal((run(['status'], {}, root) as any).decision, 'configured');
     assert.throws(() => run(['advice', 'off', '--message-ref', 'cmd-5'], { JSTACK_HOOK_CONTEXT: '1' }, root), /not from a hook/);
     assert.throws(() => run(['advice', 'off'], {}, root), /message-ref/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a check that records its result keeps the advice switch, and advice never replaces damaged state', () => {
+  const root = project();
+  try {
+    run(['choose', 'configured', '--message-ref', 'cmd-1'], {}, root);
+    run(['advice', 'off', '--message-ref', 'cmd-2'], {}, root);
+    write(root, 'pyproject.toml', '[tool.ruff]\n');
+    write(root, 'a.py');
+    assert.equal(spawnSync('git', ['add', 'a.py'], { cwd: root }).status, 0);
+    fire(root, 'PreToolUse', { session_id: 's1', tool_name: 'Bash', tool_input: { command: 'git commit -m x' } });
+    const location = resolveStateLocation(root);
+    const { state } = readState(location);
+    assert.ok(state.diagnostic);
+    assert.deepEqual([state.decision, state.advice?.off], ['configured', true]);
+    writeFileSync(location.file, '{broken');
+    assert.throws(() => run(['advice', 'on', '--message-ref', 'cmd-3'], {}, root), /only an explicit decision may replace it/);
+    assert.equal(readFileSync(location.file, 'utf8'), '{broken');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
