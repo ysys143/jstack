@@ -45,7 +45,7 @@
     "skills/science": 8,
     "skills/sdlc": 4,
     "skills/secrets": 3,
-    "skills/setup": 16,
+    "skills/setup": 17,
     "skills/statechart": 2,
     "skills/tdd": 16,
     "skills/team": 11,
@@ -206,6 +206,12 @@
       "baselineRecords": 15,
       "nativeRecords": 16,
       "reason": "LICENSE.claude-plugins-official carries the Apache-2.0 text for the adapted instruction-maintenance procedure."
+    },
+    {
+      "suite": "skills/setup",
+      "baselineRecords": 16,
+      "nativeRecords": 17,
+      "reason": "Strongly recommended lint rule setup adds the lint-setup reference deletion axis."
     },
     {
       "suite": "skills/ui",
