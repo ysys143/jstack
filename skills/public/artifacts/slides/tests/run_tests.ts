@@ -366,13 +366,79 @@ function main(): any {
     check("slop: accepts no applicable findings", (contains(slop, "No findings is a valid result")));
     check("slop: explains the cost of invented findings", (contains(slop, "ignore the checklist")));
     check("slop: SKILL.md declares original work rather than an upstream crosswalk", (truth((contains(skill, "is original work"))) && truth((contains(skill, "not a crosswalk")))));
+    // TeX Beamer path: scripts/beamer_check.js, the pack, and its template.
+    const BEAMER = join(SCRIPTS, "beamer_check.js");
+    const TEMPLATE = join(ROOT, "assets", "templates", "minimal-serif-beamer-ko.tex");
+    const PACK = join(ROOT, "assets", "design-packs", "tex-beamer-minimal-serif.md");
+    const texSrc = existsSync(TEMPLATE) ? read(TEMPLATE) : "";
+    const beamerDir = mkdtempSync(join(tmpdir(), "jstack-deck-"));
+    const emptyPath = join(beamerDir, "no-tools");
+    mkdirSync(emptyPath);
+    const beamerRun = (name: string, text: string, extra: string[] = [], env: NodeJS.ProcessEnv = {}): [number | null, string] => { const file = join(beamerDir, name + ".tex"); writeFileSync(file, text); return run_py([BEAMER, file, ...extra], { env }); };
+    const inDoc = (insert: string) => texSrc.replace("\\begin{document}", "\\begin{document}\n" + insert);
+    const inPreamble = (insert: string) => texSrc.replace("\\begin{document}", insert + "\n\\begin{document}");
+    const [rcBh, txtBh] = run_py([BEAMER, "--help"]);
+    check("beamer_check.js: help exits 0 and documents --build", rcBh === 0 && txtBh.includes("--build"), "rc=" + String(rcBh));
+    const [rcTpl, txtTpl] = beamerRun("template", texSrc);
+    check("beamer_check.js: the shipped template passes every source check", rcTpl === 0 && txtTpl.includes("PASS"), txtTpl.trim().slice(0, 120));
+    for (const [label, text, tag] of [
+        ["tcolorbox card", inPreamble("\\usepackage{tcolorbox}"), "[STYLE]"],
+        ["rounded corners", inPreamble("\\tikzset{x/.style={rounded corners}}"), "[STYLE]"],
+        ["bend arrow", inPreamble("\\tikzset{x/.style={bend left}}"), "[STYLE]"],
+        ["em dash in the body", inDoc("\u2014"), "[STYLE]"],
+        ["a second chromatic hue", inPreamble("\\definecolor{Accent}{HTML}{C0392B}"), "[PALETTE]"],
+        ["an internal version label", inDoc("\\section{v15 draft}"), "[VERSION]"],
+        ["a sentence-form frame title", inDoc("\\begin{frame}{논증이 바뀐다}x\\end{frame}"), "[TITLE]"],
+        ["a sentence-form title with nested braces", inDoc("\\begin{frame}{구조 \\kw{분리}한다}x\\end{frame}"), "[TITLE]"],
+    ] as [string, string, string][]) {
+        const [rcM, txtM] = beamerRun("mutant", text);
+        check(`beamer_check.js: rejects ${label}`, rcM === 1 && txtM.includes(tag), "rc=" + String(rcM) + " " + txtM.trim().split("\n")[1]?.slice(0, 90));
+    }
+    for (const [label, text] of [
+        ["a brightness variant of Primary", inPreamble("\\definecolor{PrimaryLight}{HTML}{2F5C9A}")],
+        ["a noun-phrase title", inDoc("\\begin{frame}{분석틀과 범위}x\\end{frame}")],
+        ["a forbidden word inside a TeX comment", inPreamble("% rounded corners, tcolorbox, v15")],
+    ] as [string, string][]) {
+        const [rcN, txtN] = beamerRun("control", text);
+        check(`beamer_check.js: accepts ${label}`, rcN === 0 && txtN.includes("PASS"), "rc=" + String(rcN) + " " + txtN.trim().slice(0, 90));
+    }
+    const badLog = join(beamerDir, "bad.log"), goodLog = join(beamerDir, "good.log");
+    writeFileSync(badLog, "Overfull \\hbox (3.0pt too wide) in paragraph at lines 1--2\nLaTeX Warning: Reference undefined\n");
+    writeFileSync(goodLog, "This is XeTeX\nOutput written on deck.pdf (5 pages).\n");
+    const [rcLb, txtLb] = beamerRun("log-bad", texSrc, ["--log", badLog]);
+    const [rcLg, txtLg] = beamerRun("log-good", texSrc, ["--log", goodLog]);
+    check("beamer_check.js: a log with an overfull box or warning fails", rcLb === 1 && (txtLb.match(/\[LOG\]/g) ?? []).length === 2, "rc=" + String(rcLb));
+    check("beamer_check.js: a clean log passes", rcLg === 0 && txtLg.includes("PASS"), "rc=" + String(rcLg));
+    const [rcMx, txtMx] = beamerRun("no-xelatex", texSrc, ["--build"], { PATH: emptyPath });
+    check("beamer_check.js: --build without xelatex exits 2 and names it", rcMx === 2 && txtMx.includes("xelatex") && !txtMx.includes("PASS"), "rc=" + String(rcMx));
+    const dummyPdf = join(beamerDir, "dummy.pdf");
+    writeFileSync(dummyPdf, "%PDF-1.4\n");
+    const [rcMp, txtMp] = beamerRun("no-poppler", texSrc, ["--pdf", dummyPdf], { PATH: emptyPath });
+    check("beamer_check.js: a PDF with poppler missing exits 2, never a pass", rcMp === 2 && txtMp.includes("pdfinfo") && !txtMp.includes("PASS"), "rc=" + String(rcMp));
+    const [rcMv, txtMv] = beamerRun("viol-and-missing", inPreamble("\\usepackage{tcolorbox}"), ["--pdf", dummyPdf], { PATH: emptyPath });
+    check("beamer_check.js: violations take precedence over a missing tool", rcMv === 1 && txtMv.includes("[STYLE]") && txtMv.includes("pdfinfo"), "rc=" + String(rcMv));
+    const [rcMi] = run_py([BEAMER, join(beamerDir, "absent.tex")]);
+    check("beamer_check.js: a missing input exits 1", rcMi === 1, "rc=" + String(rcMi));
+    const packText = existsSync(PACK) ? read(PACK) : "";
+    const macros = ["\\sourcenote", "\\kw", "\\emphk", "wfbox", "wfnavy", "wfarr", "wfarrn", "\\usefonttheme{serif}", "fix-cm"];
+    const lackMacro = macros.filter(m => !texSrc.includes(m));
+    check("tex pack: the template defines every macro and style the pack tells authors to use", texSrc.length > 0 && lackMacro.length === 0, "missing " + String(lackMacro));
+    const usedByPack = ["\\sourcenote", "\\kw", "\\emphk", "wfbox", "wfnavy", "wfarr", "wfarrn"].filter(m => !packText.includes(m));
+    check("tex pack: the pack documents the template's macros and starter path", packText.length > 0 && usedByPack.length === 0 && packText.includes("assets/templates/minimal-serif-beamer-ko.tex") && isFile(TEMPLATE), "undocumented " + String(usedByPack));
+    const named = [PACK, TEMPLATE, BEAMER, join(REFS, "xelatex-beamer.md")].filter(f => /terry|terence|\btao\b|taofootnote/i.test(existsSync(f) ? read(f) : ""));
+    check("tex pack: no shipped file names a person (names describe the task)", named.length === 0, "names found in " + String(named.map(f => basename(f))));
+    const catalogText = read(join(ROOT, "assets", "design-packs", "catalog.md"));
+    check("tex pack: the catalog lists the pack in a TeX section", catalogText.includes("`tex-beamer-minimal-serif`") && catalogText.includes("TeX 발표 (덱 1)"), "");
+    check("tex pack: SKILL.md routes TeX requests to the pack and its script", skill.includes("**TeX exception.**") && skill.includes("`tex-beamer-minimal-serif`") && skill.includes("scripts/beamer_check.js"), "");
+    check("tex pack: SKILL.md reports a missing tool as unmeasured, not as a pass", skill.includes("**unmeasured**") && skill.includes("never as a pass"), "");
+    rmSync(beamerDir, { recursive: true, force: true });
     const designPackDir = join(ROOT, "assets", "design-packs");
     const designPackNames = readdirSync(designPackDir).filter(name => name.endsWith(".md")).sort();
     for (const name of designPackNames) {
         const content = readFileSync(join(designPackDir, name), "utf8");
         check(`design pack: ${name} is substantive`, content.startsWith("#") && content.length >= 500, `${content.length}B`);
     }
-    check_ref_contracts(check, ROOT, [["marp.md", "Browser dependency, non-editable PPTX, local-file warning, CJK fonts", ["--pptx-editable", "--browser", "--allow-local-files", "font-family"], 3148], ["design-slop.md", "21 deduction items, two cause tags, impact/cost axes, procurement reversals, original-work notice", ["**Original work.**", "not an AI detector", "`input`", "`no-verify`", "Two axes — deduction x cost", "Reversals in procurement", "No findings is a valid result"], 4517], ["styles.md", "Three substantive axes and concrete values for three styles", ["Background brightness", "Title typeface", "Decoration density", "Swiss", "#FFFFFF", "monochrome print"], 3993]]);
+    check_ref_contracts(check, ROOT, [["marp.md", "Browser dependency, non-editable PPTX, local-file warning, CJK fonts", ["--pptx-editable", "--browser", "--allow-local-files", "font-family"], 3148], ["design-slop.md", "21 deduction items, two cause tags, impact/cost axes, procurement reversals, original-work notice", ["**Original work.**", "not an AI detector", "`input`", "`no-verify`", "Two axes — deduction x cost", "Reversals in procurement", "No findings is a valid result"], 4517], ["styles.md", "Three substantive axes and concrete values for three styles", ["Background brightness", "Title typeface", "Decoration density", "Swiss", "#FFFFFF", "monochrome print"], 3993], ["xelatex-beamer.md", "XeLaTeX Beamer warnings with fixes, toolchain exit codes, orphan-line limit", ["fix-cm", "\\newline", "\\XeTeXlinebreakpenalty", "\\prevdepth", "\\mbox", "\\sourcenote", "unmeasured", "Orphan lines"], 2637]]);
     ev = join(dirname(dirname(ROOT)), "evals", "discriminating", "deck-design-slop", "graders", "criteria.md");
     check("eval: discriminating-case criteria exist", isFile(ev));
     if (truth(isFile(ev))) {
@@ -400,10 +466,10 @@ function main(): any {
         __items.push(1);
     } return __items; })().reduce((sum: number, value: any) => sum + Number(value), 0);
     for (const [file, needles] of [["LICENSE.pptx-design-styles", ["MIT License", "Permission is hereby granted", "corazzon/pptx-design-styles"]]] as [string, string[]][]) { const path = join(ROOT, file), text = existsSync(path) ? readFileSync(path, 'utf8') : ''; check(`Provenance: ${file} keeps its attribution and license terms`, needles.every(needle => text.includes(needle)), needles.filter(needle => !text.includes(needle)).join(', ')); }
-    check_contract_coverage(check, __file__, ROOT, { per_file: {"LICENSE.pptx-design-styles": 1,  "NOTICE": 3, "SKILL.md": 23, "references/design-slop.md": 17, "references/marp.md": 10, "references/styles.md": 12, ...Object.fromEntries(designPackNames.map(name => [`assets/design-packs/${name}`, 1])) }, live_ran: live_ran });
-    check_body_deletion(check, __file__, ROOT, { minimum: 48, extra_strip: ["references/marp.md", "references/styles.md", "NOTICE"], live_ran: live_ran });
-    check_script_contracts(check, __file__, ROOT, { scripts: { "scripts/ensure_marp.js": 4, "scripts/assemble.py": 9, "scripts/pdf2pptx.py": 8 }, live_ran: live_ran });
-    check_total(check, results, 246);
+    check_contract_coverage(check, __file__, ROOT, { per_file: {"LICENSE.pptx-design-styles": 1,  "NOTICE": 3, "SKILL.md": 25, "references/design-slop.md": 17, "references/marp.md": 10, "references/styles.md": 12, "references/xelatex-beamer.md": 3, ...Object.fromEntries(designPackNames.map(name => [`assets/design-packs/${name}`, ({ "catalog.md": 2, "tex-beamer-minimal-serif.md": 2 } as Record<string, number>)[name] ?? 1])) }, live_ran: live_ran });
+    check_body_deletion(check, __file__, ROOT, { minimum: 50, extra_strip: ["references/marp.md", "references/styles.md", "NOTICE"], live_ran: live_ran });
+    check_script_contracts(check, __file__, ROOT, { scripts: { "scripts/ensure_marp.js": 4, "scripts/assemble.py": 9, "scripts/pdf2pptx.py": 8, "scripts/beamer_check.js": 19 }, live_ran: live_ran });
+    check_total(check, results, 277);
     passed = (() => { const __items: any[] = []; for (const [_name, ok, _detail] of iterable(results)) {
         if (!truth(ok))
             continue;
