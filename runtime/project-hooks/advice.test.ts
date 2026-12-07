@@ -33,6 +33,10 @@ test('only rules the project chose count, searched from the file up to the root'
   assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[lints.clippy]\nall = { level = "forbid", priority = -1 }\n' }), 'enforced');
   assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[lints.clippy]\nall = "warn"\n' }), 'other');
   assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', 'src/lib.rs': '#![deny(clippy::all)]\n' }), 'enforced');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[lints.clippy]\n# all = "deny"\nall = "warn"\n' }), 'other');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', 'src/lib.rs': '#![deny(warnings)]\n' }), 'enforced');
+  assert.equal(rules('src/bin/tool.rs', 'rust', { 'Cargo.toml': '[package]\n', 'src/bin/tool.rs': '#![forbid(clippy::all)]\n' }), 'enforced');
+  assert.equal(rules('src/a.rs', 'rust', { 'Cargo.toml': '[package]\n', '.cargo/config.toml': '[build]\nrustflags = ["-Dwarnings"]\n' }), 'other');
   assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\nall = "deny"\n', 'member/Cargo.toml': '[package]\n' }), 'none');
   assert.equal(rules('member/src/a.rs', 'rust', { 'Cargo.toml': '[workspace.lints.clippy]\nall = "deny"\n', 'member/Cargo.toml': '[lints]\nworkspace = true\n' }), 'enforced');
 });
@@ -172,5 +176,6 @@ test('a check that records its result keeps the advice switch, and advice never 
     writeFileSync(location.file, '{broken');
     assert.throws(() => run(['advice', 'on', '--message-ref', 'cmd-3'], {}, root), /only an explicit decision may replace it/);
     assert.equal(readFileSync(location.file, 'utf8'), '{broken');
+    assert.match(context(edit(root, 'b.ts', 's2')), /advice off will fail until the user chooses a decision/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

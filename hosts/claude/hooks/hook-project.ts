@@ -183,7 +183,7 @@ function adviceVerdicts(event: NormalizedEvent, location: StateLocation, input: 
     const advice = unseenAdvice(location, sessionKey(event), lintAdvice(checkablePaths(input.changes).paths, decision, input.view));
     if (!advice.length)
         return [];
-    return [{ action: 'context', policy: POLICY, text: adviceContext(advice) }, { action: 'message', policy: POLICY, text: adviceNotice(advice) }];
+    return [{ action: 'context', policy: POLICY, text: adviceContext(advice, status !== 'ok' && status !== 'missing') }, { action: 'message', policy: POLICY, text: adviceNotice(advice) }];
 }
 function verdicts(plan: Plan, root: string, env: NodeJS.ProcessEnv, deps: LaneDeps): Verdict[] {
     const out: Verdict[] = [];

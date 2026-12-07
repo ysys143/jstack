@@ -32,14 +32,16 @@ const tables = (text: string, header: RegExp) => text.split(/^(?=[ \t]*\[)/m).fi
 function rustRules(file: string, view: ProjectView): Rules {
   const crate = findSubproject(file, 'rust', view);
   if (crate === undefined) return 'none';
-  const manifest = view.read(at(crate, 'Cargo.toml')) ?? '';
+  const cargo = (dir: string) => (view.read(at(dir, 'Cargo.toml')) ?? '').replace(/#.*$/gm, '');
+  const manifest = cargo(crate);
   let chosen = tables(manifest, /^\s*\[lints(\.|\])/);
   const inherits = /^\s*lints\.workspace\s*=\s*true/m.test(manifest) || chosen.some(table => /^\s*workspace\s*=\s*true/m.test(table));
   const declared = inherits || chosen.length > 0;
-  if (inherits) chosen = upward(file).flatMap(dir => tables(view.read(at(dir, 'Cargo.toml')) ?? '', /^\s*\[workspace\.lints(\.|\])/));
-  const attribute = ['src/lib.rs', 'src/main.rs'].some(name => /^\s*#!\[(deny|forbid)\([^\]]*clippy/m.test(view.read(at(crate, name)) ?? ''));
+  if (inherits) chosen = upward(file).flatMap(dir => tables(cargo(dir), /^\s*\[workspace\.lints(\.|\])/));
+  // `deny(warnings)` fails on Clippy warnings too. A binary under src/bin carries its own attributes.
+  const attribute = [at(crate, 'src/lib.rs'), at(crate, 'src/main.rs'), file].some(name => /^\s*#!\[(deny|forbid)\([^\]]*(clippy|\bwarnings\b)/m.test(view.read(name) ?? ''));
   if (attribute || chosen.some(table => DENIES.test(table))) return 'enforced';
-  return declared || upward(file).some(dir => /clippy|-[DW]\b/.test(view.read(at(dir, '.cargo/config.toml')) ?? '')) ? 'other' : 'none';
+  return declared || upward(file).some(dir => /clippy|-[DW]\s*\w/.test(view.read(at(dir, '.cargo/config.toml')) ?? '')) ? 'other' : 'none';
 }
 
 /**
@@ -130,7 +132,7 @@ export function adviceNotice(advice: readonly Advice[]): string {
 }
 
 /** Instruction for the model, which has to carry the recommendation to the user. */
-export function adviceContext(advice: readonly Advice[]): string {
+export function adviceContext(advice: readonly Advice[], damagedState = false): string {
   const lines = advice.map(a => {
     const where = `${a.paths.slice(0, 3).join(', ')}${a.paths.length > 3 ? ` and ${a.paths.length - 3} more` : ''}`;
     const name = NAMES[a.language];
@@ -145,5 +147,6 @@ export function adviceContext(advice: readonly Advice[]): string {
     'To set rules, follow the lint rule setup procedure of the repository-setup skill (skills/setup/references/lint-setup.md): derive them from this code base, do not paste a generic preset.',
     'Do not create or change configuration, install tools, or turn checks on without the user\'s approval.',
     'If the user does not want this recommendation here, record that with /jstack:project-checks advice off (or `jst project-hooks advice off`). It silences only the recommendation; project checks stay as they are. "Later" is not a no.',
+    ...(damagedState ? ['The project check state file is damaged, so advice off will fail until the user chooses a decision again with /jstack:project-checks. Do not choose it for them.'] : []),
   ].join('\n');
 }
