@@ -1,6 +1,6 @@
 ---
 description: Inspect project checks or record a setup decision
-argument-hint: "status | recommend | configured | without-setup | reopen"
+argument-hint: "status | recommend | configured | without-setup | reopen | advice off | advice on"
 allowed-tools: Read, Bash(node:*), AskUserQuestion
 ---
 
@@ -48,5 +48,20 @@ creating `pyproject.toml`. If a checker or project manifest is missing, describe
 the gap and ask separately before changing project files. A `without-setup`
 decision keeps persistent jstack project checks inactive; the user can still request
 a one-off check. An undecided project is also inactive: the hooks run no project
-checks and do not ask, so a decision is recorded only when the user runs this
-command.
+checks, and a decision is recorded only when the user runs this command. While it
+is undecided or configured, the hooks still strongly recommend, once per session,
+lint rules that fit the project where none exist, and turning checks on where rules
+exist unenforced. `without-setup` ends that recommendation along with the checks.
+
+When the hook recommends lint rules, or the project has none of its own for a
+language being changed, strongly recommend setting them: follow the
+repository-setup skill
+(`skills/setup/references/lint-setup.md`).
+
+When the user does not want the recommendation in this project, turn off only that;
+project checks stay as chosen. `advice on` brings it back. Run it only for the
+user's own request or answer, never for silence or "later":
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/runtime/project-hooks/decision_cli.js" advice off --host claude --message-ref REF
+```

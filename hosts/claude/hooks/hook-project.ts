@@ -9,6 +9,7 @@ import {
     readState, recordDiagnostic, relevantConfigPaths, resolveExecutable, resolveStateLocation, retryAllowed, selectCheckers,
     checkablePaths, type Fingerprint, type Plan, type PlanChange, type PlanInput, type ReadResult, type RetryTrigger, type Selection, type StateLocation,
 } from '../../../runtime/project-hooks/index.js';
+import { adviceContext, adviceNotice, lintAdvice, unseenAdvice } from '../../../runtime/project-hooks/advice.js';
 import type { ChangedPath, NormalizedEvent } from './hook-event.js';
 import type { Verdict } from './hook-output.js';
 const POLICY = 'project';
@@ -89,8 +90,13 @@ function pluginVersion(env: NodeJS.ProcessEnv, host: NormalizedEvent['host']): {
     }
     return { version: 'unknown', manifest: hookManifest };
 }
-function runSelection(root: string, action: Selection, env: NodeJS.ProcessEnv): Verdict | undefined {
+export function runSelection(root: string, action: Selection, env: NodeJS.ProcessEnv): Verdict | undefined {
     const tool = resolveExecutable(action.tool, env);
+    if (!tool && action.fallback) {
+        const note = `${action.id}: ${action.tool} is not available; ran ${action.fallback.argv.join(' ')} instead, so the project's ${action.checker} rules were not checked`;
+        const other = runSelection(root, { ...action, ...action.fallback, fallback: undefined }, env);
+        return other ? { ...other, text: `${note}\n${other.text}` } : { action: 'unknown', policy: POLICY, text: note };
+    }
     if (!tool)
         return { action: 'unknown', policy: POLICY, text: `${action.id}: ${action.tool} is not available; ${action.kind} result is unknown` };
     const [command, ...args] = action.argv;
@@ -148,7 +154,36 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
             findings.push({ action: 'unknown', policy: POLICY, text: `project diagnostic could not be recorded (${(error as Error).message})` });
         }
     }
+    // After the diagnostic status: a recommendation is not an incomplete check.
+    findings.push(...recommendations(event, location, base, read.state.advice?.off === true));
     return findings;
+}
+/** Identifies one host session so the recommendation appears once in it; a day when the host names none. */
+function sessionKey(event: NormalizedEvent): string {
+    const raw = event.raw as Record<string, unknown> | undefined;
+    const id = [raw?.session_id, raw?.sessionId, raw?.conversationId].find(v => typeof v === 'string' && v);
+    return typeof id === 'string' ? id : new Date().toISOString().slice(0, 10);
+}
+function recommendations(event: NormalizedEvent, location: StateLocation, input: PlanInput, off: boolean): Verdict[] {
+    // An advice failure must not take the check verdicts of this event down with it.
+    try {
+        return adviceVerdicts(event, location, input, off);
+    }
+    catch {
+        return [];
+    }
+}
+function adviceVerdicts(event: NormalizedEvent, location: StateLocation, input: PlanInput, off: boolean): Verdict[] {
+    // Only Git projects are asked. Antigravity drops PostToolUse output, so wait for the commit there.
+    if (off || location.kind !== 'git' || (event.host === 'agy' && event.event === 'PostToolUse'))
+        return [];
+    // A damaged state file may hide a configured project: still ask for missing rules, not for turning checks on.
+    const { status } = input.state;
+    const decision = status === 'ok' ? input.state.decision : status === 'missing' ? 'undecided' : 'configured';
+    const advice = unseenAdvice(location, sessionKey(event), lintAdvice(checkablePaths(input.changes).paths, decision, input.view));
+    if (!advice.length)
+        return [];
+    return [{ action: 'context', policy: POLICY, text: adviceContext(advice, status !== 'ok' && status !== 'missing') }, { action: 'message', policy: POLICY, text: adviceNotice(advice) }];
 }
 function verdicts(plan: Plan, root: string, env: NodeJS.ProcessEnv, deps: LaneDeps): Verdict[] {
     const out: Verdict[] = [];

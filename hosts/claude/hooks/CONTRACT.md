@@ -1061,8 +1061,32 @@ The project lane (`runtime/project-hooks`) runs only on `git commit` (PreToolUse
 or on edits to Python, JavaScript/TypeScript, Go, or Rust paths (PostToolUse). It
 sets `JSTACK_HOOK_CONTEXT=1`, reads decision state, and records a diagnostic; it
 never asks for or records a decision, installs a tool, formats files, or creates
-`.jstack/`. An undecided project is off: the lane runs nothing and stays quiet
-unless the state file is damaged. `JSTACK_PROJECT_HOOKS=0` disables the lane.
+`.jstack/`. An undecided project is off: the lane runs no checker and, apart from
+the recommendation below, stays quiet unless the state file is damaged.
+`JSTACK_PROJECT_HOOKS=0` disables the lane, including the recommendation.
+
+**Lint recommendation** (`runtime/project-hooks/advice.js`). In a Git project that
+is undecided or configured, a changed or staged file whose language has no project
+lint rules gets a strong recommendation to set rules fitted to the project. Rules
+that exist while the project is undecided get a recommendation to turn checks on.
+Rules the check would not run (no recognized manifest, a nested configuration the
+selection does not reach, or a `scripts.lint` that only type-checks or formats) get
+that said instead. For Rust only denied lints count, since a warning does not fail.
+It is model context plus one user message, never a block, and appears once per
+session, language and kind; the marker is `lint-advice.json` beside the decision
+state in the worktree Git directory. It runs no checker, writes no configuration and records no decision.
+`jst project-hooks advice off` silences it and leaves the check decision alone;
+`advice on` restores it. `without-setup` silences it along with the checks. A linter the hook does
+not run (flake8, pylint, oxlint, staticcheck) counts as the project's rules and is
+not advised against. A damaged state file still asks for missing rules but not for
+turning checks on. The marker takes no lock; where it cannot be written (a read-only
+Git directory) the recommendation repeats on every relevant event. Antigravity drops
+PostToolUse output, so it receives the recommendation at the commit boundary only.
+In a configured Go project a golangci configuration selects `golangci-lint run`
+instead of `go vet`, so existing violations of those rules can now block a commit.
+Where `golangci-lint` is not installed, `go vet` runs and the result says the
+project rules were not checked. `advice off` and `on` never replace a damaged state
+file; only a decision does.
 
 ---
 

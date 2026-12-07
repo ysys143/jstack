@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | The conventions file | What the project says about itself | The conventions are implicit; read the code instead of assuming there are none |
 | Test layout and the command that runs them | Where verification lives, and whether it works today | Ask before adding a framework — the choice is not yours |
-| Lint and format configuration | The style that is already enforced | Match the existing code rather than importing a default |
+| Lint and format configuration | The style that is already enforced | Match the existing code; when no lint rules exist, strongly recommend them (`lint-setup.md`) |
 | Recent commit messages | The granularity and the voice expected | Follow the shape of the last twenty, not a standard you prefer |
 | CI configuration | What is actually required to pass | Local checks are the only gate; say so |
 

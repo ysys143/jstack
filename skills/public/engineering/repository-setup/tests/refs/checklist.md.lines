@@ -1,11 +1,11 @@
-# blob:7b577f72f1aa8fcdb72a119b589edc4cf90d0c0b
+# blob:b3f9c1e99129ea9da67ce62071081fadefa5c5fa
 # What to read, in order, and what it implies
 ## The reading order
 | Read | It tells you | If absent |
 | --- | --- | --- |
 | The conventions file | What the project says about itself | The conventions are implicit; read the code instead of assuming there are none |
 | Test layout and the command that runs them | Where verification lives, and whether it works today | Ask before adding a framework — the choice is not yours |
-| Lint and format configuration | The style that is already enforced | Match the existing code rather than importing a default |
+| Lint and format configuration | The style that is already enforced | Match the existing code; when no lint rules exist, strongly recommend them (`lint-setup.md`) |
 | Recent commit messages | The granularity and the voice expected | Follow the shape of the last twenty, not a standard you prefer |
 | CI configuration | What is actually required to pass | Local checks are the only gate; say so |
 Read the conventions file first and the CI last: the first says what the project

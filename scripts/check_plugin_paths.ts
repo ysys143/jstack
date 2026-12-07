@@ -60,6 +60,7 @@ export const IGNORE: Rule[] = [
   ["^package/dist/bundle/jstack\\.tgz$", "Validated npm archive member, not an already extracted file", "^cli/download\\.(?:js|ts)$"],
   ["^plugins/installed_plugins\\.json$", "Host registry under the user's configuration directory", "^skills/prune/scripts/prune\\.(?:js|ts)$"],
   ["^\\.(?:codex|antigravity)-plugin/plugin\\.json$", "Project hook reads the generated manifest at the selected package root", "^hooks/hook-project\\.js$"],
+  ["^\\.cargo/config\\.toml$", "The lint recommendation reads the Cargo configuration of the user's project", "^runtime/project-hooks/advice\\.(?:js|ts)$"],
   ["^STYLE_GUIDE\\.md$|^subagents\\.yaml$", "DeepAgents examples explicitly author these user-project inputs", "^skills/deepagents/references/(?:tools-and-skills|api|subagents)\\.md$"],
   ["^/missing-fixture/file\\.json$|^hooks/validation-hook-template/validate_template\\.js$", "Validation template examples exercise a missing input and its copied installation path", "^skills/author/references/templates/validation-hook-template/(?:README\\.md|hooks\\.json)$"],
   ["^/absolute/path/", "Installation example points to the user's supplied candidate tarball", "^README\\.md$"],
