@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.11 — 2026-12-08
+
 ### Added
 
 - `dag-manager` stores a wave plan. `plan` lays the remaining open cards out in waves of
