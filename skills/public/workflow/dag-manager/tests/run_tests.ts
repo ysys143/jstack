@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync }
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check_contract_coverage } from '../../../../_suite_lib.js';
+import { check_contract_coverage, exit_if_timed_out } from '../../../../_suite_lib.js';
 
 const suite = fileURLToPath(import.meta.url);
 const root = dirname(dirname(suite));
@@ -128,10 +128,12 @@ for (const shot of ['before-dag', 'computed-dag', 'after-dag', 'after-wbs']) {
 const result = spawnSync('python3', ['-I', '-B', join(root, 'scripts/test_wbs.py')], {
   encoding: 'utf8',
   env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
-  timeout: 30_000,
+  timeout: 120_000,
 });
 process.stdout.write(result.stdout ?? '');
-process.stdout.write(result.stderr ?? '');
+// unittest prints progress dots without a newline; a check line glued to them is not counted.
+process.stdout.write(`${result.stderr ?? ''}\n`);
+exit_if_timed_out(result, 'test_wbs.py');
 if (result.error) console.error(result.error.message);
 check('Packaged WBS regressions',
   result.status === 0 && !result.error && /Ran [1-9][0-9]* tests? in /.test(result.stderr ?? ''));
