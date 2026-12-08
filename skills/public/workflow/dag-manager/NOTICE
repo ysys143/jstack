@@ -15,6 +15,11 @@ These SHA-256 values identify the original files before adaptation.
 
 The jstack copy uses explicit invocation, shortens the discovery description, delegates worker execution
 to the selected host, makes probe execution opt-in, and generalizes the case
-studies. The renderer is carried verbatim. The CLI suppresses bytecode writes in
-installed packages, covered by a new regression test.
+studies. The CLI suppresses bytecode writes in installed packages, covered by a new
+regression test.
+
+Later jstack additions to the CLI, the renderer and the regression test: remaining-work
+Wave numbering, the stored wave plan (`plan`, `advance`, invariants I1 to I3), the DAG,
+Gantt and stale-wip views, and the synthetic sample under `guide/wave-plan/`. The renderer
+is therefore no longer carried verbatim.
 Generated Python bytecode is excluded.

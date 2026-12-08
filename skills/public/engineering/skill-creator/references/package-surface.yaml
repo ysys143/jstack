@@ -54,6 +54,7 @@ categories:
     - "skills/*/*.json"
     - "skills/dag-manager/guide/wbs.json"
     - "skills/dag-manager/guide/*.md"
+    - "skills/dag-manager/guide/wave-plan/**"
     - "skills/*/*.txt"
     - "skills/*/LICENSE*"
     - "skills/*/outcomes.jsonl"

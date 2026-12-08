@@ -78,6 +78,582 @@ def _safe_json_for_script(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
 
+# --- Single source of the view design (references/view-design.md mirrors these tables; tests compare them) ---
+
+# State key -> (fill, border, label, dash). Used by DAG cards, Gantt bars, tree badges and Mermaid classes.
+STATUS_STYLE: dict[str, tuple[str, str, str, str]] = {
+    "done": ("#e7f5ec", "#257a52", "완료", ""),
+    "wip": ("#eaf1ff", "#2454a3", "진행 중", ""),
+    "open": ("#ffffff", "#64748b", "열림", ""),
+    "ready": ("#f0fdf4", "#15803d", "즉시 가능", "5,3"),
+    "ready_gate": ("#fff6e6", "#b86214", "게이트 상정 가능", ""),
+    "waiting_gate": ("#fff6e6", "#b86214", "결정 대기", ""),
+    "blocked": ("#fef9c3", "#ca8a04", "차단/보류", ""),
+    "failed": ("#fef2f2", "#dc2626", "실패", ""),
+    "cancelled": ("#f8fafc", "#94a3b8", "취소", "4,4"),
+}
+
+# Accents that are not a status: stale lane, current-wave column, hold band.
+ACCENT: dict[str, str] = {
+    "stale": "#dc2626",
+    "stale_badge_fill": "#fee2e2",
+    "stale_badge_text": "#991b1b",
+    "current_fill": "#eff6ff",
+    "current_group_fill": "#dbeafe",
+    "current_border": "#93c5fd",
+    "current_text": "#1d4ed8",
+    "current_header": "#2454a3",
+    "hold_fill": "#fffbeb",
+    "hold_border": "#fcd34d",
+    "hold_label": "#ca8a04",
+    "muted": "#64748b",
+    "edge": "#94a3b8",
+    "row_hover": "#f8fafc",
+    "subtext": "#475569",
+    "box_ok_fill": "#f0fdf4",
+    "box_ok_border": "#86efac",
+    "box_ok_text": "#166534",
+    "box_bad_fill": "#fef2f2",
+    "box_bad_border": "#fca5a5",
+    "box_bad_text": "#991b1b",
+    "box_none_fill": "#f1f5f9",
+    "box_none_border": "#cbd5e1",
+    "box_none_text": "#475569",
+}
+
+# Every static label of the views. `{k}` wave number, `{n}` count, `{h}` idle hours, `{label}` hold kind.
+UI_TEXT: dict[str, str] = {
+    "wave_ok": "현재 Wave {k} · 불변식 통과",
+    "wave_bad": "현재 Wave {k} · 불변식 위반 {n}건:",
+    "wave_none": "계획 미저장 · 화면용 배치(폭 {w})",
+    "dag_done_col": "완료된 선행",
+    "dag_wave": "Wave {k}",
+    "dag_wave_current": "Wave {k} · 현재",
+    "dag_wave_past": "Wave {k} (지남)",
+    "dag_hold_band": "보류: {label} ({n}장)",
+    "dag_grid_title": "독립 활성 노드 ({n}개 · 열린 선행 간선 없음)",
+    "dag_scope_active": "DAG: 활성 노드만 (전체 보기)",
+    "dag_scope_all": "DAG: 전체 보기 (활성만 보기)",
+    "stale_tag": "정체 {h}h",
+    "stale_unknown": "활동 시각 없음",
+    "gantt_title": "WBS",
+    "gantt_done": "완료",
+    "gantt_wave": "W{k}",
+    "gantt_wave_current": "W{k} · 현재",
+    "gantt_hold": "보류",
+    "gantt_hide_done": "완료 항목 숨기기",
+}
+GANTT_FIXED_HEAD = ("WBS", "항목", "담당", "상태 · 진척")
+# Order inside a wave column: running, startable, gate, waiting on predecessors, failed, blocked.
+CARD_RANK_ORDER = ("wip", "ready", "waiting_gate", "open", "failed", "blocked")
+# Longest allowed static UI string, in characters (see references/view-design.md).
+UI_STRING_LIMIT = 32
+
+
+def _t(key: str, **values: Any) -> str:
+    return UI_TEXT[key].format(**values)
+
+
+def _fill_accent(css: str) -> str:
+    """Replace @accent@, @fill_<state>@ and @border_<state>@ tokens with the table values."""
+    for key, value in ACCENT.items():
+        css = css.replace(f"@{key}@", value)
+    for key, (fill, border, _label, _dash) in STATUS_STYLE.items():
+        css = css.replace(f"@fill_{key}@", fill).replace(f"@border_{key}@", border)
+    return css
+
+
+def _legend_html() -> str:
+    swatches = (
+        ("#d97706", "■", "선행(upstream)"), ("#0284c7", "■", "후속(downstream)"),
+        (STATUS_STYLE["done"][1], "■", "완료"), (STATUS_STYLE["wip"][1], "■", "진행 중"),
+        (ACCENT["stale"], "■", "정체 의심(wip)"), (STATUS_STYLE["ready"][1], "┄", "즉시 가능(ready)"),
+        (STATUS_STYLE["waiting_gate"][1], "⬡", "게이트"),
+    )
+    return "\n".join(f'      <span><b style="color:{color}">{mark}</b> {label}</span>' for color, mark, label in swatches)
+
+
+def _dag_state(st: str, kind: str, is_ready: bool, is_ready_gate: bool) -> str:
+    """Colour key of a DAG card (a gate-kind card uses the gate colours even while `open`)."""
+    if st in ("done", "failed", "blocked", "wip"):
+        return st
+    if st == "waiting_gate" or is_ready_gate or kind == "gate":
+        return "waiting_gate"
+    if is_ready:
+        return "ready"
+    return st if st == "cancelled" else "open"
+
+
+def _stale_by_id(info: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {row["id"]: row for row in info.get("stale_wip") or []}
+
+
+def _stale_text(row: dict[str, Any]) -> str:
+    if row.get("age_hours") is None:
+        return _t("stale_unknown")
+    return _t("stale_tag", h=f"{row['age_hours']:.1f}")
+
+
+def _wave_title(wave: int, cur: int | None) -> str:
+    if cur is None or wave > cur:
+        return _t("dag_wave", k=wave)
+    return _t("dag_wave_current" if wave == cur else "dag_wave_past", k=wave)
+
+
+def _plan_summary(info: dict[str, Any]) -> tuple[str, bool | None]:
+    """Short invariant status for the wave plan: (text, ok). ok is None when no plan is stored."""
+    plan = info["plan"]
+    if not plan["stored"]:
+        return _t("wave_none", w=plan["width"]), None
+    bad = plan["violations"]
+    if bad:
+        return _t("wave_bad", k=plan["current"], n=len(bad)), False
+    return _t("wave_ok", k=plan["current"]), True
+
+
+def _hold_label(data: dict[str, Any], info: dict[str, Any]) -> str:
+    by_id = {n["id"]: n for n in data.get("nodes") or []}
+    failed = any(wbs.normalize_status(by_id[x].get("status")) == "failed" for x in info["plan"]["hold"])
+    return "blocked·failed" if failed else "blocked"
+
+
+_MERMAID_CLASSES = (
+    ("done", "done", "2px"), ("active", "wip", "2.5px"), ("gate", "waiting_gate", "2px"), ("ready", "ready", ""),
+    ("blocked", "blocked", "2px"), ("failed", "failed", "2px"), ("pending", "open", ""), ("cancelled", "cancelled", ""),
+)
+
+
+def _mermaid_classdefs() -> list[str]:
+    out = []
+    for name, key, width in _MERMAID_CLASSES:
+        fill, border, _label, dash = STATUS_STYLE[key]
+        text = ACCENT["muted"] if key == "cancelled" else "#102638"
+        extra = (f",stroke-width:{width}" if width else "") + (f",stroke-dasharray:{dash.replace(',', ' ')}" if dash else "")
+        out.append(f"    classDef {name} fill:{fill},stroke:{border},color:{text}{extra};")
+    return out
+
+
+def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
+    """Rows and columns of the staircase WBS: one row per node, one column per wave."""
+    raw_nodes = data.get("nodes") or []
+    pmap = wbs.compute_parent_map(raw_nodes)
+    nodes = wbs.tree_order(raw_nodes, pmap)
+    by_id = {n["id"]: n for n in nodes}
+    lids = set(info["leaf_ids"])
+    plan = info["plan"]
+    cur = plan["current"]
+    wave_of = plan["wave_of"]
+    hold = set(plan["hold"])
+    stale = _stale_by_id(info)
+    ready = set(info["ready_tasks"])
+
+    waves = sorted(set(wave_of.values()))
+    if plan["stored"] and cur is not None:
+        lo, hi = min(waves + [cur]), max(waves + [cur])
+        wave_cols: list[Any] = list(range(lo, hi + 1))
+    else:
+        wave_cols = list(range(0, waves[-1] + 1)) if waves else []
+    cols: list[Any] = ["done", *wave_cols]
+    cols.append("hold")
+
+    def col_of(nid: str) -> Any:
+        st = wbs.normalize_status(by_id[nid].get("status") or "open")
+        if st in wbs.FINISHED_STATUSES:
+            return "done"
+        if nid in hold:
+            return "hold"
+        return wave_of[nid]
+
+    children: dict[str, list[str]] = defaultdict(list)
+    for n in nodes:
+        parent = pmap.get(n["id"])
+        if parent is not None and parent in by_id:
+            children[parent].append(n["id"])
+
+    def leaves_under(nid: str) -> list[str]:
+        if nid in lids:
+            return [nid]
+        out: list[str] = []
+        for ch in children.get(nid, []):
+            out.extend(leaves_under(ch))
+        return out
+
+    rows: list[dict[str, Any]] = []
+    for n in nodes:
+        nid = n["id"]
+        depth = _node_depth(nid, pmap)
+        if nid in lids:
+            st = wbs.normalize_status(n.get("status") or "open")
+            key = "ready" if (st == "open" and nid in ready) else st
+            rows.append({
+                "id": nid, "title": n.get("title", ""), "depth": depth, "group": False,
+                "owner": n.get("owner") or "", "status": st, "bar": key,
+                "col": cols.index(col_of(nid)), "closed": st in wbs.FINISHED_STATUSES,
+                "stale": stale.get(nid),
+            })
+        else:
+            lv = leaves_under(nid)
+            idx = [cols.index(col_of(x)) for x in lv]
+            ru = info["group_rollup"].get(nid, {"done": 0, "total": 0, "wip": 0})
+            closed = all(
+                wbs.normalize_status(by_id[x].get("status") or "open") in wbs.FINISHED_STATUSES for x in lv
+            )
+            rows.append({
+                "id": nid, "title": n.get("title", ""), "depth": depth, "group": True,
+                "owner": n.get("owner") or "", "done": ru["done"], "total": ru["total"],
+                "span": (min(idx), max(idx)) if idx else None, "closed": closed and bool(lv),
+            })
+    return {"cols": cols, "current": cur, "rows": rows}
+
+
+def _gantt_col_title(col: Any, cur: int | None) -> str:
+    if col in ("done", "hold"):
+        return _t(f"gantt_{col}")
+    return _t("gantt_wave_current" if cur is not None and col == cur else "gantt_wave", k=col)
+
+
+def _gantt_markdown(data: dict[str, Any], info: dict[str, Any]) -> list[str]:
+    model = _gantt_model(data, info)
+    cols, cur = model["cols"], model["current"]
+    shown = [r for r in model["rows"] if not r["closed"]]
+    hidden_leaves = sum(1 for r in model["rows"] if r["closed"] and not r["group"])
+    hidden_groups = sum(1 for r in model["rows"] if r["closed"] and r["group"])
+    headers = [*GANTT_FIXED_HEAD, *(_gantt_col_title(c, cur) for c in cols)]
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join(["---"] * len(headers)) + " |",
+    ]
+    for r in shown:
+        indent = "&nbsp;&nbsp;" * r["depth"]
+        cells = [""] * len(cols)
+        if r["group"]:
+            if r["span"] is not None:
+                for i in range(r["span"][0], r["span"][1] + 1):
+                    cells[i] = "▬▬"
+            row = [f"`{r['id']}`", f"{indent}**{_md_cell(r['title'])}**", _md_cell(r["owner"]), f"**{r['done']}/{r['total']}**"]
+        else:
+            cells[r["col"]] = "██"
+            status = f"`{r['status']}`" + (f" ({_stale_text(r['stale'])})" if r["stale"] else "")
+            row = [f"`{r['id']}`", f"{indent}{_md_cell(r['title'])}", _md_cell(r["owner"]), status]
+        lines.append("| " + " | ".join(row + cells) + " |")
+    if hidden_leaves or hidden_groups:
+        lines += ["", f"> 끝난 항목 {hidden_leaves}개와 모두 끝난 그룹 {hidden_groups}개는 숨겼습니다. 전체는 아래 계층 트리를 보세요."]
+    return lines
+
+
+def _gantt_html(data: dict[str, Any], info: dict[str, Any]) -> str:
+    model = _gantt_model(data, info)
+    cols, cur = model["cols"], model["current"]
+    head = "".join(
+        f'<th class="g-w{" g-cur" if isinstance(c, int) and c == cur else ""}">{_esc(_gantt_col_title(c, cur))}</th>'
+        for c in cols
+    )
+
+    def cell_cls(i: int) -> str:
+        return "g-c" + (" g-curcol" if isinstance(cols[i], int) and cols[i] == cur else "")
+
+    rows: list[str] = []
+    for r in model["rows"]:
+        pad_left = 8 + 16 * r["depth"]
+        title = _esc(r["title"])
+        if r["group"]:
+            a, b = r["span"] if r["span"] is not None else (-1, -2)
+            cells = "".join(
+                f'<td class="{cell_cls(i)}">'
+                + (f'<div class="g-bar g-grp{" g-l" if i == a else ""}{" g-r" if i == b else ""}"></div>' if a <= i <= b else "")
+                + "</td>"
+                for i in range(len(cols))
+            )
+            pct = int(round(100 * r["done"] / r["total"])) if r["total"] else 0
+            rows.append(
+                f'<tr class="g-row g-group g-d{min(r["depth"], 3)}" data-done="{1 if r["closed"] else 0}">'
+                f'<td class="g-id">{_esc(r["id"])}</td>'
+                f'<td class="g-t" style="padding-left:{pad_left}px"><b>{title}</b></td>'
+                f'<td class="g-o">{_esc(r["owner"])}</td>'
+                f'<td class="g-p"><span class="g-pb"><span style="width:{pct}%"></span></span>{r["done"]}/{r["total"]}</td>'
+                f"{cells}</tr>"
+            )
+        else:
+            fill, border, word, dash_spec = STATUS_STYLE.get(r["bar"], STATUS_STYLE["open"])
+            stale = r["stale"]
+            bar_cls = "g-bar" + (" g-stale" if stale else "")
+            tip = _esc(f"{r['id']} {r['title']} · {word}" + (f" · {_stale_text(stale)}" if stale else ""))
+            dash = "border-style:dashed;" if dash_spec else ""
+            cells = "".join(
+                f'<td class="{cell_cls(i)}">'
+                + (f'<div class="{bar_cls}" title="{tip}" style="background:{fill};border-color:{border};{dash}"></div>' if i == r["col"] else "")
+                + "</td>"
+                for i in range(len(cols))
+            )
+            tag = f' <span class="g-stale-tag">{_esc(_stale_text(stale))}</span>' if stale else ""
+            rows.append(
+                f'<tr class="g-row g-leaf" data-done="{1 if r["closed"] else 0}" data-focus="{_esc(r["id"])}">'
+                f'<td class="g-id">{_esc(r["id"])}</td>'
+                f'<td class="g-t" style="padding-left:{pad_left}px">{title}</td>'
+                f'<td class="g-o">{_esc(r["owner"])}</td>'
+                f'<td class="g-p">{_esc(word)}{tag}</td>'
+                f"{cells}</tr>"
+            )
+    return (
+        '<details class="panel wbs-chart" id="wbsChart" open>'
+        f'<summary><h2>{_esc(UI_TEXT["gantt_title"])}</h2></summary>'
+        f'<label class="g-toggle"><input type="checkbox" id="gHideDone" checked> {_esc(UI_TEXT["gantt_hide_done"])}</label>'
+        '<div class="wc-scroll"><table class="g-table"><thead><tr>'
+        + "".join(f"<th>{_esc(h)}</th>" for h in GANTT_FIXED_HEAD)
+        + f"{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div></details>"
+    )
+
+
+def _wave_box_html(info: dict[str, Any]) -> str:
+    text, ok = _plan_summary(info)
+    cls = "wave-box " + ("wb-none" if ok is None else "wb-ok" if ok else "wb-bad")
+    out = f'<div class="{cls}">{_esc(text)}'
+    if ok is False:
+        out += "<ul>" + "".join(f"<li>{_esc(v)}</li>" for v in info["plan"]["violations"]) + "</ul>"
+    return out + "</div>"
+
+
+def _card_rank(st: str, nid: str, ready: set[str], ready_gates: set[str]) -> int:
+    """Position of a card inside a wave column, following CARD_RANK_ORDER."""
+    if st == "open" and nid in ready:
+        key = "ready"
+    elif st == "waiting_gate" or (st == "open" and nid in ready_gates):
+        key = "waiting_gate"
+    else:
+        key = st
+    return CARD_RANK_ORDER.index(key) if key in CARD_RANK_ORDER else len(CARD_RANK_ORDER)
+
+
+_EXTRA_CSS = """
+details.panel > summary { cursor: pointer; list-style: none; }
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary h2 { display: inline; margin: 0; font-size: 16px; }
+details.panel > summary::before { content: "▾ "; color: var(--muted); }
+details.panel:not([open]) > summary::before { content: "▸ "; }
+.dag-controls { margin: 8px 0; }
+.wave-box { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; border: 1px solid; }
+.wave-box ul { margin: 6px 0 0; padding-left: 18px; }
+.wb-ok { background: @box_ok_fill@; border-color: @box_ok_border@; color: @box_ok_text@; }
+.wb-bad { background: @box_bad_fill@; border-color: @box_bad_border@; color: @box_bad_text@; }
+.wb-none { background: @box_none_fill@; border-color: @box_none_border@; color: @box_none_text@; }
+.dag-wrap, .dag-topscroll, .wc-scroll { overflow-x: scroll; }
+.dag-wrap::-webkit-scrollbar, .dag-topscroll::-webkit-scrollbar, .wc-scroll::-webkit-scrollbar { height: 12px; }
+.dag-wrap::-webkit-scrollbar-thumb, .dag-topscroll::-webkit-scrollbar-thumb, .wc-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+.dag-wrap::-webkit-scrollbar-track, .dag-topscroll::-webkit-scrollbar-track, .wc-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+.dag-topscroll { margin-bottom: 4px; }
+.dag-topscroll > div { height: 1px; }
+.g-toggle { display: inline-block; margin: 8px 0; font-size: 12px; color: #475569; }
+.g-table { border-collapse: collapse; font-size: 12.5px; min-width: 100%; }
+.g-table th { background: #e2e8f0; color: #1e293b; font-weight: 700; padding: 6px 8px; border: 1px solid #cbd5e1; white-space: nowrap; position: static; }
+.g-table th.g-cur { background: @current_header@; color: #fff; }
+.g-table td { border: 1px solid #e2e8f0; padding: 3px 8px; white-space: nowrap; height: 26px; vertical-align: middle; }
+.g-table td.g-t { max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.g-table td.g-c { padding: 0; width: 72px; min-width: 72px; }
+.g-table td.g-curcol { background: @current_fill@; }
+.g-group td { background: #f1f5f9; }
+.g-group.g-d0 td { background: #e2e8f0; }
+.g-group td.g-curcol { background: @current_group_fill@; }
+.g-leaf { cursor: pointer; }
+.g-leaf:hover td { background: @row_hover@; }
+.g-bar { height: 16px; margin: 0 3px; border: 1.5px solid; border-radius: 4px; }
+.g-bar.g-stale { outline: 2px solid @stale@; outline-offset: 1px; }
+.g-bar.g-grp { background: @edge@; border-color: @muted@; height: 8px; margin: 0; border-radius: 0; }
+.g-bar.g-grp.g-l { margin-left: 3px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+.g-bar.g-grp.g-r { margin-right: 3px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.g-p { color: #475569; }
+.g-pb { display: inline-block; width: 46px; height: 6px; background: #e2e8f0; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.g-pb > span { display: block; height: 100%; background: @border_done@; border-radius: 3px; }
+.g-stale-tag, .b-stale { display: inline-block; font-size: 11px; font-weight: 700; color: @stale_badge_text@; background: @stale_badge_fill@; border: 1px solid @stale@; border-radius: 99px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.wbs-chart:not(.g-showdone) tr[data-done="1"] { display: none; }
+tr.leaf.flash td { background: #fef08a; }
+.mb-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; }
+.mb-grid h3 { font-size: 13px; margin: 0 0 6px; }
+.mb-grid ul { margin: 0; padding-left: 18px; }
+.mb-grid li { margin: 4px 0; line-height: 1.5; font-size: 13px; }
+@media (max-width: 900px) { .mb-grid { grid-template-columns: 1fr; } }
+"""
+
+_ROOT_STATUS_VARS = _fill_accent(
+    "--done: #1d6b46; --done-bg: @fill_done@; --wip: #1d468a; --wip-bg: @fill_wip@;\n"
+    "  --ready: @border_ready@; --ready-bg: @fill_ready@; --gate: #9a3412; --gate-bg: @fill_waiting_gate@;\n"
+    "  --err: #991b1b; --err-bg: @fill_failed@; --warn: #854d0e; --warn-bg: @fill_blocked@;"
+)
+
+_JS_RENDER_DAG = r"""
+const UI = DATA.ui, STYLE = DATA.style, ACCENT = DATA.accent;
+const T = (key, vars = {}) => UI[key].replace(/\{(\w+)\}/g, (_, name) => vars[name]);
+
+function renderDag() {
+  const btn = document.getElementById("btnDagScope");
+  btn.textContent = T(dagActiveOnly ? "dag_scope_active" : "dag_scope_all");
+
+  let visible = LEAVES;
+  if (dagActiveOnly) {
+    const keep = new Set();
+    for (const n of LEAVES) {
+      if (n.status !== "done" && n.status !== "cancelled") {
+        keep.add(n.id);
+        for (const e of n.after) keep.add(e.id);
+      }
+    }
+    visible = LEAVES.filter(n => keep.has(n.id));
+    if (!visible.length) visible = LEAVES.slice(0, 30);
+  }
+
+  const visSet = new Set(visible.map(n => n.id));
+  const hasVisibleEdges = visible.some(n => n.after.some(e => visSet.has(e.id)));
+  const boxW = 204, boxH = 54, gapX = 44, gapY = 14, pad = 22;
+  const PLAN = DATA.plan;
+  const byRank = (a, b) => (a.rank - b.rank) || (a.order - b.order);
+  const pos = {};
+  let svgW = 680, svgH = 180;
+  let waveHeaders = "";
+
+  if (!PLAN.stored && !hasVisibleEdges && visible.length > 6) {
+    // Compact grid when no plan is stored and nothing is connected (avoids one very tall column).
+    const perRow = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(visible.length))));
+    const rowsN = Math.ceil(visible.length / perRow);
+    svgW = Math.max(680, pad * 2 + perRow * (boxW + 18));
+    svgH = Math.max(160, pad * 2 + 24 + rowsN * (boxH + gapY));
+    waveHeaders = `<text x="${pad}" y="${pad + 10}" font-size="11" font-weight="700" fill="${ACCENT.muted}">${T("dag_grid_title", { n: visible.length })}</text>`;
+    visible.slice().sort(byRank).forEach((n, idx) => {
+      const col = idx % perRow, row = Math.floor(idx / perRow);
+      pos[n.id] = { x: pad + col * (boxW + 18), y: pad + 24 + row * (boxH + gapY) };
+    });
+  } else {
+    const cols = new Map();
+    const holdCards = [];
+    for (const n of visible) {
+      if (n.col === "hold") { holdCards.push(n); continue; }
+      const key = n.col === "wave" ? n.wave : n.col;
+      if (!cols.has(key)) cols.set(key, []);
+      cols.get(key).push(n);
+    }
+    const waveKeys = [...cols.keys()].filter(k => typeof k === "number").sort((a, b) => a - b);
+    const colKeys = [...(cols.has("done") ? ["done"] : []), ...waveKeys];
+    for (const list of cols.values()) list.sort(byRank);
+    holdCards.sort(byRank);
+    const nCols = Math.max(1, colKeys.length);
+    // The finished-predecessor column may run longer than the wave columns without pushing the hold band down.
+    const waveRows = Math.max(1, ...colKeys.filter(k => k !== "done").map(k => cols.get(k).length));
+    const doneRows = cols.has("done") ? cols.get("done").length : 0;
+    const bodyTop = pad + 26;
+    const bodyBottom = bodyTop + waveRows * (boxH + gapY);
+    const c0 = colKeys[0] === "done" ? 1 : 0;
+    const per = Math.max(1, nCols - c0);
+    const holdRows = Math.ceil(holdCards.length / per);
+    const holdTop = bodyBottom + 12;
+    const holdBottom = holdCards.length ? holdTop + 26 + holdRows * (boxH + gapY) + 6 : bodyBottom;
+    svgW = Math.max(680, pad * 2 + nCols * (boxW + gapX));
+    svgH = Math.max(180, holdBottom, bodyTop + doneRows * (boxH + gapY)) + pad;
+    colKeys.forEach((key, ci) => {
+      const x = pad + ci * (boxW + gapX);
+      const isCur = PLAN.stored && key === PLAN.current;
+      let label;
+      if (key === "done") label = T("dag_done_col");
+      else if (isCur) label = T("dag_wave_current", { k: key });
+      else if (PLAN.stored && key < PLAN.current) label = T("dag_wave_past", { k: key });
+      else label = T("dag_wave", { k: key });
+      if (isCur) waveHeaders += `<rect class="cur-col" x="${x - 8}" y="${pad - 4}" width="${boxW + 16}" height="${bodyBottom - pad + 4}" rx="10" fill="${ACCENT.current_fill}" stroke="${ACCENT.current_border}"/>`;
+      waveHeaders += `<text class="col-head" x="${x + 4}" y="${pad + 12}" font-size="11" font-weight="700" fill="${isCur ? ACCENT.current_text : ACCENT.muted}">${label}</text>`;
+      cols.get(key).forEach((n, ri) => { pos[n.id] = { x, y: bodyTop + ri * (boxH + gapY) }; });
+    });
+    if (holdCards.length) {
+      const bx = pad + c0 * (boxW + gapX) - 10;
+      const bw = per * (boxW + gapX) - gapX + 20;
+      const bh = 26 + holdRows * (boxH + gapY) + 6;
+      waveHeaders += `<rect class="hold-band" x="${bx}" y="${holdTop - 6}" width="${bw}" height="${bh}" rx="10" fill="${ACCENT.hold_fill}" stroke="${ACCENT.hold_border}" stroke-dasharray="6,4"/>`;
+      waveHeaders += `<text class="hold-head" x="${bx + 12}" y="${holdTop + 12}" font-size="11" font-weight="700" fill="${ACCENT.hold_label}">${T("dag_hold_band", { label: PLAN.holdLabel, n: holdCards.length })}</text>`;
+      holdCards.forEach((n, i) => {
+        pos[n.id] = { x: pad + (c0 + i % per) * (boxW + gapX), y: holdTop + 26 + Math.floor(i / per) * (boxH + gapY) };
+      });
+    }
+  }
+
+  const styleOf = (n) => {
+    const st = STYLE[n.state] || STYLE.open;
+    return { f: st.fill, s: n.stale ? ACCENT.stale : st.border, d: st.dash };
+  };
+
+  let svg = `<svg class="dag" xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`;
+  svg += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${ACCENT.edge}"/></marker></defs>`;
+  svg += waveHeaders;
+
+  for (const n of visible) {
+    const to = pos[n.id];
+    for (const e of n.after) {
+      if (!visSet.has(e.id)) continue;
+      const fr = pos[e.id];
+      const x1 = fr.x + boxW, y1 = fr.y + boxH / 2;
+      const x2 = to.x, y2 = to.y + boxH / 2;
+      const cx = (x1 + x2) / 2;
+      const dash = e.type !== "requires-done" ? ' stroke-dasharray="5,3"' : '';
+      svg += `<path class="edge-p" data-from="${esc(e.id)}" data-to="${esc(n.id)}" d="M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}"${dash} marker-end="url(#arr)"/>`;
+    }
+  }
+
+  for (const n of visible) {
+    const p = pos[n.id];
+    const st = styleOf(n);
+    const shortTitle = n.title.length > 22 ? n.title.slice(0, 21) + "…" : n.title;
+    const sub = [n.owner || "", n.area ? "area:" + n.area : "", n.resources.length ? "res:" + n.resources.join(",") : ""].filter(Boolean).join(" · ").slice(0, 28);
+    svg += `<g class="node-g" data-id="${esc(n.id)}" data-state="${esc(n.state)}" data-col="${esc(n.col)}" transform="translate(${p.x},${p.y})"><title>${esc(n.id + " " + n.title + (n.stale ? " · " + n.stale : ""))}</title>`;
+    if (n.kind === "gate") {
+      const pts = `12,0 ${boxW - 12},0 ${boxW},${boxH / 2} ${boxW - 12},${boxH} 12,${boxH} 0,${boxH / 2}`;
+      svg += `<polygon points="${pts}" fill="${st.f}" stroke="${st.s}" stroke-width="1.8"/>`;
+    } else {
+      svg += `<rect width="${boxW}" height="${boxH}" rx="8" fill="${st.f}" stroke="${st.s}" stroke-width="1.8"${st.d ? ` stroke-dasharray="${st.d}"` : ""}/>`;
+    }
+    svg += `<text x="14" y="20" font-size="11.5" font-weight="700" fill="#0f172a">${esc(n.id)} · ${esc(shortTitle)}</text>`;
+    svg += `<text x="14" y="39" font-size="10.5" fill="${ACCENT.subtext}">${esc(sub || statusLabel(n)[0])}</text>`;
+    if (n.stale) {
+      svg += `<rect class="stale-tag" x="${boxW - 88}" y="-8" width="84" height="15" rx="7.5" fill="${ACCENT.stale_badge_fill}" stroke="${ACCENT.stale}"/>`;
+      svg += `<text x="${boxW - 46}" y="3" font-size="9.5" font-weight="700" fill="${ACCENT.stale_badge_text}" text-anchor="middle">${esc(n.stale)}</text>`;
+    }
+    svg += `</g>`;
+  }
+  svg += `</svg>`;
+  const wrap = document.getElementById("dagWrap");
+  wrap.innerHTML = svg;
+  const topBar = document.getElementById("dagTopScroll");
+  topBar.firstElementChild.style.width = svgW + "px";
+  topBar.onscroll = () => { wrap.scrollLeft = topBar.scrollLeft; };
+  wrap.onscroll = () => { topBar.scrollLeft = wrap.scrollLeft; };
+  wrap.querySelectorAll(".node-g").forEach(el => {
+    el.addEventListener("click", () => selectNode(el.dataset.id));
+  });
+  applySelectionHighlight();
+}
+"""
+
+_JS_FOCUS = r"""
+function focusNode(id) {
+  // Show the card in the tree table: clear filters, open its groups, select it, scroll to it.
+  filterMode = "all";
+  searchQuery = "";
+  document.getElementById("searchBox").value = "";
+  document.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+  let p = BY_ID[id]?.parent || "";
+  while (p) { collapsedGroups.delete(p); p = BY_ID[p]?.parent || ""; }
+  selectedId = id;
+  renderTable();
+  const row = document.querySelector(`tr.leaf[data-id="${CSS.escape(id)}"]`);
+  if (row) {
+    row.scrollIntoView({ block: "center" });
+    row.classList.add("flash");
+    setTimeout(() => row.classList.remove("flash"), 1200);
+  }
+}
+
+document.getElementById("gHideDone").addEventListener("change", (e) => {
+  document.getElementById("wbsChart").classList.toggle("g-showdone", !e.target.checked);
+});
+document.querySelectorAll("tr.g-leaf").forEach(tr => {
+  tr.addEventListener("click", () => focusNode(tr.dataset.focus));
+});
+"""
+
+
 def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
     meta = wbs.get_meta(data)
     raw_nodes = data.get("nodes") or []
@@ -104,6 +680,10 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         f"(`wip` {c['wip']} · `open` {c['open']}[이 중 `ready` {len(ready_tasks_set)}] · "
         f"`waiting_gate` {c['waiting_gate']} · `blocked` {c['blocked']} · `failed` {c['failed']} · `cancelled` {c['cancelled']})"
     )
+    plan_text, _plan_ok = _plan_summary(info)
+    lines.append(f"- Wave 계획: {plan_text}")
+    for v in info["plan"]["violations"]:
+        lines.append(f"  - {v}")
     baseline = meta.get("baseline") or {}
     if baseline.get("branch") or baseline.get("commit"):
         lines.append(
@@ -120,7 +700,10 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
 
     # Section 1: Question-driven HOTL Dashboard (only render rows for active questions!)
     gate_cell = ", ".join(f"`{x}`" for x in (info["waiting_gate"] + info["ready_gates"])) or "없음"
-    wip_cell = ", ".join(f"`{x}`" for x in info["wip"]) or "없음"
+    stale_map = _stale_by_id(info)
+    wip_cell = ", ".join(
+        f"`{x}`" + (f"({_stale_text(stale_map[x])})" if x in stale_map else "") for x in info["wip"]
+    ) or "없음"
     ready_items = []
     for x in info["ready_tasks"]:
         pipe = info["pipelined_ready"].get(x)
@@ -135,6 +718,9 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         f"| 진행 중 (`wip`) | {wip_cell} |",
         f"| 즉시 착수 가능 (`ready`) | {ready_cell} |",
     ]
+    if stale_map:
+        stale_cell = ", ".join(f"`{x}`({_stale_text(r)})" for x, r in stale_map.items())
+        lines.append(f"| 정체 의심 (`wip`, `>= {info['stale_hours']:g}h`) | {stale_cell} |")
     if qa["Q5_trust"] or info["waiting_gate"] or info["ready_gates"]:
         lines.append(f"| 승인/결정 대기 (`waiting_gate` / `ready_gate`) | {gate_cell} |")
     if info["ready_waiting_resource"]:
@@ -191,13 +777,7 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         lines += [
             "```mermaid",
             "flowchart TD",
-            "    classDef done fill:#e7f5ec,stroke:#257a52,color:#102638,stroke-width:2px;",
-            "    classDef active fill:#eaf1ff,stroke:#2454a3,color:#102638,stroke-width:2.5px;",
-            "    classDef gate fill:#fff6e6,stroke:#b86214,color:#102638,stroke-width:2px;",
-            "    classDef ready fill:#f0fdf4,stroke:#15803d,color:#102638,stroke-dasharray:5 3;",
-            "    classDef trouble fill:#fef2f2,stroke:#b91c1c,color:#102638,stroke-width:2px;",
-            "    classDef pending fill:#ffffff,stroke:#64748b,color:#102638;",
-            "    classDef cancelled fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;",
+            *_mermaid_classdefs(),
         ]
         grouped: dict[str, list[str]] = defaultdict(list)
         root_singles: list[str] = []
@@ -215,6 +795,8 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
                 tag = "READY"
             elif st == "open" and nid in ready_gates_set:
                 tag = "READY_GATE"
+            elif st == "wip" and nid in stale_map:
+                tag = "WIP STALE"
             else:
                 tag = st.upper()
             label = _mermaid_node_label(nid, n["title"], tag)
@@ -249,7 +831,7 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
             if st == "done":
                 cls = "done"
             elif st in ("blocked", "failed"):
-                cls = "trouble"
+                cls = st
             elif st == "wip":
                 cls = "active"
             elif st == "waiting_gate" or nid in ready_gates_set:
@@ -267,7 +849,23 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
     else:
         lines += ["(표시할 활성 노드가 없습니다.)", ""]
 
-    # Section 3: Dynamic-column Hierarchical WBS Table (omit completely empty optional columns!)
+    # Wave layout of the remaining work
+    plan = info["plan"]
+    if plan["by_wave"] or plan["hold"]:
+        lines += ["### Wave 배치 (남은 작업)", "", "| Wave | 카드 |", "| --- | --- |"]
+        for wave, ids in plan["by_wave"].items():
+            lines.append(f"| {_wave_title(wave, plan['current'])} | " + ", ".join(f"`{x}`" for x in ids) + " |")
+        if plan["hold"]:
+            lines.append(
+                f"| 보류: {_hold_label(data, info)} ({len(plan['hold'])}장) | "
+                + ", ".join(f"`{x}`" for x in plan["hold"]) + " |"
+            )
+        lines.append("")
+
+    # Section 3: staircase WBS (Gantt-like)
+    lines += ["## 3. WBS 간트 (Wave 축)", ""] + _gantt_markdown(data, info) + [""]
+
+    # Section 4: Dynamic-column Hierarchical WBS Table (omit completely empty optional columns!)
     has_people = any(n.get("owner") or n.get("verifier") or n.get("cross_verify") for n in nodes)
     has_ar = any(n.get("area") or n.get("exclusive_resources") or n.get("workspace") for n in nodes)
     has_tail = any(
@@ -285,7 +883,7 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         headers.append("상세 · 대기 · 증거")
 
     lines += [
-        "## 3. WBS 계층 트리 및 상태",
+        "## 4. WBS 계층 트리 및 상태",
         "",
         "| " + " | ".join(headers) + " |",
         "| " + " | ".join(["---"] * len(headers)) + " |",
@@ -362,13 +960,13 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         lines.append("| " + " | ".join(row) + " |")
     lines.append("")
 
-    # Section 4: Optional conflict / resource / bundle details
+    # Section 5: Optional conflict / resource / bundle details
     ex_res = meta.get("exclusive_resources") or {}
     all_res = list(ex_res.keys()) + sorted(
         {r.strip() for nid in order for r in (by_id[nid].get("exclusive_resources") or [])} - set(ex_res.keys())
     )
     if all_res or info["clashes"] or info["bundles"]:
-        lines += ["## 4. 충돌 · 배타 자원 · 묶음 상세", ""]
+        lines += ["## 5. 충돌 · 배타 자원 · 묶음 상세", ""]
         if all_res:
             lines += [
                 "### 배타 공유 자원 (동시 `wip` 금지)",
@@ -423,12 +1021,24 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
         for n in nodes
     )
 
+    plan = info["plan"]
+    stale_map = _stale_by_id(info)
+    hold_set = set(plan["hold"])
     payload_nodes = []
-    for n in nodes:
+    for idx, n in enumerate(nodes):
         nid = n["id"]
         is_grp = nid not in lids
         st = "" if is_grp else wbs.normalize_status(n.get("status") or "open")
         elist = wbs.normalize_edges(n) if not is_grp else []
+        if is_grp:
+            col = ""
+        elif st in wbs.FINISHED_STATUSES:
+            col = "done"
+        elif nid in hold_set:
+            col = "hold"
+        else:
+            col = "wave"
+        stale_row = stale_map.get(nid)
         payload_nodes.append({
             "id": nid,
             "title": n.get("title", ""),
@@ -440,7 +1050,14 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             "ready": (not is_grp) and st == "open" and (nid in ready_tasks_set),
             "readyGate": (not is_grp) and st == "open" and (nid in ready_gates_set),
             "pipelined": info["pipelined_ready"].get(nid, []),
-            "wave": info["wave_of"].get(nid, -1),
+            "wave": plan["wave_of"].get(nid),
+            "col": col,
+            "state": "" if is_grp else _dag_state(
+                st, n.get("kind") or "task", st == "open" and nid in ready_tasks_set, st == "open" and nid in ready_gates_set
+            ),
+            "order": idx,
+            "rank": 6 if is_grp else _card_rank(st, nid, ready_tasks_set, ready_gates_set),
+            "stale": None if stale_row is None else _stale_text(stale_row),
             "after": elist,
             "owner": n.get("owner") or "",
             "verifier": n.get("verifier") or "",
@@ -474,6 +1091,14 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
         "troubled": info["troubled"],
         "waitingResource": info["ready_waiting_resource"],
         "cols": {"people": has_people, "ar": has_ar, "tail": has_tail},
+        "style": {k: {"fill": v[0], "border": v[1], "label": v[2], "dash": v[3]} for k, v in STATUS_STYLE.items()},
+        "accent": ACCENT,
+        "ui": UI_TEXT,
+        "plan": {
+            "stored": plan["stored"],
+            "current": plan["current"],
+            "holdLabel": _hold_label(data, info),
+        },
     }
     safe_json = _safe_json_for_script(payload)
 
@@ -485,6 +1110,11 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             f'<div class="alert warn"><b>별 모양 대기:</b> <code>{_esc(s["id"])}</code> '
             f'{s["age_hours"]:.1f}h{via} — 대기자 {len(s["waiters"])}개({_esc(", ".join(s["waiters"]))}) · '
             f'{_esc(s["kind"])}: {_esc(s["what"])}</div>'
+        )
+    for sid, row in stale_map.items():
+        alert_items.append(
+            f'<div class="alert warn"><b>정체 의심 wip:</b> <code>{_esc(sid)}</code> '
+            f'{_esc(_stale_text(row))} · 담당 {_esc(row["owner"])}</div>'
         )
     for t in info["troubled"]:
         ds = ", ".join(t["downstream"]) if t["downstream"] else "없음"
@@ -510,6 +1140,12 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
         f'<div class="kpi"><div class="lbl">진행 중 (wip)</div><div class="val" style="color:var(--wip)">{c["wip"]}</div></div>',
         f'<div class="kpi"><div class="lbl">즉시 착수 가능 (ready)</div><div class="val" style="color:var(--ready)">{len(info["ready_tasks"])}</div></div>',
     ]
+    if c["wip"] and info.get("stale_hours") is not None:
+        stale_color = "var(--err)" if stale_map else "var(--done)"
+        kpi_cards.append(
+            f'<div class="kpi"><div class="lbl">정체 의심 (wip &ge;{info["stale_hours"]:g}h)</div>'
+            f'<div class="val" style="color:{stale_color}">{len(stale_map)}/{c["wip"]}</div></div>'
+        )
     if qa["Q5_trust"] or info["waiting_gate"] or info["ready_gates"]:
         kpi_cards.append(
             f'<div class="kpi"><div class="lbl">승인/결정 대기</div><div class="val" style="color:var(--gate)">{len(info["waiting_gate"]) + len(info["ready_gates"])}</div></div>'
@@ -525,12 +1161,12 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
 
     axis_html = ""
     if meta.get("axis") or meta.get("unknowns"):
-        parts = []
-        if meta.get("axis"):
-            parts.append("<div><b>기준 축:</b> " + " / ".join(_esc(x) for x in meta["axis"]) + "</div>")
-        if meta.get("unknowns"):
-            parts.append("<div><b>미확인 전제:</b> " + " · ".join(_esc(x) for x in meta["unknowns"]) + "</div>")
-        axis_html = '<section class="meta-box">' + "".join(parts) + "</section>"
+        lists = "".join(
+            f'<div><h3>{title}</h3><ul>' + "".join(f"<li>{_esc(x)}</li>" for x in items) + "</ul></div>"
+            for title, items in (("기준 축", meta.get("axis") or []), ("미확인 전제", meta.get("unknowns") or []))
+            if items
+        )
+        axis_html = f'<section class="meta-box mb-grid" id="metaBox">{lists}</section>'
 
     baseline = meta.get("baseline") or {}
     base_chip = ""
@@ -552,6 +1188,8 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
     if has_tail:
         th_cells.append("<th>상세 · 대기 · 증거</th>")
 
+    wave_box = _wave_box_html(info)
+    gantt_html = _gantt_html(data, info)
     default_active_only = "true" if len(info["order"]) > 36 else "false"
     title_esc = _esc(meta.get("title") or "DAG Manager WBS")
     goal_esc = _esc(meta.get("goal") or "")
@@ -566,9 +1204,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
 <style>
 :root {{
   --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569; --line: #e2e8f0;
-  --done: #1d6b46; --done-bg: #e7f5ec; --wip: #1d468a; --wip-bg: #eaf1ff;
-  --ready: #15803d; --ready-bg: #f0fdf4; --gate: #9a3412; --gate-bg: #fff6e6;
-  --err: #991b1b; --err-bg: #fef2f2; --warn: #854d0e; --warn-bg: #fef9c3;
+  {_ROOT_STATUS_VARS}
 }}
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }}
@@ -583,7 +1219,7 @@ h1 {{ margin: 0; font-size: 22px; }}
 .kpi .lbl {{ font-size: 12px; color: var(--muted); }}
 .kpi .val {{ font-size: 22px; font-weight: 700; margin-top: 2px; }}
 .pbar {{ height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 8px; }}
-.pbar > span {{ display: block; height: 100%; background: #257a52; width: {info['progress_pct']}%; }}
+.pbar > span {{ display: block; height: 100%; background: {_fill_accent('@border_done@')}; width: {info['progress_pct']}%; }}
 .alerts {{ display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }}
 .alert {{ padding: 8px 12px; border-radius: 8px; font-size: 13px; border: 1px solid transparent; }}
 .alert.warn {{ background: var(--warn-bg); border-color: #eab308; color: #713f12; }}
@@ -625,7 +1261,7 @@ tr.hidden {{ display: none; }}
 .b-done {{ background: var(--done-bg); color: var(--done); }}
 .b-wip {{ background: var(--wip-bg); color: var(--wip); }}
 .b-open {{ background: #f1f5f9; color: #475569; }}
-.b-ready {{ background: var(--ready-bg); color: var(--ready); border: 1px dashed #15803d; }}
+.b-ready {{ background: var(--ready-bg); color: var(--ready); border: 1px dashed var(--ready); }}
 .b-waiting_gate {{ background: var(--gate-bg); color: var(--gate); }}
 .b-blocked {{ background: var(--warn-bg); color: var(--warn); }}
 .b-failed {{ background: var(--err-bg); color: var(--err); }}
@@ -634,6 +1270,7 @@ tr.hidden {{ display: none; }}
 .tag.clash {{ background: var(--err-bg); color: var(--err); }}
 code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }}
 .legend {{ font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }}
+{_fill_accent(_EXTRA_CSS)}
 @media (max-width: 640px) {{
   .wrap {{ padding: 12px 10px 28px; }}
   h1 {{ font-size: 18px; }}
@@ -651,31 +1288,26 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
     </div>
   </header>
 
-  <section class="kpis">{''.join(kpi_cards)}</section>
-  {f'<section class="alerts">{alerts_html}</section>' if alerts_html else ''}
-  {axis_html}
+  <section class="kpis" id="kpis">{''.join(kpi_cards)}</section>
 
-  <section class="panel">
-    <div class="panel-head">
-      <h2>선결조건 DAG (노드 클릭 시 선행·후속 체인 강조)</h2>
-      <div class="controls">
-        <button class="btn" id="btnDagScope" type="button"></button>
-        <button class="btn" id="btnClearSel" type="button">선택 해제</button>
-      </div>
+  <details class="panel" id="dagPanel" open>
+    <summary><h2>선결조건 DAG (노드 클릭 시 선행·후속 체인 강조)</h2></summary>
+    {wave_box}
+    <div class="controls dag-controls">
+      <button class="btn" id="btnDagScope" type="button"></button>
+      <button class="btn" id="btnClearSel" type="button">선택 해제</button>
     </div>
     <div class="legend" style="margin-bottom:8px">
-      <span><b style="color:#d97706">■</b> 선행(upstream)</span>
-      <span><b style="color:#0284c7">■</b> 후속(downstream)</span>
-      <span><b style="color:#257a52">■</b> 완료</span>
-      <span><b style="color:#2454a3">■</b> 진행 중</span>
-      <span><b style="color:#15803d">┄</b> 즉시 가능(ready)</span>
-      <span><b style="color:#b86214">⬡</b> 게이트</span>
+{_legend_html()}
     </div>
+    <div class="dag-topscroll" id="dagTopScroll"><div></div></div>
     <div class="dag-wrap" id="dagWrap"></div>
     <div class="inspector" id="inspector"></div>
-  </section>
+  </details>
 
-  <section class="panel">
+  {gantt_html}
+
+  <section class="panel" id="wbsTree">
     <div class="panel-head">
       <h2>WBS 계층 트리</h2>
       <div class="controls">
@@ -695,6 +1327,9 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
       </table>
     </div>
   </section>
+
+  {axis_html}
+  {f'<section class="alerts" id="alerts">{alerts_html}</section>' if alerts_html else ''}
 </div>
 
 <script>
@@ -740,124 +1375,13 @@ function esc(s) {{
 }}
 
 function statusLabel(n) {{
-  if (n.ready) return ['즉시 가능', 'b-ready'];
-  if (n.readyGate) return ['게이트 상정 가능', 'b-waiting_gate'];
-  const map = {{
-    done: ['완료', 'b-done'], wip: ['진행 중', 'b-wip'], open: ['열림', 'b-open'],
-    waiting_gate: ['결정/승인 대기', 'b-waiting_gate'], blocked: ['차단/보류', 'b-blocked'],
-    failed: ['실패', 'b-failed'], cancelled: ['취소', 'b-cancelled']
-  }};
-  return map[n.status] || [n.status, 'b-open'];
+  if (n.ready) return [DATA.style.ready.label, 'b-ready'];
+  if (n.readyGate) return [DATA.style.ready_gate.label, 'b-waiting_gate'];
+  const st = DATA.style[n.status];
+  return st ? [st.label, 'b-' + n.status] : [n.status, 'b-open'];
 }}
 
-function renderDag() {{
-  const btn = document.getElementById("btnDagScope");
-  btn.textContent = dagActiveOnly ? "DAG: 활성 노드만 (전체 보기)" : "DAG: 전체 보기 (활성만 보기)";
-
-  let visible = LEAVES;
-  if (dagActiveOnly) {{
-    const keep = new Set();
-    for (const n of LEAVES) {{
-      if (n.status !== "done" && n.status !== "cancelled") {{
-        keep.add(n.id);
-        for (const e of n.after) keep.add(e.id);
-      }}
-    }}
-    visible = LEAVES.filter(n => keep.has(n.id));
-    if (!visible.length) visible = LEAVES.slice(0, 30);
-  }}
-
-  const visSet = new Set(visible.map(n => n.id));
-  const hasVisibleEdges = visible.some(n => n.after.some(e => visSet.has(e.id)));
-  const boxW = 204, boxH = 54, gapX = 44, gapY = 14, pad = 22;
-  const pos = {{}};
-  let svgW = 680, svgH = 180;
-  let waveHeaders = "";
-
-  if (!hasVisibleEdges && visible.length > 6) {{
-    // Compact grid layout when visible nodes have no edges (prevents 2,400px tall single column)
-    const perRow = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(visible.length))));
-    const rowsN = Math.ceil(visible.length / perRow);
-    svgW = Math.max(680, pad * 2 + perRow * (boxW + 18));
-    svgH = Math.max(160, pad * 2 + 24 + rowsN * (boxH + gapY));
-    waveHeaders = `<text x="${{pad}}" y="${{pad + 10}}" font-size="11" font-weight="700" fill="#64748b">독립 활성 노드 (${{visible.length}}개 · 열린 선행 간선 없음)</text>`;
-    visible.forEach((n, idx) => {{
-      const col = idx % perRow, row = Math.floor(idx / perRow);
-      pos[n.id] = {{ x: pad + col * (boxW + 18), y: pad + 24 + row * (boxH + gapY) }};
-    }});
-  }} else {{
-    const cols = new Map();
-    for (const n of visible) {{
-      const w = Math.max(0, n.wave);
-      if (!cols.has(w)) cols.set(w, []);
-      cols.get(w).push(n);
-    }}
-    const waveKeys = [...cols.keys()].sort((a,b) => a - b);
-    const maxRows = Math.max(1, ...waveKeys.map(k => cols.get(k).length));
-    svgW = Math.max(680, pad * 2 + waveKeys.length * (boxW + gapX));
-    svgH = Math.max(180, pad * 2 + 26 + maxRows * (boxH + gapY));
-    waveKeys.forEach((wk, ci) => {{
-      const x = pad + ci * (boxW + gapX);
-      waveHeaders += `<text x="${{x + 4}}" y="${{pad + 12}}" font-size="11" font-weight="700" fill="#64748b">Wave ${{wk}}</text>`;
-      cols.get(wk).forEach((n, ri) => {{
-        pos[n.id] = {{ x, y: pad + 26 + ri * (boxH + gapY) }};
-      }});
-    }});
-  }}
-
-  const styleOf = (n) => {{
-    if (n.status === "done") return {{ f: "#e7f5ec", s: "#257a52", d: "" }};
-    if (n.status === "failed") return {{ f: "#fef2f2", s: "#dc2626", d: "" }};
-    if (n.status === "blocked") return {{ f: "#fef9c3", s: "#ca8a04", d: "" }};
-    if (n.status === "wip") return {{ f: "#eaf1ff", s: "#2454a3", d: "" }};
-    if (n.status === "waiting_gate" || n.readyGate || n.kind === "gate") return {{ f: "#fff6e6", s: "#b86214", d: "" }};
-    if (n.ready) return {{ f: "#f0fdf4", s: "#15803d", d: "5,3" }};
-    if (n.status === "cancelled") return {{ f: "#f8fafc", s: "#94a3b8", d: "4,4" }};
-    return {{ f: "#ffffff", s: "#64748b", d: "" }};
-  }};
-
-  let svg = `<svg class="dag" xmlns="http://www.w3.org/2000/svg" width="${{svgW}}" height="${{svgH}}" viewBox="0 0 ${{svgW}} ${{svgH}}">`;
-  svg += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs>`;
-  svg += waveHeaders;
-
-  for (const n of visible) {{
-    const to = pos[n.id];
-    for (const e of n.after) {{
-      if (!visSet.has(e.id)) continue;
-      const fr = pos[e.id];
-      const x1 = fr.x + boxW, y1 = fr.y + boxH / 2;
-      const x2 = to.x, y2 = to.y + boxH / 2;
-      const cx = (x1 + x2) / 2;
-      const dash = e.type !== "requires-done" ? ' stroke-dasharray="5,3"' : '';
-      svg += `<path class="edge-p" data-from="${{esc(e.id)}}" data-to="${{esc(n.id)}}" d="M${{x1}},${{y1}} C${{cx}},${{y1}} ${{cx}},${{y2}} ${{x2}},${{y2}}"${{dash}} marker-end="url(#arr)"/>`;
-    }}
-  }}
-
-  for (const n of visible) {{
-    const p = pos[n.id];
-    const st = styleOf(n);
-    const shortTitle = n.title.length > 22 ? n.title.slice(0, 21) + "…" : n.title;
-    const sub = [n.owner || "", n.area ? "area:" + n.area : "", n.resources.length ? "res:" + n.resources.join(",") : ""].filter(Boolean).join(" · ").slice(0, 28);
-    svg += `<g class="node-g" data-id="${{esc(n.id)}}" transform="translate(${{p.x}},${{p.y}})">`;
-    if (n.kind === "gate") {{
-      const pts = `12,0 ${{boxW - 12}},0 ${{boxW}},${{boxH / 2}} ${{boxW - 12}},${{boxH}} 12,${{boxH}} 0,${{boxH / 2}}`;
-      svg += `<polygon points="${{pts}}" fill="${{st.f}}" stroke="${{st.s}}" stroke-width="1.8"/>`;
-    }} else {{
-      svg += `<rect width="${{boxW}}" height="${{boxH}}" rx="8" fill="${{st.f}}" stroke="${{st.s}}" stroke-width="1.8"${{st.d ? ` stroke-dasharray="${{st.d}}"` : ""}}/>`;
-    }}
-    svg += `<text x="14" y="20" font-size="11.5" font-weight="700" fill="#0f172a">${{esc(n.id)}} · ${{esc(shortTitle)}}</text>`;
-    svg += `<text x="14" y="39" font-size="10.5" fill="#475569">${{esc(sub || statusLabel(n)[0])}}</text>`;
-    svg += `</g>`;
-  }}
-  svg += `</svg>`;
-  const wrap = document.getElementById("dagWrap");
-  wrap.innerHTML = svg;
-  wrap.querySelectorAll(".node-g").forEach(el => {{
-    el.addEventListener("click", () => selectNode(el.dataset.id));
-  }});
-  applySelectionHighlight();
-}}
-
+{_JS_RENDER_DAG}
 function leafMatches(n) {{
   let matchFilter = true;
   if (filterMode === "ready") matchFilter = n.ready;
@@ -908,7 +1432,7 @@ function renderTable() {{
     const [lbl, bcls] = statusLabel(n);
     const afterTxt = n.after.map(e => e.type !== "requires-done" ? `${{e.id}}(${{e.type}})` : e.id).join(", ") || "-";
     const badges = [n.queue ? `<span class="tag">Q:${{esc(n.queue)}}</span>` : "", n.pr ? `<span class="tag">${{esc(n.pr)}}</span>` : ""].filter(Boolean).join(" ");
-    let cells = `<td><code>${{esc(n.id)}}</code></td><td style="padding-left:${{8 + n.depth * 16}}px">${{esc(n.title)}}${{badges ? " " + badges : ""}}</td><td><span class="badge ${{bcls}}">${{lbl}}</span></td><td><code>${{esc(afterTxt)}}</code></td>`;
+    let cells = `<td><code>${{esc(n.id)}}</code></td><td style="padding-left:${{8 + n.depth * 16}}px">${{esc(n.title)}}${{badges ? " " + badges : ""}}</td><td><span class="badge ${{bcls}}">${{lbl}}</span>${{n.stale ? ` <span class="b-stale">${{esc(n.stale)}}</span>` : ""}}</td><td><code>${{esc(afterTxt)}}</code></td>`;
     if (DATA.cols.people) {{
       cells += `<td>${{esc(n.owner || "-")}}${{n.verifier ? " / " + esc(n.verifier) : ""}}</td>`;
     }}
@@ -1026,6 +1550,7 @@ document.querySelectorAll("[data-filter]").forEach(btn => {{
 
 renderDag();
 renderTable();
+{_JS_FOCUS}
 </script>
 </body>
 </html>

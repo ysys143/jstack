@@ -5,6 +5,7 @@
 - 갱신 시각: `2026-12-03T14:20:00+09:00`
 - 목표: 관리자가 검색 결과를 승인된 열 구성으로 CSV로 내려받을 수 있게 한다.
 - 전체 진척률(잎 기준): **1/6 (16.7%)** (`wip` 0 · `open` 5[이 중 `ready` 2] · `waiting_gate` 0 · `blocked` 0 · `failed` 0 · `cancelled` 0)
+- Wave 계획: 계획 미저장 · 화면용 배치(폭 5)
 - 잔여 크리티컬 패스 (4단계): `2.1 -> 3.1 -> 3.2 -> 3.3`
 
 ## 1. 실시간 HOTL 대시보드
@@ -24,9 +25,10 @@ flowchart TD
     classDef active fill:#eaf1ff,stroke:#2454a3,color:#102638,stroke-width:2.5px;
     classDef gate fill:#fff6e6,stroke:#b86214,color:#102638,stroke-width:2px;
     classDef ready fill:#f0fdf4,stroke:#15803d,color:#102638,stroke-dasharray:5 3;
-    classDef trouble fill:#fef2f2,stroke:#b91c1c,color:#102638,stroke-width:2px;
+    classDef blocked fill:#fef9c3,stroke:#ca8a04,color:#102638,stroke-width:2px;
+    classDef failed fill:#fef2f2,stroke:#dc2626,color:#102638,stroke-width:2px;
     classDef pending fill:#ffffff,stroke:#64748b,color:#102638;
-    classDef cancelled fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
+    classDef cancelled fill:#f8fafc,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
     subgraph SG_1["요구사항 확정"]
         N_1_2e_1{"1.1 CSV 열과 샘플 데이터 확정 (DONE)"}
     end
@@ -53,7 +55,30 @@ flowchart TD
     class N_3_2e_3 pending;
 ```
 
-## 3. WBS 계층 트리 및 상태
+### Wave 배치 (남은 작업)
+
+| Wave | 카드 |
+| --- | --- |
+| Wave 0 | `2.1`, `2.2` |
+| Wave 1 | `3.1` |
+| Wave 2 | `3.2` |
+| Wave 3 | `3.3` |
+
+## 3. WBS 간트 (Wave 축)
+
+| WBS | 항목 | 담당 | 상태 · 진척 | 완료 | W0 | W1 | W2 | W3 | 보류 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `2` | **병렬 구현** |  | **0/2** |  | ▬▬ |  |  |  |  |
+| `2.1` | &nbsp;&nbsp;CSV 생성 API 구현 | 백엔드 | `open` |  | ██ |  |  |  |  |
+| `2.2` | &nbsp;&nbsp;내려받기 버튼과 오류 상태 구현 | 프런트엔드 | `open` |  | ██ |  |  |  |  |
+| `3` | **검증과 배포** |  | **0/3** |  |  | ▬▬ | ▬▬ | ▬▬ |  |
+| `3.1` | &nbsp;&nbsp;CSV 다운로드 통합 검증 | 검증 담당 | `open` |  |  | ██ |  |  |  |
+| `3.2` | &nbsp;&nbsp;배포 승인 | 제품 담당 | `open` |  |  |  | ██ |  |  |
+| `3.3` | &nbsp;&nbsp;승인 범위에 배포 | 배포 담당 | `open` |  |  |  |  | ██ |  |
+
+> 끝난 항목 1개와 모두 끝난 그룹 1개는 숨겼습니다. 전체는 아래 계층 트리를 보세요.
+
+## 4. WBS 계층 트리 및 상태
 
 | 코드 | 작업명 | 상태 / 진척 | 선행 (`after`) | 담당 · 검증 | 영역 / 자원 | 상세 · 대기 · 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
