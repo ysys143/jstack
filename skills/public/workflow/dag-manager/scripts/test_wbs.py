@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import timedelta
 import json
 import os
 import shutil
@@ -488,7 +489,7 @@ class UnifiedDagManagerTest(unittest.TestCase):
                 r1 = subprocess.run([sys.executable, cli, "status", str(wjson), "--json"], capture_output=True, text=True, env=env)
                 self.assertEqual(r1.returncode, 0, r1.stderr)
                 r2 = subprocess.run(
-                    [sys.executable, cli, "render", str(wjson), "--md", str(md_p), "--html", str(html_p)],
+                    [sys.executable, cli, "render", str(wjson), "--md", str(md_p), "--html", str(html_p), "--now", "2026-12-04 10:00"],
                     capture_output=True, text=True, env=env,
                 )
                 self.assertEqual(r2.returncode, 0, r2.stderr)
@@ -672,6 +673,365 @@ q = "ship?"
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.split(), ["1.1"])
+
+
+NOW = "2026-12-08 12:00"
+
+
+def card(nid: str, status: str = "open", after: tuple[str, ...] = (), **extra) -> dict:
+    node = {"id": nid, "title": f"카드 {nid}", "status": status, **extra}
+    if after:
+        node["after"] = list(after)
+    return node
+
+
+def plan_doc(*nodes: dict, **meta) -> dict:
+    return {"version": 2, "meta": {"title": "Wave 계획 시험", **meta}, "nodes": list(nodes)}
+
+
+def fresh(hours_ago: float) -> str:
+    return (wbs.parse_timestamp(NOW) - timedelta(hours=hours_ago)).isoformat()
+
+
+def waves(doc: dict) -> dict[str, int]:
+    return {n["id"]: n["plan_wave"] for n in doc["nodes"] if "plan_wave" in n}
+
+
+class WavePlanTest(unittest.TestCase):
+    def cli(self, *argv: str, cwd: str | None = None) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, "-I", str(SCRIPT_DIR / "wbs.py"), *argv], capture_output=True, text=True, cwd=cwd)
+
+    # --- remaining-work wave numbering (no stored plan) ---
+    def test_display_waves_count_only_remaining_work(self) -> None:
+        d = plan_doc(
+            card("d1", "done", evidence=["ok"]),
+            card("a", "open", ("d1",)),
+            card("b", "open", ("a",)),
+            card("c", "wip", ("d1",), last_activity_at=fresh(0.5)),
+            card("e"),
+            card("x", "blocked"),
+            card("y", "open", ("x",)),
+        )
+        self.assertEqual(wbs.validate_wbs(d), [])
+        info = wbs.analyze_wbs(d)
+        plan = info["plan"]
+        self.assertFalse(plan["stored"])
+        self.assertEqual(plan["wave_of"], {"a": 0, "b": 1, "c": 0, "e": 0, "y": 1})
+        self.assertEqual(plan["hold"], ["x"])
+        # Structural depth (all predecessors, any status) is unchanged for compatibility.
+        self.assertEqual(info["wave_of"]["a"], 1)
+        self.assertEqual(info["wave_of"]["b"], 2)
+        self.assertEqual(info["wave_of"]["c"], 1)
+
+    def test_critical_path_does_not_depend_on_stored_plan(self) -> None:
+        d = plan_doc(card("a"), card("b", "open", ("a",)), card("c", "open", ("b",)), card("s1"), card("s2"))
+        before = wbs.analyze_wbs(d)["critical_path"]
+        planned = copy.deepcopy(d)
+        wbs.assign_plan_waves(planned, width=1)
+        self.assertEqual(wbs.analyze_wbs(planned)["critical_path"], before)
+        self.assertEqual(before, ["a", "b", "c"])
+
+    # --- Coffman-Graham layering ---
+    def test_plan_coffman_graham_width_and_precedence(self) -> None:
+        d = plan_doc(
+            card("c1"), card("c2", "open", ("c1",)), card("c3", "open", ("c2",)),
+            card("s1"), card("s2"), card("s3"),
+        )
+        assigned = wbs.assign_plan_waves(d, width=2)
+        self.assertEqual(len(assigned), 6)
+        self.assertEqual(waves(d), {"c1": 0, "s1": 0, "c2": 1, "s2": 1, "c3": 2, "s3": 2})
+        self.assertEqual(d["meta"]["current_wave"], 0)
+        self.assertEqual(wbs.plan_violations(d), [])
+        counts: dict[int, int] = {}
+        for w in waves(d).values():
+            counts[w] = counts.get(w, 0) + 1
+        self.assertTrue(all(v <= 2 for v in counts.values()))
+
+    def test_plan_width_one_and_wide_dag_keeps_precedence(self) -> None:
+        nodes = [card("r")] + [card(f"m{i}", "open", ("r",)) for i in range(5)] + [card("t", "open", tuple(f"m{i}" for i in range(5)))]
+        d = plan_doc(*nodes)
+        wbs.assign_plan_waves(d, width=3)
+        w = waves(d)
+        self.assertEqual(w["r"], 0)
+        self.assertTrue(all(w[f"m{i}"] > w["r"] for i in range(5)))
+        self.assertTrue(w["t"] > max(w[f"m{i}"] for i in range(5)))
+        for wave in set(w.values()):
+            self.assertLessEqual(sum(1 for v in w.values() if v == wave), 3)
+        with self.assertRaises(ValueError):
+            wbs.assign_plan_waves(copy.deepcopy(d), width=0)
+
+    def test_plan_pins_wip_to_current_wave_and_counts_gates(self) -> None:
+        d = plan_doc(
+            card("w1", "wip", last_activity_at=fresh(1)), card("w2", "wip", last_activity_at=fresh(1)),
+            card("w3", "wip", last_activity_at=fresh(1)),
+            card("g", "waiting_gate", kind="gate"), card("o1"), card("o2"),
+        )
+        wbs.assign_plan_waves(d, width=2)
+        w = waves(d)
+        self.assertEqual([w["w1"], w["w2"], w["w3"]], [0, 0, 0])  # three wip in a width-2 wave
+        self.assertTrue(all(w[x] >= 1 for x in ("g", "o1", "o2")))  # the wave is already full
+        d2 = plan_doc(card("w1", "wip", last_activity_at=fresh(1)), card("o"), current_wave=2)
+        wbs.assign_plan_waves(d2, width=5)
+        self.assertEqual(waves(d2), {"w1": 2, "o": 2})
+
+    def test_plan_puts_cards_waiting_on_blocked_after_every_planned_wave(self) -> None:
+        d = plan_doc(
+            card("x", "blocked"), card("y", "open", ("x",)), card("z", "open", ("y",)),
+            card("f1"), card("f2"), card("f3"),
+        )
+        wbs.assign_plan_waves(d, width=1)
+        w = waves(d)
+        self.assertNotIn("x", w)  # held cards are never planned
+        self.assertEqual({k: w[k] for k in ("f1", "f2", "f3")}, {"f1": 0, "f2": 1, "f3": 2})
+        self.assertEqual((w["y"], w["z"]), (3, 4))
+        self.assertEqual(wbs.plan_violations(d), [])
+        failed = plan_doc(card("x", "failed"), card("y", "open", ("x",)), card("f"))
+        wbs.assign_plan_waves(failed, width=5)
+        self.assertNotIn("x", waves(failed))
+        self.assertGreater(waves(failed)["y"], waves(failed)["f"])
+
+    def test_plan_cli_idempotent_never_moves_and_assigns_only_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wbs.json"
+            d = plan_doc(card("a"), card("b", "open", ("a",)), card("c"), card("d"))
+            path.write_text(json.dumps(d), encoding="utf-8")
+            first = self.cli("plan", str(path), "--width", "2")
+            self.assertEqual(first.returncode, 0, first.stderr)
+            planned = path.read_bytes()
+            second = self.cli("plan", str(path), "--width", "2")
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertIn("배정할 카드 없음", second.stdout)
+            self.assertEqual(path.read_bytes(), planned)  # nothing rewritten
+            # Hand-place a card far away, add a new card: the hand placement stays, the new card is planned.
+            self.assertEqual(self.cli("update", str(path), "--id", "c", "--plan-wave", "7").returncode, 0)
+            self.assertEqual(self.cli("add", str(path), "--id", "e", "--title", "새 카드").returncode, 0)
+            self.assertEqual(self.cli("plan", str(path), "--width", "2").returncode, 0)
+            after = {n["id"]: n.get("plan_wave") for n in json.loads(path.read_text(encoding="utf-8"))["nodes"]}
+            self.assertEqual(after["c"], 7)
+            self.assertEqual({k: after[k] for k in ("a", "b", "d")}, {k: waves(json.loads(planned))[k] for k in ("a", "b", "d")})
+            self.assertIsNotNone(after["e"])
+            # `add` and `update` do not block on the plan invariants but say so.
+            added = self.cli("add", str(path), "--id", "f", "--title", "또 새 카드")
+            self.assertEqual(added.returncode, 0)
+            self.assertIn("I3 f", added.stderr)
+            self.assertEqual(self.cli("update", str(path), "--id", "c", "--clear-plan-wave").returncode, 0)
+
+    # --- advance ---
+    def test_advance_refuses_with_white_cards_then_allows_after_start(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wbs.json"
+            d = plan_doc(
+                card("a"), card("b"), card("g", "waiting_gate", kind="gate"), card("w", "wip", last_activity_at=fresh(0.1)),
+                card("n", "open", ("a",)),
+            )
+            path.write_text(json.dumps(d), encoding="utf-8")
+            self.assertEqual(self.cli("advance", str(path)).returncode, 2)  # no plan yet
+            self.assertEqual(self.cli("plan", str(path), "--width", "3").returncode, 0)
+            planned = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(waves(planned)["a"], 0)
+            snap = path.read_bytes()
+            refused = self.cli("advance", str(path))
+            self.assertEqual(refused.returncode, wbs.EXIT_PLAN_REFUSED)
+            self.assertEqual(wbs.EXIT_PLAN_REFUSED, 5)
+            self.assertIn("a", refused.stderr)
+            self.assertNotIn("g (Wave", refused.stderr)  # a gate waiting for a decision is not a white card
+            self.assertNotIn("w (Wave", refused.stderr)  # neither is a started card
+            self.assertEqual(path.read_bytes(), snap)
+            white = [x for x in ("a", "b") if waves(planned)[x] <= 0]
+            for nid in white:
+                self.assertEqual(self.cli("update", str(path), "--id", nid, "--status", "wip").returncode, 0)
+            ok = self.cli("advance", str(path))
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["meta"]["current_wave"], 1)
+
+    # --- invariants, each caught by a mutation ---
+    def planned_doc(self) -> dict:
+        d = plan_doc(card("a"), card("b", "open", ("a",)), card("c", "open", ("b",)), card("s"), current_wave=0)
+        wbs.assign_plan_waves(d, width=2)
+        self.assertEqual(wbs.plan_violations(d), [])
+        self.assertEqual(wbs.validate_wbs(d), [])
+        return d
+
+    def test_invariant_i1_white_card_before_current_wave(self) -> None:
+        d = self.planned_doc()
+        d["meta"]["current_wave"] = 1  # a and s still sit in Wave 0 and are not started
+        bad = wbs.plan_violations(d)
+        self.assertTrue(any(v.startswith("I1 a:") for v in bad), bad)
+        # A started card in an earlier wave is not a violation.
+        for n in d["nodes"]:
+            if n["id"] in ("a", "s"):
+                n["status"] = "wip"
+                n["last_activity_at"] = fresh(0.1)
+        self.assertFalse([v for v in wbs.plan_violations(d) if v.startswith("I1")])
+
+    def test_invariant_i2_predecessor_must_be_in_earlier_wave(self) -> None:
+        d = self.planned_doc()
+        by = {n["id"]: n for n in d["nodes"]}
+        by["b"]["plan_wave"] = by["a"]["plan_wave"]
+        bad = wbs.plan_violations(d)
+        self.assertTrue(any(v.startswith("I2 b:") and "a" in v for v in bad), bad)
+        by["b"]["plan_wave"] = by["a"]["plan_wave"] - 1 if by["a"]["plan_wave"] else 0
+        self.assertTrue(any(v.startswith("I2 b:") for v in wbs.plan_violations(d)))
+
+    def test_invariant_i3_every_open_card_needs_plan_wave_once_a_plan_exists(self) -> None:
+        d = self.planned_doc()
+        next(n for n in d["nodes"] if n["id"] == "s").pop("plan_wave")
+        self.assertEqual([v.split(":")[0] for v in wbs.plan_violations(d)], ["I3 s"])
+        # A blocked or finished card needs none.
+        by = {n["id"]: n for n in d["nodes"]}
+        by["s"]["status"] = "blocked"
+        self.assertEqual(wbs.plan_violations(d), [])
+        by["s"]["status"] = "done"
+        self.assertEqual(wbs.plan_violations(d), [])
+
+    def test_validate_cli_fails_on_invariants_and_field_types(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wbs.json"
+            d = self.planned_doc()
+            path.write_text(json.dumps(d), encoding="utf-8")
+            ok = self.cli("validate", str(path))
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertIn("불변식 통과", ok.stdout)
+            for label, mutate in (
+                ("I1", lambda x: x["meta"].__setitem__("current_wave", 3)),
+                ("I2", lambda x: next(n for n in x["nodes"] if n["id"] == "c").__setitem__("plan_wave", 0)),
+                ("I3", lambda x: next(n for n in x["nodes"] if n["id"] == "s").pop("plan_wave")),
+            ):
+                broken = copy.deepcopy(d)
+                mutate(broken)
+                path.write_text(json.dumps(broken), encoding="utf-8")
+                r = self.cli("validate", str(path))
+                self.assertEqual(r.returncode, 2, label)
+                self.assertIn(label, r.stderr)
+            for bad in (-1, True, "2", 1.5):
+                broken = copy.deepcopy(d)
+                broken["nodes"][0]["plan_wave"] = bad
+                self.assertTrue(any("plan_wave" in e for e in wbs.validate_wbs(broken)), bad)
+            broken = copy.deepcopy(d)
+            broken["meta"]["current_wave"] = -1
+            self.assertTrue(any("current_wave" in e for e in wbs.validate_wbs(broken)))
+            grouped = plan_doc({"id": "g", "title": "그룹", "kind": "group", "plan_wave": 1}, card("g.1"))
+            self.assertTrue(any("g:" in e and "plan_wave" in e for e in wbs.validate_wbs(grouped)))
+
+    def test_old_files_without_a_plan_validate_and_render(self) -> None:
+        d = make_base()
+        self.assertFalse(wbs.plan_stored(d))
+        self.assertEqual(wbs.plan_violations(d), [])
+        info = wbs.analyze_wbs(d, stale_hours=2.0)
+        html_text = render_views.render_html(d, info)
+        md_text = render_views.render_markdown(d, info)
+        self.assertIn("wave-box wb-none", html_text)
+        self.assertIn("- Wave 계획: 저장된 계획 없음", md_text)
+        self.assertIn("## 3. WBS 간트", md_text)
+        r = self.cli("validate", str(SCRIPT_DIR.parent / "guide" / "wbs.json"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    # --- views ---
+    def view_doc(self) -> dict:
+        d = plan_doc(
+            {"id": "1", "title": "그룹 하나", "kind": "group"},
+            card("1.1", "done", evidence=["ok"]),
+            card("1.2", "wip", ("1.1",), owner="lane-a", last_activity_at=fresh(30)),
+            card("1.3", "wip", ("1.1",), owner="lane-b", last_activity_at=fresh(0.5)),
+            card("1.4", "open", ("1.2",)),
+            card("1.5", "blocked", ("1.1",), waits_on={"kind": "decision", "what": "승인", "since": "2026-12-07 10:00"}),
+            card("1.6", "open", ("1.5",)),
+            {"id": "2", "title": "그룹 둘", "kind": "group"},
+            card("2.1", "open"),
+            card("2.2", "waiting_gate", kind="gate"),
+            axis=["기준 축 하나"], unknowns=["미확인 하나"],
+        )
+        wbs.assign_plan_waves(d, width=2)
+        return d
+
+    def test_html_view_has_hold_band_invariant_box_gantt_stale_marks_and_order(self) -> None:
+        d = self.view_doc()
+        info = wbs.analyze_wbs(d, now=wbs.parse_timestamp(NOW), stale_hours=2.0)
+        page = render_views.render_html(d, info)
+        self.assertIn("wave-box wb-ok", page)
+        self.assertIn("현재 Wave 0 · 불변식 통과", page)
+        self.assertIn('class="g-table"', page)
+        self.assertIn("완료 항목 숨기기", page)
+        self.assertIn('id="gHideDone" checked', page)
+        self.assertIn('data-focus="1.4"', page)
+        self.assertIn('<th class="g-w g-cur">W0 · 현재</th>', page)
+        self.assertIn("<th>WBS</th>", page)
+        self.assertIn("보류: ${PLAN.holdLabel}", page)
+        self.assertIn('"holdLabel": "blocked"', page)
+        self.assertIn("완료된 선행", page)
+        self.assertIn("(지남)", page)
+        self.assertIn("· 현재", page)
+        self.assertIn('id="dagTopScroll"', page)
+        self.assertIn("overflow-x: scroll", page)
+        self.assertIn("정체 30.0h", page)  # the idle lane, in the Gantt row and in the payload
+        self.assertNotIn("정체 0.5h", page)
+        self.assertEqual(page.count("g-stale-tag"), 2)  # css rule + the single stale row
+        self.assertIn("정체 의심 (wip", page)  # KPI and alert
+        self.assertIn("1/2", page)
+        order = [page.index(x) for x in ('id="dagPanel"', 'id="wbsChart"', 'id="wbsBody"', '<section class="meta-box mb-grid">', '<section class="alerts">')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('<details class="panel" id="dagPanel" open>', page)
+        # blocked cards sit in the hold band, never in a wave column
+        self.assertIn('"col": "hold"', page)
+        # Rows: the finished leaf is hidden by default through its data-done flag.
+        self.assertIn('data-done="1" data-focus="1.1"', page)
+
+    def test_html_view_reports_violations_in_red(self) -> None:
+        d = self.view_doc()
+        d["meta"]["current_wave"] = 5
+        info = wbs.analyze_wbs(d, now=wbs.parse_timestamp(NOW), stale_hours=2.0)
+        page = render_views.render_html(d, info)
+        self.assertIn("wave-box wb-bad", page)
+        self.assertIn("불변식 위반", page)
+        self.assertIn("I1 ", page)
+        md = render_views.render_markdown(d, info)
+        self.assertIn("불변식 위반", md)
+
+    def test_markdown_view_has_wave_table_gantt_and_stale_marks(self) -> None:
+        d = self.view_doc()
+        info = wbs.analyze_wbs(d, now=wbs.parse_timestamp(NOW), stale_hours=2.0)
+        md = render_views.render_markdown(d, info)
+        self.assertIn("- Wave 계획: 현재 Wave 0 · 불변식 통과", md)
+        self.assertIn("### Wave 배치", md)
+        self.assertIn("Wave 0 · 현재", md)
+        self.assertIn("보류: blocked (1장)", md)
+        self.assertIn("## 3. WBS 간트 (Wave 축)", md)
+        self.assertIn("| WBS | 항목 | 담당 | 상태 · 진척 | 완료 | W0 · 현재 |", md)
+        self.assertIn("██", md)
+        self.assertIn("▬▬", md)
+        self.assertIn("`1.2`(정체 30.0h)", md)
+        self.assertIn("정체 의심 (`wip`, `>= 2h`)", md)
+        self.assertIn("(WIP STALE)", md)
+        self.assertNotIn("`1.3`(정체", md)
+        self.assertIn("## 4. WBS 계층 트리 및 상태", md)
+
+    def test_stale_threshold_matches_stale_command(self) -> None:
+        now = wbs.parse_timestamp(NOW)
+        d = plan_doc(
+            card("young", "wip", last_activity_at=fresh(1.9)),
+            card("edge", "wip", last_activity_at=fresh(2.0)),
+        )
+        info = wbs.analyze_wbs(d, now=now, stale_hours=2.0)
+        self.assertEqual([r["id"] for r in info["stale_wip"]], ["edge"])
+        self.assertEqual([r["id"] for r in wbs.compute_stale_wip(d, hours=2.0, now=now)], ["edge"])
+
+    def test_render_cli_takes_now_and_stale_hours(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wbs.json"
+            path.write_text(json.dumps(self.view_doc()), encoding="utf-8")
+            r = self.cli("render", str(path), "--now", NOW, "--stale-hours", "40")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn("정체 30.0h", (Path(tmp) / "WBS.md").read_text(encoding="utf-8"))
+            r = self.cli("render", str(path), "--now", NOW)
+            self.assertIn("정체 30.0h", (Path(tmp) / "WBS.md").read_text(encoding="utf-8"))
+
+    def test_status_text_lists_wave_plan(self) -> None:
+        d = self.view_doc()
+        info = wbs.analyze_wbs(d)
+        text = wbs.format_status_text(d, info)
+        self.assertIn("[Wave 계획] 현재 Wave 0 · 불변식 통과", text)
+        self.assertIn("W0 (현재):", text)
+        self.assertIn("보류: 1.5", text)
 
 
 if __name__ == "__main__":

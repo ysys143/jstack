@@ -13,6 +13,10 @@ Six question-driven checks (each enabled automatically when its fields exist):
   Q4. Stalled waits            : `waits_on{kind, what, since}` direct + transitive star-wait (--warn)
   Q5. Completion trustworthiness: `evidence`, `kind=gate` (`approved_by`), `cross_verify` (`verifier != owner`)
   Q6. Liveness outside ledger  : `last_activity_at` + shell=False `probe_cmd` (`stale`)
+
+Wave plan (optional): `plan_wave` per open leaf and `meta.current_wave`, laid out by
+`plan` (width-bounded Coffman-Graham layering) and raised by `advance`; `validate`
+checks the invariants I1-I3.
 """
 
 from __future__ import annotations
@@ -42,6 +46,11 @@ VALID_STATUSES = (
     "cancelled",
 )
 FINISHED_STATUSES = frozenset({"done", "cancelled"})
+# Cards that wait for a person or a fix: never planned into a wave, shown in the hold band.
+HOLD_STATUSES = frozenset({"blocked", "failed"})
+DEFAULT_PLAN_WIDTH = 5
+DEFAULT_STALE_HOURS = 2.0
+EXIT_PLAN_REFUSED = 5
 STATUS_ALIASES = {
     "pending": "open",
     "in_progress": "wip",
@@ -340,6 +349,9 @@ def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
     if not str(meta.get("title") or "").strip():
         errors.append("meta.title이 비어 있습니다.")
 
+    if "current_wave" in meta and not _is_wave_int(meta["current_wave"]):
+        errors.append(f"meta.current_wave는 0 이상의 정수여야 합니다 (현재 {meta['current_wave']!r}).")
+
     nodes = data.get("nodes")
     if not isinstance(nodes, list):
         errors.append("nodes는 배열이어야 합니다.")
@@ -428,6 +440,12 @@ def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
         probe = n.get("probe_cmd")
         if probe is not None and not isinstance(probe, (str, list)):
             errors.append(f"{nid}: probe_cmd는 문자열 또는 argv 배열이어야 합니다.")
+
+        if "plan_wave" in n:
+            if is_group:
+                errors.append(f"{nid}: 그룹 노드에는 plan_wave를 둘 수 없습니다(잎 노드에만 지정).")
+            elif not _is_wave_int(n["plan_wave"]):
+                errors.append(f"{nid}: plan_wave는 0 이상의 정수여야 합니다 (현재 {n['plan_wave']!r}).")
 
         hist = n.get("history")
         if hist is not None:
@@ -898,6 +916,218 @@ def compute_stale_wip(
     return stale
 
 
+# --- Wave plan: remaining-work waves, stored plan, Coffman-Graham layering, invariants ---
+
+def _is_wave_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def plan_stored(data: dict[str, Any]) -> bool:
+    """A plan exists once any leaf carries `plan_wave` or `meta.current_wave` is set."""
+    if _is_wave_int(get_meta(data).get("current_wave")):
+        return True
+    return any(
+        isinstance(n, dict) and _is_wave_int(n.get("plan_wave")) for n in data.get("nodes") or []
+    )
+
+
+def current_wave_of(data: dict[str, Any]) -> int:
+    value = get_meta(data).get("current_wave")
+    return value if _is_wave_int(value) else 0
+
+
+def _live_graph(data: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], list[str], list[str], dict[str, list[str]]]:
+    """Leaves in tree order, live (not done/cancelled) leaves in topological order, and live predecessors."""
+    nodes = data.get("nodes") or []
+    by_id = {n["id"]: n for n in nodes}
+    ordered = ordered_leaf_ids(nodes)
+    live = [
+        nid for nid in _topo_order(nodes, ordered)
+        if normalize_status(by_id[nid].get("status") or "open") not in FINISHED_STATUSES
+    ]
+    live_set = set(live)
+    preds = {
+        nid: [e["id"] for e in normalize_edges(by_id[nid]) if e["id"] in live_set]
+        for nid in live
+    }
+    return by_id, ordered, live, preds
+
+
+def _is_hold(node: dict[str, Any]) -> bool:
+    return normalize_status(node.get("status") or "open") in HOLD_STATUSES
+
+
+def plan_violations(data: dict[str, Any]) -> list[str]:
+    """Wave invariants I1-I3. Empty when no plan is stored.
+
+    I1: no white card (status `open`, not started) sits before the current wave.
+    I2: every live, non-held predecessor has a smaller plan_wave than its successor.
+    I3: every live, non-held leaf has a plan_wave once a plan exists.
+    """
+    if not plan_stored(data):
+        return []
+    by_id, ordered, live, preds = _live_graph(data)
+    cur = current_wave_of(data)
+    pos = {nid: i for i, nid in enumerate(ordered)}
+    out: list[str] = []
+    for nid in sorted(live, key=pos.__getitem__):
+        node = by_id[nid]
+        if _is_hold(node):
+            continue
+        pw = node.get("plan_wave")
+        if not _is_wave_int(pw):
+            out.append(f"I3 {nid}: 열린 카드에 plan_wave가 없습니다 (`plan` 실행 필요)")
+            continue
+        if normalize_status(node.get("status") or "open") == "open" and pw < cur:
+            out.append(f"I1 {nid}: 미착수 카드가 현재 Wave {cur}보다 앞선 Wave {pw}에 있습니다")
+        for dep in preds[nid]:
+            dnode = by_id[dep]
+            dpw = dnode.get("plan_wave")
+            if _is_hold(dnode) or not _is_wave_int(dpw):
+                continue
+            if dpw >= pw:
+                out.append(f"I2 {nid}: Wave {pw}가 선행 {dep}(Wave {dpw})보다 뒤가 아닙니다")
+    return out
+
+
+def compute_wave_plan(data: dict[str, Any]) -> dict[str, Any]:
+    """Display waves over remaining work.
+
+    With a stored plan the waves are the stored `plan_wave` values. Without one they are
+    computed from the live graph only: a card's wave is one more than its latest live
+    predecessor, so finished predecessors no longer push a card down.
+    """
+    by_id, ordered, live, preds = _live_graph(data)
+    pos = {nid: i for i, nid in enumerate(ordered)}
+    stored = plan_stored(data)
+    hold = [nid for nid in ordered if nid in preds and _is_hold(by_id[nid])]
+    hold_set = set(hold)
+    wave_of: dict[str, int] = {}
+    unplanned: list[str] = []
+    if stored:
+        for nid in live:
+            if nid in hold_set:
+                continue
+            pw = by_id[nid].get("plan_wave")
+            if _is_wave_int(pw):
+                wave_of[nid] = pw
+            else:
+                unplanned.append(nid)
+        unplanned.sort(key=pos.__getitem__)
+    else:
+        computed: dict[str, int] = {}
+        for nid in live:
+            computed[nid] = 0 if not preds[nid] else 1 + max(computed[p] for p in preds[nid])
+        wave_of = {nid: w for nid, w in computed.items() if nid not in hold_set}
+    by_wave: dict[int, list[str]] = defaultdict(list)
+    for nid in sorted(wave_of, key=pos.__getitem__):
+        by_wave[wave_of[nid]].append(nid)
+    violations = plan_violations(data)
+    return {
+        "stored": stored,
+        "current": current_wave_of(data) if stored else None,
+        "wave_of": wave_of,
+        "by_wave": dict(sorted(by_wave.items())),
+        "hold": hold,
+        "unplanned": unplanned,
+        "violations": violations,
+    }
+
+
+def assign_plan_waves(data: dict[str, Any], width: int = DEFAULT_PLAN_WIDTH) -> list[tuple[str, int]]:
+    """Give `plan_wave` to live, non-held leaves that lack one; existing assignments never move.
+
+    Coffman-Graham layering: each card is labelled from the labels of its successors
+    (sinks first; equal labels give the earlier tree position the higher priority). Cards are then placed highest label first
+    into the earliest wave that is at or after `meta.current_wave`, comes after every
+    live predecessor's wave, and holds fewer than `width` cards. `wip` cards go to the
+    earliest wave allowed by their predecessors regardless of width. Cards that
+    transitively wait on a held (blocked/failed) card go after every other planned wave.
+    """
+    if width < 1:
+        raise ValueError("--width는 1 이상이어야 합니다.")
+    by_id, ordered, live, preds = _live_graph(data)
+    pos = {nid: i for i, nid in enumerate(ordered)}
+    meta = data.setdefault("meta", {})
+    cur = current_wave_of(data)
+    meta["current_wave"] = cur
+    hold_set = {nid for nid in live if _is_hold(by_id[nid])}
+    work = [nid for nid in live if nid not in hold_set]
+    work_set = set(work)
+
+    succ: dict[str, list[str]] = {nid: [] for nid in work}
+    for nid in work:
+        for dep in preds[nid]:
+            if dep in work_set:
+                succ[dep].append(nid)
+
+    label: dict[str, int] = {}
+    while len(label) < len(work):
+        cand = [nid for nid in work if nid not in label and all(s in label for s in succ[nid])]
+        pick = min(cand, key=lambda x: (sorted((label[s] for s in succ[x]), reverse=True), -pos[x]))
+        label[pick] = len(label) + 1
+
+    late: set[str] = set()
+    grew = True
+    while grew:
+        grew = False
+        for nid in work:
+            if nid not in late and any(dep in hold_set or dep in late for dep in preds[nid]):
+                late.add(nid)
+                grew = True
+
+    count: dict[int, int] = defaultdict(int)
+    for nid in work:
+        pw = by_id[nid].get("plan_wave")
+        if _is_wave_int(pw):
+            count[pw] += 1
+
+    assigned: list[tuple[str, int]] = []
+    for group in ([x for x in work if x not in late], [x for x in work if x in late]):
+        todo = {x for x in group if not _is_wave_int(by_id[x].get("plan_wave"))}
+        while todo:
+            ready = [
+                x for x in todo
+                if all(_is_wave_int(by_id[p].get("plan_wave")) for p in preds[x] if p in work_set)
+            ]
+            if not ready:
+                raise ValueError("선행 순서를 정할 수 없습니다(순환 의심). `validate`를 먼저 실행하세요.")
+            nid = max(ready, key=lambda x: (normalize_status(by_id[x].get("status") or "open") == "wip", label[x], -pos[x]))
+            wave = cur
+            for dep in preds[nid]:
+                if dep in work_set:
+                    wave = max(wave, by_id[dep]["plan_wave"] + 1)
+            if nid in late:
+                planned = [by_id[x]["plan_wave"] + 1 for x in work if x not in late and _is_wave_int(by_id[x].get("plan_wave"))]
+                wave = max([wave] + planned)
+            if normalize_status(by_id[nid].get("status") or "open") != "wip":
+                while count[wave] >= width:
+                    wave += 1
+            by_id[nid]["plan_wave"] = wave
+            count[wave] += 1
+            todo.discard(nid)
+            assigned.append((nid, wave))
+    return assigned
+
+
+def advance_wave(data: dict[str, Any]) -> list[str]:
+    """Raise `meta.current_wave` by one unless a white card (status `open`) sits at or before it.
+
+    Returns the blocking card IDs; the data changes only when the list is empty.
+    """
+    cur = current_wave_of(data)
+    by_id = {n["id"]: n for n in data.get("nodes") or []}
+    white = [
+        nid for nid in ordered_leaf_ids(data.get("nodes") or [])
+        if normalize_status(by_id[nid].get("status") or "open") == "open"
+        and _is_wave_int(by_id[nid].get("plan_wave"))
+        and by_id[nid]["plan_wave"] <= cur
+    ]
+    if not white:
+        data.setdefault("meta", {})["current_wave"] = cur + 1
+    return white
+
+
 def analyze_wbs(
     data: dict[str, Any],
     now: datetime | None = None,
@@ -919,6 +1149,8 @@ def analyze_wbs(
             if e["id"] in lids_set:
                 adj[e["id"]].append(nid)
 
+    # Structural depth over ALL predecessors regardless of status. It keeps the critical-path
+    # tie-break stable and `status --json` compatible. Views use `plan` (remaining-work waves).
     wave_of: dict[str, int] = {}
     for nid in order:
         deps = [e["id"] for e in normalize_edges(by_id[nid]) if e["id"] in lids_set]
@@ -1059,6 +1291,8 @@ def analyze_wbs(
         "star_wait_warnings": warn_stars,
         "warn_hours": warn_hours,
         "stale_wip": stale_wip,
+        "stale_hours": stale_hours,
+        "plan": compute_wave_plan(data),
         "critical_path": critical_path,
         "troubled": troubled,
         "bundles": dict(sorted(bundles.items())),
@@ -1108,6 +1342,22 @@ def format_status_text(data: dict[str, Any], info: dict[str, Any]) -> str:
             ]
             ext_str = " | ".join(x for x in extras if x)
             lines.append(f"  - {nid}: {n['title']}" + (f" | {ext_str}" if ext_str else ""))
+
+    plan = info["plan"]
+    if plan["stored"]:
+        bad = plan["violations"]
+        lines.append(
+            f"\n[Wave 계획] 현재 Wave {plan['current']} · "
+            + (f"불변식 위반 {len(bad)}건" if bad else "불변식 통과")
+            + (f" · 미배정 {len(plan['unplanned'])}장" if plan["unplanned"] else "")
+        )
+        for wave, ids in plan["by_wave"].items():
+            mark = " (현재)" if wave == plan["current"] else (" (지남)" if wave < plan["current"] else "")
+            lines.append(f"  - W{wave}{mark}: {', '.join(ids)}")
+        if plan["hold"]:
+            lines.append(f"  - 보류: {', '.join(plan['hold'])}")
+        for v in bad:
+            lines.append(f"  ! {v}")
 
     lines.append("\n[즉시 실행 가능 (ready)]")
     if info["ready_tasks"]:
@@ -1267,7 +1517,15 @@ def _carry_unmapped(it: dict[str, Any], node: dict[str, Any]) -> None:
         node["extra"] = rest
 
 
-def _render_outputs(src: Path, data: dict[str, Any], md_out: str | None, html_out: str | None, warn_hours: float = 12.0) -> None:
+def _render_outputs(
+    src: Path,
+    data: dict[str, Any],
+    md_out: str | None,
+    html_out: str | None,
+    warn_hours: float = 12.0,
+    stale_hours: float = DEFAULT_STALE_HOURS,
+    now: datetime | None = None,
+) -> None:
     if not md_out and not html_out:
         return
     script_dir = Path(__file__).resolve().parent
@@ -1275,7 +1533,7 @@ def _render_outputs(src: Path, data: dict[str, Any], md_out: str | None, html_ou
         sys.path.insert(0, str(script_dir))
     import render_views
 
-    info = analyze_wbs(data, warn_hours=warn_hours)
+    info = analyze_wbs(data, now=now, warn_hours=warn_hours, stale_hours=stale_hours)
     if md_out:
         p = Path(md_out)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -1284,6 +1542,12 @@ def _render_outputs(src: Path, data: dict[str, Any], md_out: str | None, html_ou
         p = Path(html_out)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(render_views.render_html(data, info, source_label=src.name), encoding="utf-8")
+
+
+def _note_plan_violations(data: dict[str, Any]) -> None:
+    """Writes never block on wave invariants (an added or reopened card needs `plan`); say so."""
+    for v in plan_violations(data):
+        print(f"[주의] Wave 계획: {v}", file=sys.stderr)
 
 
 # --- CLI Subcommands ---
@@ -1460,6 +1724,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     save_wbs_atomic(path, data)
     _render_outputs(path, data, args.render, args.render_html)
     print(f"노드 추가 완료: {args.id} ({args.title})")
+    _note_plan_violations(data)
     return 0
 
 
@@ -1541,6 +1806,10 @@ def cmd_update(args: argparse.Namespace) -> int:
             else:
                 alist.append(tok)
         target["after"] = alist
+    if args.plan_wave is not None:
+        target["plan_wave"] = args.plan_wave
+    if args.clear_plan_wave:
+        target.pop("plan_wave", None)
     if args.clear_evidence:
         target["evidence"] = []
     if args.evidence:
@@ -1581,6 +1850,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     save_wbs_atomic(path, data)
     _render_outputs(path, data, args.render, args.render_html)
     print(f"갱신 완료: {args.id} -> {target.get('status', 'group')}")
+    _note_plan_violations(data)
     return 0
 
 
@@ -1591,11 +1861,18 @@ def cmd_validate(args: argparse.Namespace) -> int:
         for e in errs:
             print(f"[FAIL] {e}", file=sys.stderr)
         return 2
+    bad = plan_violations(data)
+    if bad:
+        for v in bad:
+            print(f"[FAIL] Wave 계획 {v}", file=sys.stderr)
+        return 2
     info = analyze_wbs(data)
     print(
         f"검증 통과: 잎 {len(info['leaf_ids'])}개(전체 {len(data.get('nodes') or [])}개), "
         f"웨이브 {len(info['waves'])}개, 진척 {info['counts']['done']}/{info['active_total']} ({info['progress_pct']}%)"
     )
+    if info["plan"]["stored"]:
+        print(f"Wave 계획: 현재 Wave {info['plan']['current']} · 불변식 통과")
     return 0
 
 
@@ -1715,6 +1992,60 @@ def cmd_stale(args: argparse.Namespace) -> int:
     return 4 if rows else 0
 
 
+def cmd_plan(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    data = load_wbs(path)
+    errs = validate_wbs(data)
+    if errs:
+        for e in errs:
+            print(f"[FAIL] {e}", file=sys.stderr)
+        return 2
+    had_current = _is_wave_int(get_meta(data).get("current_wave"))
+    assigned = assign_plan_waves(data, width=args.width)
+    if not assigned and had_current:
+        print("배정할 카드 없음 (기존 배정은 옮기지 않습니다)")
+        return 0
+    data.setdefault("meta", {})["updated_at"] = now_iso()
+    errs = validate_wbs(data)
+    if errs:
+        for e in errs:
+            print(f"[검증 실패] {e}", file=sys.stderr)
+        return 2
+    save_wbs_atomic(path, data)
+    _render_outputs(path, data, args.render, args.render_html)
+    for nid, wave in assigned:
+        print(f"{nid} -> W{wave}")
+    print(f"배정 {len(assigned)}장 (폭 {args.width}, 현재 Wave {current_wave_of(data)})")
+    return 0
+
+
+def cmd_advance(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    data = load_wbs(path)
+    errs = validate_wbs(data)
+    if errs:
+        for e in errs:
+            print(f"[FAIL] {e}", file=sys.stderr)
+        return 2
+    if not plan_stored(data):
+        print("오류: 저장된 Wave 계획이 없습니다. 먼저 `plan`을 실행하세요.", file=sys.stderr)
+        return 2
+    cur = current_wave_of(data)
+    white = advance_wave(data)
+    if white:
+        by_id = {n["id"]: n for n in data.get("nodes") or []}
+        print(f"거절: 현재 Wave {cur} 이하에 미착수(open) 카드가 남아 있습니다.", file=sys.stderr)
+        for nid in white:
+            print(f"  - {nid} (Wave {by_id[nid]['plan_wave']}): {by_id[nid]['title']}", file=sys.stderr)
+        return EXIT_PLAN_REFUSED
+    data.setdefault("meta", {})["updated_at"] = now_iso()
+    save_wbs_atomic(path, data)
+    _render_outputs(path, data, args.render, args.render_html)
+    print(f"현재 Wave: {cur} -> {cur + 1}")
+    _note_plan_violations(data)
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     src = Path(args.file)
     data = load_wbs(src)
@@ -1727,7 +2058,8 @@ def cmd_render(args: argparse.Namespace) -> int:
     default_html = src.parent / "WBS.html" if src.name.lower() == "wbs.json" else src.with_suffix(".html")
     md_out = None if args.html_only else (args.md or str(default_md))
     html_out = None if args.md_only else (args.html or str(default_html))
-    _render_outputs(src, data, md_out, html_out, warn_hours=args.warn_hours)
+    ref_now = parse_timestamp(args.now) if args.now else None
+    _render_outputs(src, data, md_out, html_out, warn_hours=args.warn_hours, stale_hours=args.stale_hours, now=ref_now)
     written = [x for x in (md_out, html_out) if x]
     print("렌더 완료: " + ", ".join(written))
     return 0
@@ -1830,6 +2162,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_upd.add_argument("--probe-cmd", default=None)
     p_upd.add_argument("--resources", default=None)
     p_upd.add_argument("--after", default=None)
+    p_upd.add_argument("--plan-wave", type=int, default=None, help="저장된 Wave 배치(0 이상)를 직접 지정")
+    p_upd.add_argument("--clear-plan-wave", action="store_true")
     p_upd.add_argument("--clear-evidence", action="store_true")
     p_upd.add_argument("--evidence", action="append")
     p_upd.add_argument("--wait-kind", choices=VALID_WAIT_KINDS, default=None)
@@ -1881,11 +2215,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sl = sub.add_parser("stale", help="활동 정체(STALE-WIP) 검사 (검출 시 exit 4)")
     p_sl.add_argument("file")
-    p_sl.add_argument("--hours", type=float, default=2.0)
+    p_sl.add_argument("--hours", type=float, default=DEFAULT_STALE_HOURS)
     p_sl.add_argument("--now", default=None)
     p_sl.add_argument("--run-probes", action="store_true")
     p_sl.add_argument("--json", action="store_true")
     p_sl.set_defaults(func=cmd_stale)
+
+    p_pl = sub.add_parser("plan", help="plan_wave가 없는 열린 잎에 폭 제한 Wave 배치 (기존 배치는 옮기지 않음)")
+    p_pl.add_argument("file")
+    p_pl.add_argument("--width", type=int, default=DEFAULT_PLAN_WIDTH, help=f"Wave당 열린 카드 수 (기본 {DEFAULT_PLAN_WIDTH})")
+    p_pl.add_argument("--render", default=None)
+    p_pl.add_argument("--render-html", default=None)
+    p_pl.set_defaults(func=cmd_plan)
+
+    p_adv = sub.add_parser("advance", help="미착수 카드가 없을 때만 meta.current_wave를 1 올림 (거절 시 exit 5)")
+    p_adv.add_argument("file")
+    p_adv.add_argument("--render", default=None)
+    p_adv.add_argument("--render-html", default=None)
+    p_adv.set_defaults(func=cmd_advance)
 
     p_ren = sub.add_parser("render", help="wbs.json에서 WBS.md + WBS.html 생성")
     p_ren.add_argument("file")
@@ -1894,6 +2241,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_ren.add_argument("--md-only", action="store_true")
     p_ren.add_argument("--html-only", action="store_true")
     p_ren.add_argument("--warn-hours", type=float, default=12.0)
+    p_ren.add_argument("--stale-hours", type=float, default=DEFAULT_STALE_HOURS, help="이 시간 이상 활동 없는 wip를 화면에 정체로 표시")
+    p_ren.add_argument("--now", default=None, help="기준 시각(ISO-8601 또는 'YYYY-MM-DD HH:MM'). 생략하면 현재 시각")
     p_ren.set_defaults(func=cmd_render)
 
     return p

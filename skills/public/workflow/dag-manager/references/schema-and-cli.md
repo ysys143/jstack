@@ -28,7 +28,8 @@
       "#202": "date -Iseconds"
     },
     "axis": ["핵심 진행 축 요약"],
-    "unknowns": ["아직 확인하지 못한 전제"]
+    "unknowns": ["아직 확인하지 못한 전제"],
+    "current_wave": 0
   },
   "nodes": [
     {
@@ -62,6 +63,7 @@
       "area": "PF, DMN",
       "queue": "12b",
       "artifact": "PR-363",
+      "plan_wave": 1,
       "exclusive_resources": ["local-pg16"],
       "last_activity_at": "2026-12-03T11:20:00+09:00",
       "waits_on": {
@@ -150,6 +152,13 @@ python3 "$CLI" update wbs.json --id 1.1 --status done --commit 60e3e50 \
 
 # 5) 수동 재렌더 (wbs.json 입력 시 기본 출력은 WBS.md + WBS.html, --md-only / --html-only 지원)
 python3 "$CLI" render wbs.json
+python3 "$CLI" render wbs.json --stale-hours 2 --now "2026-12-08 12:00"   # 정체 표시 기준·기준 시각
+
+# 6) Wave 계획 (6절)
+python3 "$CLI" plan wbs.json --width 5 --render WBS.md --render-html WBS.html
+python3 "$CLI" advance wbs.json --render WBS.md --render-html WBS.html   # 거절 시 exit 5
+python3 "$CLI" update wbs.json --id 1.2 --plan-wave 3                    # 직접 배치 (--clear-plan-wave로 해제)
+python3 "$CLI" validate wbs.json                                         # I1~I3 포함
 ```
 
 ---
@@ -177,3 +186,56 @@ python3 "$CLI" render wbs.json
 python3 "$CLI" ready wbs.json --phase S        # 단기만
 python3 "$CLI" ready wbs.json --phase S,M1     # 단기와 중기 1
 ```
+
+## 6. Wave 계획 (`plan_wave` · `meta.current_wave`)
+
+선택 기능이다. 두 필드가 모두 없는 기존 정본은 그대로 읽히고 검증된다.
+
+| 필드 | 위치 | 뜻 |
+| --- | --- | --- |
+| `plan_wave` | 잎 노드, 0 이상 정수 | 이 카드를 하기로 한 Wave. 그룹 노드에는 둘 수 없다 |
+| `meta.current_wave` | 0 이상 정수, 기본 0 | 지금 Wave. `advance`만 올린다 |
+
+둘 중 하나라도 있으면 계획이 저장된 것으로 본다.
+
+### 화면의 Wave 번호
+
+- **계획이 없을 때:** 끝나지 않은 선행만 센다. 카드의 Wave는 열린 선행 중 가장 늦은 Wave + 1이고, 열린 선행이 없으면 0이다. 선행이 모두 끝난 카드는 더 이상 아래 Wave로 밀리지 않는다.
+- **계획이 있을 때:** 저장된 `plan_wave`를 그대로 쓴다. 계획 없는 열린 카드는 "계획 미배정" 열에 둔다.
+- `done`·`cancelled` 카드는 Wave에 속하지 않는다. DAG에는 "완료된 선행" 열, WBS 간트에는 `완료` 열에 둔다.
+- `blocked`·`failed` 카드는 Wave에 속하지 않고 "보류" 띠(간트는 `보류` 열)에 둔다.
+- `status --json`의 `wave_of`·`waves`는 상태와 무관한 구조상 깊이(모든 선행 기준)다. 잔여 크리티컬 패스의 동률 판정이 이 값을 쓰므로 일부러 바꾸지 않았다. 화면의 Wave는 `plan` 키(`wave_of`, `by_wave`, `hold`, `unplanned`, `violations`, `current`, `stored`)에 있다.
+
+### `plan` — 폭 제한 배치
+
+`wbs.py plan FILE [--width N]` (기본 5)은 끝나지 않았고 보류가 아닌 잎 중 `plan_wave`가 없는 카드에만 값을 준다.
+
+1. 카드마다 Coffman–Graham 라벨을 단다. 후속이 없는 카드부터 번호를 받고, 후속의 라벨 목록이 사전순으로 작은 카드가 먼저 받으며, 같으면 트리 순서가 앞선 카드가 큰 라벨을 받는다.
+2. 큰 라벨부터 놓는다. 카드는 `meta.current_wave` 이상이고 열린 선행의 `plan_wave`보다 뒤이며, 열린 카드가 `width`장 미만인 가장 이른 Wave로 간다.
+3. `wip` 카드는 폭과 상관없이 선행이 허용하는 가장 이른 Wave(보통 현재 Wave)에 놓는다. `waiting_gate` 카드는 폭을 센다.
+4. 보류 카드를 직접·간접으로 기다리는 열린 카드는 다른 모든 계획 Wave 뒤에 놓는다. 할 일이므로 계획에서 빼지 않는다.
+5. 기존 `plan_wave`는 옮기지 않는다. 다시 실행해도 새 배정이 없으면 파일을 쓰지 않는다. 처음 실행하면 `meta.current_wave: 0`을 기록한다.
+
+`add`·`update`는 불변식이 깨져도 쓰기를 막지 않고 stderr에 `[주의]`로 알린다. 카드를 추가하거나 보류를 풀면 `plan`을 다시 실행한다.
+
+### `advance` — 현재 Wave 올리기
+
+`wbs.py advance FILE`은 `status`가 `open`(미착수)이고 `plan_wave <= current_wave`인 카드가 없을 때만 `meta.current_wave`를 1 올린다. 있으면 파일을 바꾸지 않고 그 카드를 stderr에 나열한 뒤 **exit 5**로 끝난다. `wip`·`waiting_gate`·`blocked`·`done` 카드는 막지 않는다. 계획이 없으면 exit 2다.
+
+### 불변식 (`validate`가 검사하고 화면 위쪽 상자에 표시)
+
+| 번호 | 내용 |
+| --- | --- |
+| I1 | 미착수(`open`) 카드가 `current_wave`보다 앞선 `plan_wave`에 없다 |
+| I2 | 끝나지 않고 보류가 아닌 선행은 후행보다 작은 `plan_wave`를 가진다 |
+| I3 | 계획이 있으면, 끝나지 않고 보류가 아닌 모든 잎이 `plan_wave`를 가진다 |
+
+- 필드 형식(0 이상 정수, 그룹 금지)은 기존 검사처럼 오류이며 모든 쓰기 명령이 거절한다.
+- I1~I3은 **`validate` 명령에서만 실패(exit 2)**한다. 쓰기 명령이 막히면 카드를 추가하거나 보류를 풀어 계획을 고치는 일 자체가 불가능해지기 때문이다. `status`·`render`는 위반을 표시만 한다.
+- 계획이 없으면 I1~I3은 비어 있다.
+
+### 화면
+
+- `WBS.html`: 위에서부터 KPI, DAG(기본 펼침, 불변식 상자 포함), WBS 간트, 계층 트리 순이고 기준 축·경보는 맨 아래다. 간트는 `완료 | W0 … Wn | 보류` 열에 카드를 막대로, 그룹을 자식 범위의 가는 막대로 그린다. 끝난 항목은 기본으로 숨기며(체크박스) 행을 누르면 트리의 그 항목으로 이동한다.
+- `WBS.md`: Wave 배치 표와 같은 구조의 간트 표(텍스트 막대)를 낸다.
+- **정체 wip:** `stale`과 같은 기준(`render --stale-hours`, 기본 2시간)으로 DAG 카드·간트 행·KPI·경보에 표시한다. `last_activity_at`과 이력이 모두 없는 wip도 "활동 시각 없음"으로 표시한다. 화면 생성은 probe를 실행하지 않는다.

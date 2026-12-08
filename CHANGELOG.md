@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+### Added
+
+- `dag-manager` stores a wave plan. `plan` lays the remaining open cards out in waves of
+  at most N cards (Coffman-Graham layering, default width 5) and never moves an existing
+  assignment; `advance` raises `meta.current_wave` only when no unstarted card sits at or
+  before it and exits 5 otherwise; `validate` checks that no unstarted card is before the
+  current wave, that predecessors sit in earlier waves, and that every open card has a
+  wave. New optional fields: `plan_wave` on a leaf and `meta.current_wave`.
+- `WBS.html` shows a "WBS" staircase Gantt after the DAG (rows in WBS order, one column
+  per wave, finished work hidden by default) and `WBS.md` an equivalent table. The DAG puts
+  finished predecessors in their own column, blocked cards in a separate hold band, the
+  current wave marked, an invariant status box on top and a synced top scrollbar.
+- Views mark `wip` cards that `stale` would flag (same 2-hour default) on the DAG card,
+  the Gantt row, the KPI row and the alerts. `render` accepts `--stale-hours` and `--now`.
+- `update --plan-wave N` and `--clear-plan-wave` place a card by hand.
+
+### Changed
+
+- The wave a view shows now counts only predecessors that are not finished, so open cards
+  no longer pile into Wave 0 behind finished work and a card whose predecessors are all
+  done is no longer pushed down. `status --json` keeps `wave_of` and `waves` as the
+  structural depth over all predecessors (the critical path uses it), and adds the
+  displayed waves under `plan`.
+- `WBS.html` sections are reordered: KPIs, DAG (open), WBS Gantt, tree, then the axis box
+  and the alerts at the bottom. `WBS.md` gains a Wave table and a Gantt section, so the
+  tree and the resource sections are numbered 4 and 5.
+
 ## 0.0.10 — 2026-12-08
 
 ### Added
