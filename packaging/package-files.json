@@ -3046,6 +3046,46 @@
       "target": "skills/dag-manager/guide/WBS.md"
     },
     {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/README.md",
+      "target": "skills/dag-manager/guide/wave-plan/README.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/after/WBS.html",
+      "target": "skills/dag-manager/guide/wave-plan/after/WBS.html"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/after/WBS.md",
+      "target": "skills/dag-manager/guide/wave-plan/after/WBS.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/after/wbs.json",
+      "target": "skills/dag-manager/guide/wave-plan/after/wbs.json"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/before/WBS.html",
+      "target": "skills/dag-manager/guide/wave-plan/before/WBS.html"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/before/WBS.md",
+      "target": "skills/dag-manager/guide/wave-plan/before/WBS.md"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/before/wbs.json",
+      "target": "skills/dag-manager/guide/wave-plan/before/wbs.json"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/after-dag.png",
+      "target": "skills/dag-manager/guide/wave-plan/screenshots/after-dag.png"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/after-wbs.png",
+      "target": "skills/dag-manager/guide/wave-plan/screenshots/after-wbs.png"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/before-dag.png",
+      "target": "skills/dag-manager/guide/wave-plan/screenshots/before-dag.png"
+    },
+    {
       "source": "skills/public/workflow/dag-manager/guide/wbs.json",
       "target": "skills/dag-manager/guide/wbs.json"
     },

@@ -1,0 +1,569 @@
+{
+  "version": 2,
+  "meta": {
+    "title": "Lumen 노트 2.0 출시 (가상 샘플)",
+    "goal": "동기화와 AI 기능을 포함한 2.0을 스토어에 출시한다",
+    "created_at": "2026-11-20T09:00:00+09:00",
+    "updated_at": "2026-12-08T19:00:00+09:00",
+    "axis": [
+      "동기화 안정성 우선",
+      "AI 기능은 비용 상한 결정 뒤 노출"
+    ],
+    "unknowns": [
+      "공급자 한도 증액 승인 시점",
+      "법무 회신 시점"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "1",
+      "title": "기반 · 인프라",
+      "kind": "group"
+    },
+    {
+      "id": "1.1",
+      "title": "모노레포 정리",
+      "status": "done",
+      "owner": "lane-ops"
+    },
+    {
+      "id": "1.2",
+      "title": "CI 파이프라인",
+      "status": "done",
+      "owner": "lane-ops",
+      "after": [
+        "1.1"
+      ]
+    },
+    {
+      "id": "1.3",
+      "title": "스테이징 환경",
+      "status": "done",
+      "owner": "lane-ops",
+      "after": [
+        "1.2"
+      ]
+    },
+    {
+      "id": "1.4",
+      "title": "관측 대시보드",
+      "status": "done",
+      "owner": "lane-ops",
+      "after": [
+        "1.3"
+      ]
+    },
+    {
+      "id": "1.5",
+      "title": "비밀 관리 이전",
+      "status": "done",
+      "owner": "lane-ops",
+      "after": [
+        "1.2"
+      ]
+    },
+    {
+      "id": "1.6",
+      "title": "비용 알림 설정",
+      "status": "open",
+      "owner": "lane-ops"
+    },
+    {
+      "id": "1.7",
+      "title": "백업 · 복구 리허설",
+      "status": "open",
+      "owner": "lane-ops",
+      "after": [
+        "1.3"
+      ]
+    },
+    {
+      "id": "1.8",
+      "title": "부하 시험 환경 구축",
+      "status": "blocked",
+      "owner": "lane-ops",
+      "after": [
+        "1.3"
+      ],
+      "waits_on": {
+        "kind": "schedule",
+        "what": "클라우드 공급자 한도 증액 승인",
+        "since": "2026-12-05 10:00"
+      }
+    },
+    {
+      "id": "1.9",
+      "title": "데이터 보존 기간 결정",
+      "kind": "gate",
+      "status": "waiting_gate",
+      "owner": "human:pm"
+    },
+    {
+      "id": "2",
+      "title": "계정 · 동기화",
+      "kind": "group"
+    },
+    {
+      "id": "2.1",
+      "title": "로그인 API",
+      "status": "done",
+      "owner": "lane-sync"
+    },
+    {
+      "id": "2.2",
+      "title": "OAuth 연동",
+      "status": "done",
+      "owner": "lane-sync",
+      "after": [
+        "2.1"
+      ]
+    },
+    {
+      "id": "2.3",
+      "title": "세션 관리",
+      "status": "done",
+      "owner": "lane-sync",
+      "after": [
+        "2.1"
+      ]
+    },
+    {
+      "id": "2.4",
+      "title": "동기화 프로토콜 설계",
+      "status": "done",
+      "owner": "lane-sync"
+    },
+    {
+      "id": "2.5",
+      "title": "충돌 해결 규칙 구현",
+      "status": "done",
+      "owner": "lane-sync",
+      "after": [
+        "2.4"
+      ]
+    },
+    {
+      "id": "2.6",
+      "title": "오프라인 쓰기 대기열",
+      "status": "wip",
+      "owner": "lane-sync",
+      "after": [
+        "2.5"
+      ],
+      "last_activity_at": "2026-12-06T09:30:00+09:00"
+    },
+    {
+      "id": "2.7",
+      "title": "재시도 · 백오프",
+      "status": "open",
+      "owner": "lane-sync",
+      "after": [
+        "2.5"
+      ]
+    },
+    {
+      "id": "2.8",
+      "title": "다기기 동기화 시험",
+      "status": "open",
+      "owner": "lane-sync",
+      "after": [
+        "2.6",
+        "2.7"
+      ]
+    },
+    {
+      "id": "2.9",
+      "title": "동기화 지연 지표",
+      "status": "open",
+      "owner": "lane-ops"
+    },
+    {
+      "id": "3",
+      "title": "편집기",
+      "kind": "group"
+    },
+    {
+      "id": "3.1",
+      "title": "블록 편집",
+      "kind": "group"
+    },
+    {
+      "id": "3.1.1",
+      "title": "블록 모델",
+      "status": "done",
+      "owner": "lane-editor"
+    },
+    {
+      "id": "3.1.2",
+      "title": "표 블록",
+      "status": "done",
+      "owner": "lane-editor",
+      "after": [
+        "3.1.1"
+      ]
+    },
+    {
+      "id": "3.1.3",
+      "title": "코드 블록",
+      "status": "done",
+      "owner": "lane-editor",
+      "after": [
+        "3.1.1"
+      ]
+    },
+    {
+      "id": "3.1.4",
+      "title": "이미지 붙여넣기",
+      "status": "done",
+      "owner": "lane-editor",
+      "after": [
+        "3.1.1"
+      ]
+    },
+    {
+      "id": "3.1.5",
+      "title": "체크리스트 블록",
+      "status": "wip",
+      "owner": "lane-editor",
+      "after": [
+        "3.1.1"
+      ],
+      "last_activity_at": "2026-12-08T20:20:00+09:00"
+    },
+    {
+      "id": "3.1.6",
+      "title": "임베드 블록",
+      "status": "open",
+      "owner": "lane-editor"
+    },
+    {
+      "id": "3.1.7",
+      "title": "서식 단축키",
+      "status": "open",
+      "owner": "lane-editor"
+    },
+    {
+      "id": "3.2",
+      "title": "협업",
+      "kind": "group"
+    },
+    {
+      "id": "3.2.1",
+      "title": "실시간 커서",
+      "status": "done",
+      "owner": "lane-editor"
+    },
+    {
+      "id": "3.2.2",
+      "title": "동시 편집 병합",
+      "status": "done",
+      "owner": "lane-editor",
+      "after": [
+        "3.2.1"
+      ]
+    },
+    {
+      "id": "3.2.3",
+      "title": "댓글 스레드",
+      "status": "done",
+      "owner": "lane-editor",
+      "after": [
+        "3.2.2"
+      ]
+    },
+    {
+      "id": "3.2.4",
+      "title": "멘션 알림",
+      "status": "open",
+      "owner": "lane-editor",
+      "after": [
+        "3.2.3"
+      ]
+    },
+    {
+      "id": "3.2.5",
+      "title": "편집 이력 보기",
+      "status": "blocked",
+      "owner": "lane-editor",
+      "after": [
+        "3.2.2"
+      ],
+      "waits_on": {
+        "kind": "decision",
+        "what": "이력 보관 정책 결정",
+        "since": "2026-12-04 15:00"
+      }
+    },
+    {
+      "id": "3.2.6",
+      "title": "이력 복원",
+      "status": "open",
+      "owner": "lane-editor",
+      "after": [
+        "3.2.5"
+      ]
+    },
+    {
+      "id": "3.2.7",
+      "title": "협업 부하 시험",
+      "status": "open",
+      "owner": "lane-editor",
+      "after": [
+        "3.2.2",
+        "1.8"
+      ]
+    },
+    {
+      "id": "4",
+      "title": "모바일 앱",
+      "kind": "group"
+    },
+    {
+      "id": "4.1",
+      "title": "iOS 셸",
+      "status": "done",
+      "owner": "lane-mobile"
+    },
+    {
+      "id": "4.2",
+      "title": "Android 셸",
+      "status": "done",
+      "owner": "lane-mobile"
+    },
+    {
+      "id": "4.3",
+      "title": "푸시 알림 인프라",
+      "status": "done",
+      "owner": "lane-mobile",
+      "after": [
+        "4.1"
+      ]
+    },
+    {
+      "id": "4.4",
+      "title": "오프라인 저장소",
+      "status": "done",
+      "owner": "lane-mobile",
+      "after": [
+        "4.1"
+      ]
+    },
+    {
+      "id": "4.5",
+      "title": "iOS 위젯",
+      "status": "wip",
+      "owner": "lane-mobile",
+      "after": [
+        "4.1"
+      ],
+      "last_activity_at": "2026-12-06T18:10:00+09:00"
+    },
+    {
+      "id": "4.6",
+      "title": "Android 위젯",
+      "status": "open",
+      "owner": "lane-mobile"
+    },
+    {
+      "id": "4.7",
+      "title": "접근성 점검",
+      "status": "open",
+      "owner": "lane-mobile"
+    },
+    {
+      "id": "4.8",
+      "title": "스토어 메타데이터",
+      "status": "open",
+      "owner": "lane-mobile"
+    },
+    {
+      "id": "4.9",
+      "title": "모바일 딥링크",
+      "status": "blocked",
+      "owner": "lane-mobile",
+      "after": [
+        "4.2"
+      ],
+      "waits_on": {
+        "kind": "schedule",
+        "what": "도메인 소유 검증 대기",
+        "since": "2026-12-06 09:00"
+      }
+    },
+    {
+      "id": "4.10",
+      "title": "딥링크 시험",
+      "status": "open",
+      "owner": "lane-mobile",
+      "after": [
+        "4.9"
+      ]
+    },
+    {
+      "id": "5",
+      "title": "검색 · AI",
+      "kind": "group"
+    },
+    {
+      "id": "5.1",
+      "title": "검색 색인",
+      "status": "done",
+      "owner": "lane-ai"
+    },
+    {
+      "id": "5.2",
+      "title": "검색 화면",
+      "status": "done",
+      "owner": "lane-ai",
+      "after": [
+        "5.1"
+      ]
+    },
+    {
+      "id": "5.3",
+      "title": "요약 API",
+      "status": "done",
+      "owner": "lane-ai"
+    },
+    {
+      "id": "5.4",
+      "title": "태그 추천",
+      "status": "wip",
+      "owner": "lane-ai",
+      "after": [
+        "5.3"
+      ],
+      "last_activity_at": "2026-12-08T19:40:00+09:00"
+    },
+    {
+      "id": "5.5",
+      "title": "의미 검색",
+      "status": "open",
+      "owner": "lane-ai",
+      "after": [
+        "5.1"
+      ]
+    },
+    {
+      "id": "5.6",
+      "title": "AI 비용 상한 결정",
+      "kind": "gate",
+      "status": "waiting_gate",
+      "owner": "human:pm",
+      "after": [
+        "5.3"
+      ]
+    },
+    {
+      "id": "5.7",
+      "title": "AI 기능 기본 노출",
+      "status": "open",
+      "owner": "lane-ai",
+      "after": [
+        "5.6"
+      ]
+    },
+    {
+      "id": "5.8",
+      "title": "개인정보 검토",
+      "status": "blocked",
+      "owner": "lane-ai",
+      "after": [
+        "5.3"
+      ],
+      "waits_on": {
+        "kind": "decision",
+        "what": "법무 회신 대기",
+        "since": "2026-12-05 17:30"
+      }
+    },
+    {
+      "id": "5.9",
+      "title": "AI 약관 문구",
+      "status": "open",
+      "owner": "lane-ai",
+      "after": [
+        "5.8"
+      ]
+    },
+    {
+      "id": "6",
+      "title": "출시 준비",
+      "kind": "group"
+    },
+    {
+      "id": "6.1",
+      "title": "릴리스 체크리스트",
+      "status": "done",
+      "owner": "lane-ops"
+    },
+    {
+      "id": "6.2",
+      "title": "베타 피드백 정리",
+      "status": "done",
+      "owner": "lane-ops"
+    },
+    {
+      "id": "6.3",
+      "title": "문서 사이트 번역",
+      "status": "blocked",
+      "owner": "lane-ops",
+      "after": [
+        "6.1"
+      ],
+      "waits_on": {
+        "kind": "schedule",
+        "what": "번역 업체 계약 대기",
+        "since": "2026-12-03 11:00"
+      }
+    },
+    {
+      "id": "6.4",
+      "title": "가격 정책 확정",
+      "kind": "gate",
+      "status": "waiting_gate",
+      "owner": "human:pm"
+    },
+    {
+      "id": "6.5",
+      "title": "스토어 심사 제출",
+      "status": "open",
+      "owner": "lane-mobile",
+      "after": [
+        "4.7",
+        "4.8",
+        "6.4"
+      ]
+    },
+    {
+      "id": "6.6",
+      "title": "출시 승인",
+      "kind": "gate",
+      "status": "open",
+      "owner": "human:pm",
+      "after": [
+        "6.5",
+        "5.7",
+        "2.8"
+      ]
+    },
+    {
+      "id": "6.7",
+      "title": "공지 · 메일 발송",
+      "status": "open",
+      "owner": "lane-ops",
+      "after": [
+        "6.6"
+      ]
+    },
+    {
+      "id": "6.8",
+      "title": "번역 문서 반영",
+      "status": "open",
+      "owner": "lane-ops",
+      "after": [
+        "6.3"
+      ]
+    }
+  ]
+}

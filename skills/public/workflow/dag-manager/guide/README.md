@@ -93,6 +93,10 @@ flowchart TD
 
 [샘플 WBS](WBS.md)에서 담당자, 선행 작업, 승인 기록을 확인할 수 있습니다. [실행용 정본](wbs.json)은 같은 예제의 입력 파일입니다.
 
+## 절반쯤 끝난 뒤: Wave 계획
+
+끝난 일이 늘면 남은 열린 카드끼리는 선행 간선이 거의 없어 DAG가 한 열로 납작해집니다. `plan`은 남은 카드를 폭이 제한된 Wave로 배치하고, `advance`는 현재 Wave의 미착수 카드가 없을 때만 다음 Wave로 넘어가며, 화면은 이틀 동안 멈춘 진행 중 카드를 표시합니다. [Wave 계획 샘플](wave-plan/README.md)에서 전과 후의 DAG·WBS 화면을 볼 수 있습니다.
+
 ## 직접 확인하기
 
 Python 3.10 이상이 필요합니다. [CLI](../scripts/wbs.py)와 이 안내문의 상위 디렉터리인 `dag-manager` 스킬 폴더에서 아래 명령을 실행합니다. 저장소에서 이 폴더는 `skills/public/workflow/dag-manager`입니다.

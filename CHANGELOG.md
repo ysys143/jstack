@@ -17,6 +17,8 @@
 - Views mark `wip` cards that `stale` would flag (same 2-hour default) on the DAG card,
   the Gantt row, the KPI row and the alerts. `render` accepts `--stale-hours` and `--now`.
 - `update --plan-wave N` and `--clear-plan-wave` place a card by hand.
+- A synthetic before/after sample of a half-finished WBS under
+  `skills/dag-manager/guide/wave-plan/`, with screenshots.
 
 ### Changed
 
