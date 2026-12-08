@@ -1,13 +1,40 @@
 # Wave 계획 샘플 — 절반쯤 끝난 정본
 
-가상 제품(Lumen 노트 2.0, 잎 59개)의 정본을 두 상태로 보여 줍니다. 실제 프로젝트 데이터가 아닙니다. 절반쯤(26/59) 끝났고, 간선 없는 열린 카드가 여럿이며, 차단 5장이 각각 후행 카드를 막고, 진행 중 4장 가운데 2장(`2.6`, `4.5`)이 이틀 가까이 활동이 없고, 결정 대기 게이트가 3장 있습니다.
+가상 제품(Lumen 노트 2.0, 잎 59개)의 정본을 세 화면으로 보여 줍니다. 실제 프로젝트 데이터가 아닙니다. 절반쯤(26/59) 끝났고, 간선 없는 열린 카드가 여럿이며, 차단 5장이 각각 후행 카드를 막고, 진행 중 4장 가운데 2장(`2.6`, `4.5`)이 이틀 가까이 활동이 없고, 결정 대기 게이트가 3장 있습니다. 화면의 디자인은 사용자가 승인해 [화면 설계 규칙](../../references/view-design.md)으로 고정했습니다.
 
-| 상태 | 정본 | 화면 | 보는 곳 |
+| 화면 | 정본 | 만든 코드 | 보는 곳 |
 | --- | --- | --- | --- |
-| 전: 계획 없음 | [before/wbs.json](before/wbs.json) | [WBS.md](before/WBS.md) · [WBS.html](before/WBS.html) | 남은 열린 카드 18장이 Wave 0 한 열에 쌓인다 |
-| 후: `plan` 실행 뒤 | [after/wbs.json](after/wbs.json) | [WBS.md](after/WBS.md) · [WBS.html](after/WBS.html) | Wave마다 5장 이하, 현재 Wave 0 표시, 차단 카드는 아래 보류 띠 |
+| 전 | [before/wbs.json](before/wbs.json) | **jstack 0.0.10 렌더러**(64bed93) | [WBS.md](before/WBS.md) · [WBS.html](before/WBS.html) · [그림](screenshots/before-dag.png) |
+| 중 | 같은 `before/wbs.json`, 계획 미저장 | 새 렌더러 | [WBS.md](computed/WBS.md) · [WBS.html](computed/WBS.html) · [그림](screenshots/computed-dag.png) |
+| 후 | [after/wbs.json](after/wbs.json)(`plan` 저장) | 새 렌더러 | [WBS.md](after/WBS.md) · [WBS.html](after/WBS.html) · [DAG](screenshots/after-dag.png) · [간트](screenshots/after-wbs.png) |
 
-화면은 모두 CLI가 만든 것이고, 스크린샷의 디자인은 사용자가 승인해 [화면 설계 규칙](../../references/view-design.md)으로 고정했습니다. 두 화면의 정체 표시는 기준 시각을 `2026-12-08 21:00`으로 고정했습니다.
+## 전: 0.0.10 렌더러
+
+`before/WBS.md`와 `before/WBS.html`은 새 코드가 아니라 0.0.10 렌더러가 만들었습니다. 새 코드로 다시 만들면 "중" 화면이 되므로 시험은 이 두 파일을 다시 생성하지 않습니다. 대신 이 파일이 0.0.10 형식이고(새 렌더러의 `id="dagPanel"`이 없음) 그 안의 Wave가 구조상 깊이와 같은지 확인합니다. 만든 명령은 다음과 같습니다.
+
+```sh
+mkdir -p /tmp/old && for f in wbs render_views; do
+  git show 64bed93:skills/public/workflow/dag-manager/scripts/$f.py > /tmp/old/$f.py; done
+python3 /tmp/old/wbs.py render guide/wave-plan/before/wbs.json \
+  --md guide/wave-plan/before/WBS.md --html guide/wave-plan/before/WBS.html
+```
+
+화면에서 볼 것(DAG, 활성 노드만 보기):
+
+- Wave는 끝난 카드까지 센 구조상 깊이다. 열 구성은 Wave 0이 15장(완료 6장 포함), Wave 1이 11장, Wave 2가 9장, 3이 5장, 4가 2장, 5가 1장이다.
+- 선행이 모두 끝난 진행 중 카드 `2.6`이 Wave 2에 걸려 있다.
+- 열마다 카드 수 제한이 없고, 차단 카드 5장이 행동할 수 있는 카드 사이에 섞여 있으며, 끝난 카드와 열린 카드가 한 열에 있다. 현재 Wave도 정체 표시도 없다.
+
+## 중: 새 렌더러, 계획 미저장
+
+같은 `before/wbs.json`을 새 렌더러로 그린 것입니다. 정본에 계획이 없어도 `plan`과 같은 배치(폭 5)를 메모리에서 계산해 보여 줍니다. 파일은 바뀌지 않습니다.
+
+- 위 상자가 "계획 미저장 · 화면용 배치(폭 5)"(회색)이고 현재 Wave 표시와 불변식 검사는 없다.
+- 끝난 선행은 왼쪽 열로 빠지고, Wave 0~5가 5장 이하로 채워지며, 진행 중 4장은 Wave 0에 있다.
+- 차단 5장은 아래 점선 띠에 있고, 그것들을 기다리는 후행 5장은 마지막 Wave 5에 모인다.
+- 빨간 테두리와 `정체 59.5h` 표시가 `2.6`과 `4.5`에 붙고 KPI에 `정체 의심 2/4`가 뜬다.
+
+## 후: `plan`을 저장한 정본
 
 ```sh
 CLI=$(python3 -c 'from pathlib import Path; print(Path("scripts/wbs.py").resolve())')   # dag-manager 스킬 폴더에서
@@ -16,20 +43,7 @@ python3 "$CLI" plan /tmp/wbs.json --width 5
 python3 "$CLI" render /tmp/wbs.json --now "2026-12-08 21:00"
 ```
 
-`after/wbs.json`의 `meta.updated_at`은 `plan`을 실행한 시각이라 다시 만들면 달라집니다.
-
-## 무엇을 볼 것인가
-
-**1. 전과 후의 DAG** ([전](screenshots/before-dag.png) · [후](screenshots/after-dag.png))
-
-- 전: 진행 중 카드 `2.6`은 구조상 깊이로는 Wave 2지만(`status --json`의 `wave_of`) 선행이 모두 끝났으므로 화면에서는 Wave 0이다. 끝난 선행은 왼쪽 "완료된 선행" 열로 빠진다.
-- 후: Wave 0에는 진행 중 4장과 가장 긴 사슬의 머리 `2.7`이 있다. 진행 중 카드는 폭과 상관없이 현재 Wave에 놓인다. 이어서 Wave 1~5가 5장 이하로 채워지고, 차단 카드 5장에 기대는 후행 5장(`3.2.6` 등)은 마지막 Wave 5에 모인다.
-- 맨 위 상자는 `현재 Wave 0 · 불변식 통과`다. 계획이 없는 전 화면에서는 회색 상자다.
-- 빨간 테두리와 `정체 59.5h` 표시가 `2.6`과 `4.5`에 붙는다. KPI에도 `정체 의심 2/4`가 뜬다.
-
-**2. WBS 간트** ([후](screenshots/after-wbs.png))
-
-번호 순서로 들여 쓴 행, 오른쪽에 `완료 | W0 … W5 | 보류` 열, 현재 Wave 열은 강조된다. 카드는 상태 색 막대, 그룹은 자식 범위를 덮는 가는 막대다. 체크박스 "완료 항목 숨기기"가 기본으로 켜져 있고, 행을 누르면 아래 트리의 그 항목으로 이동한다.
+"중"과 같은 배치가 `plan_wave`로 저장되고, 위 상자는 `현재 Wave 0 · 불변식 통과`(초록)가 되며 현재 Wave 0 열이 강조됩니다. WBS 간트([그림](screenshots/after-wbs.png))는 번호 순서로 들여 쓴 행, 오른쪽에 `완료 | W0 … W5 | 보류` 열이 있고 카드는 상태 색 막대, 그룹은 자식 범위를 덮는 가는 막대입니다. "완료 항목 숨기기"가 기본으로 켜져 있고 행을 누르면 아래 트리의 그 항목으로 이동합니다. `after/wbs.json`의 `meta.updated_at`은 `plan`을 실행한 시각이라 다시 만들면 달라집니다. "중"과 "후"의 새 화면은 CLI가 만든 것이고 기준 시각을 `2026-12-08 21:00`으로 고정했으며, 시험이 다시 만들어 커밋된 파일과 같은지 확인합니다.
 
 ## `advance` 시연
 
@@ -49,7 +63,7 @@ $ python3 "$CLI" advance wbs.json; echo "exit=$?"
 exit=0
 ```
 
-이어서 `validate`는 `Wave 계획: 현재 Wave 1 · 불변식 통과`를 낸다. 진행 중 카드 4장이 있는 Wave 0는 화면에서 `(지남)`으로 표시된다.
+이어서 `validate`는 `Wave 계획: 현재 Wave 1 · 불변식 통과`를 냅니다. 진행 중 카드 4장이 있는 Wave 0는 화면에서 `(지남)`으로 표시됩니다.
 
 ## 이 샘플이 보여 주지 않는 것
 

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict, deque
+import copy
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -990,47 +991,39 @@ def plan_violations(data: dict[str, Any]) -> list[str]:
     return out
 
 
-def compute_wave_plan(data: dict[str, Any]) -> dict[str, Any]:
-    """Display waves over remaining work.
+def compute_wave_plan(data: dict[str, Any], width: int = DEFAULT_PLAN_WIDTH) -> dict[str, Any]:
+    """Waves the views show; the data is never changed.
 
-    With a stored plan the waves are the stored `plan_wave` values. Without one they are
-    computed from the live graph only: a card's wave is one more than its latest live
-    predecessor, so finished predecessors no longer push a card down.
+    Stored `plan_wave` values always win. Every other live, non-held leaf is placed by the
+    same layering `plan` uses (`assign_plan_waves`, run on a copy), so a file without a
+    stored plan shows the layout `plan` would store instead of one flat column. With no
+    plan at all `current` is None and the invariants are off; with a partial plan the
+    invariants stay on and I3 names the cards whose wave is only computed (`unplanned`).
     """
     by_id, ordered, live, preds = _live_graph(data)
     pos = {nid: i for i, nid in enumerate(ordered)}
     stored = plan_stored(data)
     hold = [nid for nid in ordered if nid in preds and _is_hold(by_id[nid])]
     hold_set = set(hold)
-    wave_of: dict[str, int] = {}
-    unplanned: list[str] = []
-    if stored:
-        for nid in live:
-            if nid in hold_set:
-                continue
-            pw = by_id[nid].get("plan_wave")
-            if _is_wave_int(pw):
-                wave_of[nid] = pw
-            else:
-                unplanned.append(nid)
-        unplanned.sort(key=pos.__getitem__)
-    else:
-        computed: dict[str, int] = {}
-        for nid in live:
-            computed[nid] = 0 if not preds[nid] else 1 + max(computed[p] for p in preds[nid])
-        wave_of = {nid: w for nid, w in computed.items() if nid not in hold_set}
+    trial = copy.deepcopy(data)
+    assign_plan_waves(trial, width=width)
+    trial_by_id = {n["id"]: n for n in trial.get("nodes") or []}
+    wave_of = {nid: trial_by_id[nid]["plan_wave"] for nid in live if nid not in hold_set}
+    unplanned = sorted(
+        (nid for nid in wave_of if not _is_wave_int(by_id[nid].get("plan_wave"))), key=pos.__getitem__
+    )
     by_wave: dict[int, list[str]] = defaultdict(list)
     for nid in sorted(wave_of, key=pos.__getitem__):
         by_wave[wave_of[nid]].append(nid)
-    violations = plan_violations(data)
     return {
         "stored": stored,
         "current": current_wave_of(data) if stored else None,
+        "width": width,
         "wave_of": wave_of,
         "by_wave": dict(sorted(by_wave.items())),
         "hold": hold,
         "unplanned": unplanned,
-        "violations": violations,
+        "violations": plan_violations(data),
     }
 
 
@@ -1344,12 +1337,18 @@ def format_status_text(data: dict[str, Any], info: dict[str, Any]) -> str:
             lines.append(f"  - {nid}: {n['title']}" + (f" | {ext_str}" if ext_str else ""))
 
     plan = info["plan"]
+    if not plan["stored"] and (plan["by_wave"] or plan["hold"]):
+        lines.append(f"\n[Wave 배치] 계획 미저장 · 화면용 배치(폭 {plan['width']})")
+        for wave, ids in plan["by_wave"].items():
+            lines.append(f"  - W{wave}: {', '.join(ids)}")
+        if plan["hold"]:
+            lines.append(f"  - 보류: {', '.join(plan['hold'])}")
     if plan["stored"]:
         bad = plan["violations"]
         lines.append(
             f"\n[Wave 계획] 현재 Wave {plan['current']} · "
             + (f"불변식 위반 {len(bad)}건" if bad else "불변식 통과")
-            + (f" · 미배정 {len(plan['unplanned'])}장" if plan["unplanned"] else "")
+            + (f" · 화면용 배치 {len(plan['unplanned'])}장" if plan["unplanned"] else "")
         )
         for wave, ids in plan["by_wave"].items():
             mark = " (현재)" if wave == plan["current"] else (" (지남)" if wave < plan["current"] else "")

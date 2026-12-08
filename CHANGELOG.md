@@ -29,11 +29,12 @@
 
 - Tree-table status badges say "결정 대기" instead of "결정/승인 대기" and the Mermaid classes in
   `WBS.md` use the shared colour table, with `blocked` and `failed` as separate classes.
-- The wave a view shows now counts only predecessors that are not finished, so open cards
-  no longer pile into Wave 0 behind finished work and a card whose predecessors are all
-  done is no longer pushed down. `status --json` keeps `wave_of` and `waves` as the
-  structural depth over all predecessors (the critical path uses it), and adds the
-  displayed waves under `plan`.
+- A file without a stored plan no longer shows one flat Wave 0: `render` and `status` lay the
+  open cards out in memory with the same width-5 layering `plan` uses (nothing is written; the
+  box says "계획 미저장 · 화면용 배치(폭 5)" and I1 to I3 stay off). Stored `plan_wave` values
+  always win and a partly stored plan keeps I3 for the cards that only have a computed wave.
+  `status --json` keeps `wave_of` and `waves` as the structural depth over all predecessors
+  (the critical path uses it) and adds the displayed waves under `plan`.
 - `WBS.html` sections are reordered: KPIs, DAG (open), WBS Gantt, tree, then the axis box
   and the alerts at the bottom. `WBS.md` gains a Wave table and a Gantt section, so the
   tree and the resource sections are numbered 4 and 5.

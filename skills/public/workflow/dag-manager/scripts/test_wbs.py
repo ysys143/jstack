@@ -707,7 +707,7 @@ class WavePlanTest(unittest.TestCase):
         return subprocess.run([sys.executable, "-I", str(SCRIPT_DIR / "wbs.py"), *argv], capture_output=True, text=True, cwd=cwd)
 
     # --- remaining-work wave numbering (no stored plan) ---
-    def test_display_waves_count_only_remaining_work(self) -> None:
+    def test_display_waves_are_the_layout_plan_would_store(self) -> None:
         d = plan_doc(
             card("d1", "done", evidence=["ok"]),
             card("a", "open", ("d1",)),
@@ -721,7 +721,10 @@ class WavePlanTest(unittest.TestCase):
         info = wbs.analyze_wbs(d)
         plan = info["plan"]
         self.assertFalse(plan["stored"])
-        self.assertEqual(plan["wave_of"], {"a": 0, "b": 1, "c": 0, "e": 0, "y": 1})
+        self.assertIsNone(plan["current"])
+        self.assertEqual(plan["violations"], [])
+        # No stored plan: the layout `plan` would store, computed in memory (width 5).
+        self.assertEqual(plan["wave_of"], {"a": 0, "b": 1, "c": 0, "e": 0, "y": 2})
         self.assertEqual(plan["hold"], ["x"])
         # Structural depth (all predecessors, any status) is unchanged for compatibility.
         self.assertEqual(info["wave_of"]["a"], 1)
@@ -926,7 +929,7 @@ class WavePlanTest(unittest.TestCase):
         html_text = render_views.render_html(d, info)
         md_text = render_views.render_markdown(d, info)
         self.assertIn("wave-box wb-none", html_text)
-        self.assertIn("- Wave 계획: 저장된 계획 없음", md_text)
+        self.assertIn("- Wave 계획: 계획 미저장 · 화면용 배치(폭 5)", md_text)
         self.assertIn("## 3. WBS 간트", md_text)
         r = self.cli("validate", str(SCRIPT_DIR.parent / "guide" / "wbs.json"))
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -1326,7 +1329,7 @@ class ViewDesignTest(unittest.TestCase):
         ok = re.search(r'<div class="wave-box wb-ok">([^<]*)</div>', self.after)
         self.assertEqual(ok.group(1), T["wave_ok"].format(k=0))
         none = re.search(r'<div class="wave-box wb-none">([^<]*)</div>', self.before)
-        self.assertEqual(none.group(1), T["wave_none"])
+        self.assertEqual(none.group(1), T["wave_none"].format(w=5))
         bad = re.search(r'<div class="wave-box wb-bad">([^<]*)<ul>(.*?)</ul></div>', self.broken, re.S)
         self.assertRegex(bad.group(1), r"^현재 Wave 4 · 불변식 위반 \d+건:$")
         count = int(re.search(r"위반 (\d+)건", bad.group(1)).group(1))
@@ -1368,6 +1371,81 @@ class ViewDesignTest(unittest.TestCase):
         self.assertEqual(len(columns["heads"]), 3)
         self.assertNotIn(grid_title, run_page_script(render_views.render_html(planned, wbs.analyze_wbs(planned)))["dag"])
         CHECKED_RULES.update({"D12"})
+
+    # --- D13, G8: an unsaved plan is shown as the layout `plan` would store ---
+    def test_unsaved_plan_is_shown_as_computed_layout_not_a_flat_column(self) -> None:
+        width = wbs.DEFAULT_PLAN_WIDTH
+        data = self.before_data
+        self.assertFalse(wbs.plan_stored(data))
+        plan = wbs.compute_wave_plan(data)
+        self.assertEqual((plan["stored"], plan["current"], plan["violations"]), (False, None, []))
+        nodes = {n["id"]: n for n in data["nodes"]}
+        live = {nid for nid, n in nodes.items() if "status" in n and wbs.normalize_status(n["status"]) not in wbs.FINISHED_STATUSES}
+        hold = {nid for nid in live if wbs.normalize_status(nodes[nid]["status"]) in wbs.HOLD_STATUSES}
+        self.assertEqual(set(plan["wave_of"]), live - hold, "every open, non-held card is in exactly one wave")
+        self.assertEqual(set(plan["hold"]), hold)
+        # the same numbers `plan` stores
+        stored = copy.deepcopy(data)
+        wbs.assign_plan_waves(stored, width=width)
+        self.assertEqual(plan["wave_of"], {n["id"]: n["plan_wave"] for n in stored["nodes"] if "plan_wave" in n})
+        # width: at most `width` cards per wave besides cards in progress; precedence; cards behind held work come last
+        for wave, ids in plan["by_wave"].items():
+            self.assertLessEqual(sum(1 for x in ids if nodes[x]["status"] != "wip"), width, wave)
+        self.assertGreater(len(plan["by_wave"]), 1)
+        self.assertLess(max(len(v) for v in plan["by_wave"].values()), len(plan["wave_of"]))
+        for nid in plan["wave_of"]:
+            for edge in wbs.normalize_edges(nodes[nid]):
+                if edge["id"] in plan["wave_of"]:
+                    self.assertLess(plan["wave_of"][edge["id"]], plan["wave_of"][nid], f"{edge['id']} -> {nid}")
+        behind_hold = {nid for nid in plan["wave_of"] if any(e["id"] in hold for e in wbs.normalize_edges(nodes[nid]))}
+        self.assertTrue(behind_hold)
+        rest = [w for nid, w in plan["wave_of"].items() if nid not in behind_hold]
+        self.assertTrue(all(plan["wave_of"][nid] > max(rest) for nid in behind_hold))
+        # the DAG: wave columns 0..n, no current marker, grey box, no violations
+        heads = [t for _, t in self.before_dag["heads"]]
+        top = max(plan["by_wave"])
+        self.assertEqual(heads, [render_views.UI_TEXT["dag_done_col"]] + [f"Wave {k}" for k in range(top + 1)])
+        wave_cards: dict[int, list[dict]] = {}
+        for c in self.before_dag["cards"]:
+            if c["col"] == "wave":
+                wave_cards.setdefault(c["x"], []).append(c)
+        self.assertEqual(len(wave_cards), top + 1)
+        self.assertTrue(all(sum(1 for c in col if c["state"] != "wip") <= width for col in wave_cards.values()))
+        self.assertIn('class="wave-box wb-none"', self.before)
+        self.assertNotIn('class="wave-box wb-bad"', self.before)
+        # G8: the Gantt spreads over the same waves
+        head, rows = self.gantt_rows(self.before)
+        self.assertEqual(head[4:], ["완료", *[f"W{k}" for k in range(top + 1)], "보류"])
+        per_col = [0] * len(head[4:])
+        for r in rows:
+            for k, cell in enumerate(r["cells"][4:]):
+                if "g-bar g-grp" not in cell[2] and "g-bar" in cell[2]:
+                    per_col[k] += 1
+        self.assertEqual(per_col[1:-1], [len(plan["by_wave"][k]) for k in range(top + 1)])
+        CHECKED_RULES.update({"D13", "G8"})
+        # a stored plan wins; a partial plan fills only the missing cards and I3 names them
+        after = wbs.compute_wave_plan(self.after_data)
+        self.assertEqual(after["wave_of"], {n["id"]: n["plan_wave"] for n in self.after_data["nodes"] if "plan_wave" in n and n["id"] in after["wave_of"]})
+        self.assertEqual(after["unplanned"], [])
+        partial = copy.deepcopy(self.after_data)
+        removed = next(n for n in partial["nodes"] if n["id"] == "5.5")
+        removed.pop("plan_wave")
+        part = wbs.compute_wave_plan(partial)
+        self.assertEqual(part["unplanned"], ["5.5"])
+        self.assertEqual([v.split(":")[0] for v in part["violations"]], ["I3 5.5"])
+        self.assertIsInstance(part["wave_of"]["5.5"], int)
+        self.assertTrue(all(part["wave_of"][k] == after["wave_of"][k] for k in after["wave_of"] if k != "5.5"))
+        self.assertTrue(part["stored"])
+        # showing it never writes the file
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wbs.json"
+            shutil.copyfile(GUIDE / "before/wbs.json", path)
+            before_bytes = path.read_bytes()
+            for argv in (("render", str(path), "--now", "2026-12-08 21:00"), ("status", str(path))):
+                run = subprocess.run([sys.executable, "-I", str(SCRIPT_DIR / "wbs.py"), *argv], capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(path.read_bytes(), before_bytes)
+            self.assertIn("[Wave 배치] 계획 미저장 · 화면용 배치(폭 5)", run.stdout)
 
     # --- G: WBS Gantt ---
     def gantt_rows(self, page: str) -> tuple[list[str], list[dict]]:

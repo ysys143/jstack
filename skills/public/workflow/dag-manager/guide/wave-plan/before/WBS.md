@@ -5,16 +5,14 @@
 - 갱신 시각: `2026-12-08T19:00:00+09:00`
 - 목표: 동기화와 AI 기능을 포함한 2.0을 스토어에 출시한다
 - 전체 진척률(잎 기준): **26/59 (44.1%)** (`wip` 4 · `open` 21[이 중 `ready` 11] · `waiting_gate` 3 · `blocked` 5 · `failed` 0 · `cancelled` 0)
-- Wave 계획: 저장된 계획 없음 · 남은 작업 기준으로 계산한 Wave
 - 잔여 크리티컬 패스 (4단계): `2.6 -> 2.8 -> 6.6 -> 6.7`
 
 ## 1. 실시간 HOTL 대시보드
 
 | 구분 | 현재 상태 |
 | --- | --- |
-| 진행 중 (`wip`) | `3.1.5`, `4.5`(정체 50.8h), `5.4`, `2.6`(정체 59.5h) |
+| 진행 중 (`wip`) | `3.1.5`, `4.5`, `5.4`, `2.6` |
 | 즉시 착수 가능 (`ready`) | `1.6`, `2.9`, `3.1.6`, `3.1.7`, `4.6`, `4.7`, `4.8`, `5.5`, `2.7`, `1.7`, `3.2.4` |
-| 정체 의심 (`wip`, `>= 2h`) | `2.6`(정체 59.5h), `4.5`(정체 50.8h) |
 | 승인/결정 대기 (`waiting_gate` / `ready_gate`) | `1.9`, `6.4`, `5.6` |
 | 별 모양 대기 경보 (`>= 12h`) | 없음 |
 | 차단/실패 (`blocked` / `failed`) | `4.9`[blocked], `5.8`[blocked], `6.3`[blocked], `3.2.5`[blocked], `1.8`[blocked] |
@@ -39,10 +37,9 @@ flowchart TD
     classDef active fill:#eaf1ff,stroke:#2454a3,color:#102638,stroke-width:2.5px;
     classDef gate fill:#fff6e6,stroke:#b86214,color:#102638,stroke-width:2px;
     classDef ready fill:#f0fdf4,stroke:#15803d,color:#102638,stroke-dasharray:5 3;
-    classDef blocked fill:#fef9c3,stroke:#ca8a04,color:#102638,stroke-width:2px;
-    classDef failed fill:#fef2f2,stroke:#dc2626,color:#102638,stroke-width:2px;
+    classDef trouble fill:#fef2f2,stroke:#b91c1c,color:#102638,stroke-width:2px;
     classDef pending fill:#ffffff,stroke:#64748b,color:#102638;
-    classDef cancelled fill:#f8fafc,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
+    classDef cancelled fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
     subgraph SG_1["기반 · 인프라"]
         N_1_2e_6["1.6 비용 알림 설정 (READY)"]
         N_1_2e_9{"1.9 데이터 보존 기간 결정 (WAITING_GATE)"}
@@ -53,7 +50,7 @@ flowchart TD
     subgraph SG_2["계정 · 동기화"]
         N_2_2e_9["2.9 동기화 지연 지표 (READY)"]
         N_2_2e_5["2.5 충돌 해결 규칙 구현 (DONE)"]
-        N_2_2e_6["2.6 오프라인 쓰기 대기열 (WIP STALE)"]
+        N_2_2e_6["2.6 오프라인 쓰기 대기열 (WIP)"]
         N_2_2e_7["2.7 재시도 · 백오프 (READY)"]
         N_2_2e_8["2.8 다기기 동기화 시험 (OPEN)"]
     end
@@ -75,7 +72,7 @@ flowchart TD
         N_4_2e_6["4.6 Android 위젯 (READY)"]
         N_4_2e_7["4.7 접근성 점검 (READY)"]
         N_4_2e_8["4.8 스토어 메타데이터 (READY)"]
-        N_4_2e_5["4.5 iOS 위젯 (WIP STALE)"]
+        N_4_2e_5["4.5 iOS 위젯 (WIP)"]
         N_4_2e_9["4.9 모바일 딥링크 (BLOCKED)"]
         N_4_2e_10["4.10 딥링크 시험 (OPEN)"]
     end
@@ -148,24 +145,24 @@ flowchart TD
     class N_3_2e_1_2e_5 active;
     class N_3_2e_2_2e_2 done;
     class N_4_2e_5 active;
-    class N_4_2e_9 blocked;
+    class N_4_2e_9 trouble;
     class N_5_2e_5 ready;
     class N_5_2e_4 active;
     class N_5_2e_6 gate;
-    class N_5_2e_8 blocked;
-    class N_6_2e_3 blocked;
+    class N_5_2e_8 trouble;
+    class N_6_2e_3 trouble;
     class N_6_2e_5 pending;
     class N_1_2e_3 done;
     class N_2_2e_6 active;
     class N_2_2e_7 ready;
     class N_3_2e_2_2e_3 done;
-    class N_3_2e_2_2e_5 blocked;
+    class N_3_2e_2_2e_5 trouble;
     class N_4_2e_10 pending;
     class N_5_2e_7 pending;
     class N_5_2e_9 pending;
     class N_6_2e_8 pending;
     class N_1_2e_7 ready;
-    class N_1_2e_8 blocked;
+    class N_1_2e_8 trouble;
     class N_2_2e_8 pending;
     class N_3_2e_2_2e_4 ready;
     class N_3_2e_2_2e_6 pending;
@@ -174,65 +171,7 @@ flowchart TD
     class N_6_2e_7 pending;
 ```
 
-### Wave 배치 (남은 작업)
-
-| Wave | 카드 |
-| --- | --- |
-| Wave 0 | `1.6`, `1.7`, `1.9`, `2.6`, `2.7`, `2.9`, `3.1.5`, `3.1.6`, `3.1.7`, `3.2.4`, `4.5`, `4.6`, `4.7`, `4.8`, `5.4`, `5.5`, `5.6`, `6.4` |
-| Wave 1 | `2.8`, `3.2.6`, `3.2.7`, `4.10`, `5.7`, `5.9`, `6.5`, `6.8` |
-| Wave 2 | `6.6` |
-| Wave 3 | `6.7` |
-| 보류: blocked (5장) | `1.8`, `3.2.5`, `4.9`, `5.8`, `6.3` |
-
-## 3. WBS 간트 (Wave 축)
-
-| WBS | 항목 | 담당 | 상태 · 진척 | 완료 | W0 | W1 | W2 | W3 | 보류 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `1` | **기반 · 인프라** |  | **5/9** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
-| `1.6` | &nbsp;&nbsp;비용 알림 설정 | lane-ops | `open` |  | ██ |  |  |  |  |
-| `1.7` | &nbsp;&nbsp;백업 · 복구 리허설 | lane-ops | `open` |  | ██ |  |  |  |  |
-| `1.8` | &nbsp;&nbsp;부하 시험 환경 구축 | lane-ops | `blocked` |  |  |  |  |  | ██ |
-| `1.9` | &nbsp;&nbsp;데이터 보존 기간 결정 | human:pm | `waiting_gate` |  | ██ |  |  |  |  |
-| `2` | **계정 · 동기화** |  | **5/9** | ▬▬ | ▬▬ | ▬▬ |  |  |  |
-| `2.6` | &nbsp;&nbsp;오프라인 쓰기 대기열 | lane-sync | `wip` (정체 59.5h) |  | ██ |  |  |  |  |
-| `2.7` | &nbsp;&nbsp;재시도 · 백오프 | lane-sync | `open` |  | ██ |  |  |  |  |
-| `2.8` | &nbsp;&nbsp;다기기 동기화 시험 | lane-sync | `open` |  |  | ██ |  |  |  |
-| `2.9` | &nbsp;&nbsp;동기화 지연 지표 | lane-ops | `open` |  | ██ |  |  |  |  |
-| `3` | **편집기** |  | **7/14** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
-| `3.1` | &nbsp;&nbsp;**블록 편집** |  | **4/7** | ▬▬ | ▬▬ |  |  |  |  |
-| `3.1.5` | &nbsp;&nbsp;&nbsp;&nbsp;체크리스트 블록 | lane-editor | `wip` |  | ██ |  |  |  |  |
-| `3.1.6` | &nbsp;&nbsp;&nbsp;&nbsp;임베드 블록 | lane-editor | `open` |  | ██ |  |  |  |  |
-| `3.1.7` | &nbsp;&nbsp;&nbsp;&nbsp;서식 단축키 | lane-editor | `open` |  | ██ |  |  |  |  |
-| `3.2` | &nbsp;&nbsp;**협업** |  | **3/7** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
-| `3.2.4` | &nbsp;&nbsp;&nbsp;&nbsp;멘션 알림 | lane-editor | `open` |  | ██ |  |  |  |  |
-| `3.2.5` | &nbsp;&nbsp;&nbsp;&nbsp;편집 이력 보기 | lane-editor | `blocked` |  |  |  |  |  | ██ |
-| `3.2.6` | &nbsp;&nbsp;&nbsp;&nbsp;이력 복원 | lane-editor | `open` |  |  | ██ |  |  |  |
-| `3.2.7` | &nbsp;&nbsp;&nbsp;&nbsp;협업 부하 시험 | lane-editor | `open` |  |  | ██ |  |  |  |
-| `4` | **모바일 앱** |  | **4/10** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
-| `4.5` | &nbsp;&nbsp;iOS 위젯 | lane-mobile | `wip` (정체 50.8h) |  | ██ |  |  |  |  |
-| `4.6` | &nbsp;&nbsp;Android 위젯 | lane-mobile | `open` |  | ██ |  |  |  |  |
-| `4.7` | &nbsp;&nbsp;접근성 점검 | lane-mobile | `open` |  | ██ |  |  |  |  |
-| `4.8` | &nbsp;&nbsp;스토어 메타데이터 | lane-mobile | `open` |  | ██ |  |  |  |  |
-| `4.9` | &nbsp;&nbsp;모바일 딥링크 | lane-mobile | `blocked` |  |  |  |  |  | ██ |
-| `4.10` | &nbsp;&nbsp;딥링크 시험 | lane-mobile | `open` |  |  | ██ |  |  |  |
-| `5` | **검색 · AI** |  | **3/9** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
-| `5.4` | &nbsp;&nbsp;태그 추천 | lane-ai | `wip` |  | ██ |  |  |  |  |
-| `5.5` | &nbsp;&nbsp;의미 검색 | lane-ai | `open` |  | ██ |  |  |  |  |
-| `5.6` | &nbsp;&nbsp;AI 비용 상한 결정 | human:pm | `waiting_gate` |  | ██ |  |  |  |  |
-| `5.7` | &nbsp;&nbsp;AI 기능 기본 노출 | lane-ai | `open` |  |  | ██ |  |  |  |
-| `5.8` | &nbsp;&nbsp;개인정보 검토 | lane-ai | `blocked` |  |  |  |  |  | ██ |
-| `5.9` | &nbsp;&nbsp;AI 약관 문구 | lane-ai | `open` |  |  | ██ |  |  |  |
-| `6` | **출시 준비** |  | **2/8** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
-| `6.3` | &nbsp;&nbsp;문서 사이트 번역 | lane-ops | `blocked` |  |  |  |  |  | ██ |
-| `6.4` | &nbsp;&nbsp;가격 정책 확정 | human:pm | `waiting_gate` |  | ██ |  |  |  |  |
-| `6.5` | &nbsp;&nbsp;스토어 심사 제출 | lane-mobile | `open` |  |  | ██ |  |  |  |
-| `6.6` | &nbsp;&nbsp;출시 승인 | human:pm | `open` |  |  |  | ██ |  |  |
-| `6.7` | &nbsp;&nbsp;공지 · 메일 발송 | lane-ops | `open` |  |  |  |  | ██ |  |
-| `6.8` | &nbsp;&nbsp;번역 문서 반영 | lane-ops | `open` |  |  | ██ |  |  |  |
-
-> 끝난 항목 26개와 모두 끝난 그룹 0개는 숨겼습니다. 전체는 아래 계층 트리를 보세요.
-
-## 4. WBS 계층 트리 및 상태
+## 3. WBS 계층 트리 및 상태
 
 | 코드 | 작업명 | 상태 / 진척 | 선행 (`after`) | 담당 · 검증 | 상세 · 대기 · 증거 |
 | --- | --- | --- | --- | --- | --- |

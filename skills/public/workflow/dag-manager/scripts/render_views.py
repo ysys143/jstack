@@ -125,9 +125,8 @@ ACCENT: dict[str, str] = {
 UI_TEXT: dict[str, str] = {
     "wave_ok": "현재 Wave {k} · 불변식 통과",
     "wave_bad": "현재 Wave {k} · 불변식 위반 {n}건:",
-    "wave_none": "저장된 계획 없음 · 남은 작업 기준으로 계산한 Wave",
+    "wave_none": "계획 미저장 · 화면용 배치(폭 {w})",
     "dag_done_col": "완료된 선행",
-    "dag_unplanned_col": "계획 미배정",
     "dag_wave": "Wave {k}",
     "dag_wave_current": "Wave {k} · 현재",
     "dag_wave_past": "Wave {k} (지남)",
@@ -141,7 +140,6 @@ UI_TEXT: dict[str, str] = {
     "gantt_done": "완료",
     "gantt_wave": "W{k}",
     "gantt_wave_current": "W{k} · 현재",
-    "gantt_unplanned": "미배정",
     "gantt_hold": "보류",
     "gantt_hide_done": "완료 항목 숨기기",
 }
@@ -206,7 +204,7 @@ def _plan_summary(info: dict[str, Any]) -> tuple[str, bool | None]:
     """Short invariant status for the wave plan: (text, ok). ok is None when no plan is stored."""
     plan = info["plan"]
     if not plan["stored"]:
-        return _t("wave_none"), None
+        return _t("wave_none", w=plan["width"]), None
     bad = plan["violations"]
     if bad:
         return _t("wave_bad", k=plan["current"], n=len(bad)), False
@@ -246,7 +244,6 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
     cur = plan["current"]
     wave_of = plan["wave_of"]
     hold = set(plan["hold"])
-    unplanned = set(plan["unplanned"])
     stale = _stale_by_id(info)
     ready = set(info["ready_tasks"])
 
@@ -257,8 +254,6 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
     else:
         wave_cols = list(range(0, waves[-1] + 1)) if waves else []
     cols: list[Any] = ["done", *wave_cols]
-    if unplanned:
-        cols.append("unplanned")
     cols.append("hold")
 
     def col_of(nid: str) -> Any:
@@ -267,8 +262,6 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
             return "done"
         if nid in hold:
             return "hold"
-        if nid in unplanned:
-            return "unplanned"
         return wave_of[nid]
 
     children: dict[str, list[str]] = defaultdict(list)
@@ -314,7 +307,7 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
 
 
 def _gantt_col_title(col: Any, cur: int | None) -> str:
-    if col in ("done", "hold", "unplanned"):
+    if col in ("done", "hold"):
         return _t(f"gantt_{col}")
     return _t("gantt_wave_current" if cur is not None and col == cur else "gantt_wave", k=col)
 
@@ -537,7 +530,7 @@ function renderDag() {
       cols.get(key).push(n);
     }
     const waveKeys = [...cols.keys()].filter(k => typeof k === "number").sort((a, b) => a - b);
-    const colKeys = [...(cols.has("done") ? ["done"] : []), ...waveKeys, ...(cols.has("unplanned") ? ["unplanned"] : [])];
+    const colKeys = [...(cols.has("done") ? ["done"] : []), ...waveKeys];
     for (const list of cols.values()) list.sort(byRank);
     holdCards.sort(byRank);
     const nCols = Math.max(1, colKeys.length);
@@ -558,7 +551,6 @@ function renderDag() {
       const isCur = PLAN.stored && key === PLAN.current;
       let label;
       if (key === "done") label = T("dag_done_col");
-      else if (key === "unplanned") label = T("dag_unplanned_col");
       else if (isCur) label = T("dag_wave_current", { k: key });
       else if (PLAN.stored && key < PLAN.current) label = T("dag_wave_past", { k: key });
       else label = T("dag_wave", { k: key });
@@ -859,12 +851,10 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
 
     # Wave layout of the remaining work
     plan = info["plan"]
-    if plan["by_wave"] or plan["hold"] or plan["unplanned"]:
+    if plan["by_wave"] or plan["hold"]:
         lines += ["### Wave 배치 (남은 작업)", "", "| Wave | 카드 |", "| --- | --- |"]
         for wave, ids in plan["by_wave"].items():
             lines.append(f"| {_wave_title(wave, plan['current'])} | " + ", ".join(f"`{x}`" for x in ids) + " |")
-        if plan["unplanned"]:
-            lines.append("| 계획 미배정 | " + ", ".join(f"`{x}`" for x in plan["unplanned"]) + " |")
         if plan["hold"]:
             lines.append(
                 f"| 보류: {_hold_label(data, info)} ({len(plan['hold'])}장) | "
@@ -1034,7 +1024,6 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
     plan = info["plan"]
     stale_map = _stale_by_id(info)
     hold_set = set(plan["hold"])
-    unplanned_set = set(plan["unplanned"])
     payload_nodes = []
     for idx, n in enumerate(nodes):
         nid = n["id"]
@@ -1047,8 +1036,6 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             col = "done"
         elif nid in hold_set:
             col = "hold"
-        elif nid in unplanned_set:
-            col = "unplanned"
         else:
             col = "wave"
         stale_row = stale_map.get(nid)

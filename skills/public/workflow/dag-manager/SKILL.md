@@ -92,7 +92,7 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
 
 ## 5. Wave 계획 (남은 일이 한 열에 쌓일 때)
 
-끝난 일이 늘면 남은 열린 카드끼리는 간선이 거의 없어 Wave 0 한 열에 몰린다. 그때 배치를 저장한다. 번호 규칙·불변식·종료 코드는 [스키마와 CLI 6절](references/schema-and-cli.md)을 읽는다.
+계획을 저장하지 않아도 화면은 `plan`과 같은 배치(폭 5)를 계산해 보여 주지만 저장되지 않는다. 우선순위를 정본에 남기려면 배치를 저장한다. 번호 규칙·불변식·종료 코드는 [스키마와 CLI 6절](references/schema-and-cli.md)을 읽는다.
 
 1. **배치:** 카드를 추가하거나 보류를 풀 때, 그리고 절반쯤 끝나 열이 몰릴 때 `plan <wbs.json> --width 5 --render ... --render-html ...`을 실행한다. 기존 배치는 옮기지 않는다.
 2. **점검:** 쓰기 뒤에 `validate`를 실행한다. I1~I3 위반은 `validate`만 실패시킨다(쓰기는 막지 않고 `[주의]`로 알림).

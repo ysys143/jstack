@@ -3074,6 +3074,14 @@
       "target": "skills/dag-manager/guide/wave-plan/before/wbs.json"
     },
     {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/computed/WBS.html",
+      "target": "skills/dag-manager/guide/wave-plan/computed/WBS.html"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/computed/WBS.md",
+      "target": "skills/dag-manager/guide/wave-plan/computed/WBS.md"
+    },
+    {
       "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/after-dag.png",
       "target": "skills/dag-manager/guide/wave-plan/screenshots/after-dag.png"
     },
@@ -3084,6 +3092,10 @@
     {
       "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/before-dag.png",
       "target": "skills/dag-manager/guide/wave-plan/screenshots/before-dag.png"
+    },
+    {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/computed-dag.png",
+      "target": "skills/dag-manager/guide/wave-plan/screenshots/computed-dag.png"
     },
     {
       "source": "skills/public/workflow/dag-manager/guide/wbs.json",
