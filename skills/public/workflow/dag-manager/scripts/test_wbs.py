@@ -1179,9 +1179,9 @@ class ViewDesignTest(unittest.TestCase):
         def render(data: dict) -> str:
             return render_views.render_html(data, wbs.analyze_wbs(data, now=now, stale_hours=2.0))
 
-        cls.after_data = json.loads((GUIDE / "after/wbs.json").read_text(encoding="utf-8"))
+        cls.after_data = json.loads((GUIDE / "after" / "wbs.json").read_text(encoding="utf-8"))
         cls.after = render(cls.after_data)
-        cls.before_data = json.loads((GUIDE / "before/wbs.json").read_text(encoding="utf-8"))
+        cls.before_data = json.loads((GUIDE / "before" / "wbs.json").read_text(encoding="utf-8"))
         cls.before = render(cls.before_data)
         advanced = copy.deepcopy(cls.after_data)
         card27 = next(n for n in advanced["nodes"] if n["id"] == "2.7")
@@ -1439,7 +1439,7 @@ class ViewDesignTest(unittest.TestCase):
         # showing it never writes the file
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "wbs.json"
-            shutil.copyfile(GUIDE / "before/wbs.json", path)
+            shutil.copyfile(GUIDE / "before" / "wbs.json", path)
             before_bytes = path.read_bytes()
             for argv in (("render", str(path), "--now", "2026-12-08 21:00"), ("status", str(path))):
                 run = subprocess.run([sys.executable, "-I", str(SCRIPT_DIR / "wbs.py"), *argv], capture_output=True, text=True)

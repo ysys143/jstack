@@ -13,9 +13,10 @@
 `before/WBS.md`와 `before/WBS.html`은 새 코드가 아니라 0.0.10 렌더러가 만들었습니다. 새 코드로 다시 만들면 "중" 화면이 되므로 시험은 이 두 파일을 다시 생성하지 않습니다. 대신 이 파일이 0.0.10 형식이고(새 렌더러의 `id="dagPanel"`이 없음) 그 안의 Wave가 구조상 깊이와 같은지 확인합니다. 만든 명령은 다음과 같습니다.
 
 ```sh
-mkdir -p /tmp/old && for f in wbs render_views; do
-  git show 64bed93:skills/public/workflow/dag-manager/scripts/$f.py > /tmp/old/$f.py; done
-python3 /tmp/old/wbs.py render guide/wave-plan/before/wbs.json \
+OLD=$(mktemp -d)
+for f in wbs render_views; do
+  git show 64bed93:skills/public/workflow/dag-manager/scripts/$f.py > "$OLD"/$f.py; done
+python3 "$OLD"/wbs.py render guide/wave-plan/before/wbs.json \
   --md guide/wave-plan/before/WBS.md --html guide/wave-plan/before/WBS.html
 ```
 
@@ -38,9 +39,10 @@ python3 /tmp/old/wbs.py render guide/wave-plan/before/wbs.json \
 
 ```sh
 CLI=$(python3 -c 'from pathlib import Path; print(Path("scripts/wbs.py").resolve())')   # dag-manager 스킬 폴더에서
-cp guide/wave-plan/before/wbs.json /tmp/wbs.json
-python3 "$CLI" plan /tmp/wbs.json --width 5
-python3 "$CLI" render /tmp/wbs.json --now "2026-12-08 21:00"
+WORK=$(mktemp -d)
+cp guide/wave-plan/before/wbs.json "$WORK"/wbs.json
+python3 "$CLI" plan "$WORK"/wbs.json --width 5
+python3 "$CLI" render "$WORK"/wbs.json --now "2026-12-08 21:00"
 ```
 
 "중"과 같은 배치가 `plan_wave`로 저장되고, 위 상자는 `현재 Wave 0 · 불변식 통과`(초록)가 되며 현재 Wave 0 열이 강조됩니다. WBS 간트([그림](screenshots/after-wbs.png))는 번호 순서로 들여 쓴 행, 오른쪽에 `완료 | W0 … W5 | 보류` 열이 있고 카드는 상태 색 막대, 그룹은 자식 범위를 덮는 가는 막대입니다. "완료 항목 숨기기"가 기본으로 켜져 있고 행을 누르면 아래 트리의 그 항목으로 이동합니다. `after/wbs.json`의 `meta.updated_at`은 `plan`을 실행한 시각이라 다시 만들면 달라집니다. "중"과 "후"의 새 화면은 CLI가 만든 것이고 기준 시각을 `2026-12-08 21:00`으로 고정했으며, 시험이 다시 만들어 커밋된 파일과 같은지 확인합니다.

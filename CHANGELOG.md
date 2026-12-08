@@ -17,7 +17,7 @@
 - Views mark `wip` cards that `stale` would flag (same 2-hour default) on the DAG card,
   the Gantt row, the KPI row and the alerts. `render` accepts `--stale-hours` and `--now`.
 - `update --plan-wave N` and `--clear-plan-wave` place a card by hand.
-- `dag-manager/references/view-design.md` records the approved `WBS.html` design as checkable
+- `skills/public/workflow/dag-manager/references/view-design.md` records the approved `WBS.html` design as checkable
   rules (section order, labels, status colours, DAG and Gantt structure). The tables in it
   are read by `test_wbs.py` and compared with `STATUS_STYLE`, `ACCENT` and `UI_TEXT` in
   `render_views.py`, which are now the single source of the colours and labels; the page
