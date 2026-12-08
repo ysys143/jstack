@@ -5,8 +5,11 @@ from __future__ import annotations
 
 import copy
 from datetime import timedelta
+from html.parser import HTMLParser
+import inspect
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 import subprocess
@@ -468,7 +471,9 @@ class UnifiedDagManagerTest(unittest.TestCase):
         d_esc["nodes"][0]["notes"] = "<!-- </script> injection check -->"
         html_c = render_views.render_html(d_esc, wbs.analyze_wbs(d_esc))
         self.assertIn("<polygon", html_c)
-        self.assertLess(html_c.index('if (n.status === "failed")'), html_c.index('n.kind === "gate"'))
+        # Error-before-gate styling: a failed gate-kind card keeps the failed colours.
+        self.assertEqual(render_views._dag_state("failed", "gate", False, False), "failed")
+        self.assertEqual(render_views._dag_state("open", "gate", False, False), "waiting_gate")
         self.assertIn("visibleGroups", html_c)
         self.assertNotIn('class="lbl">영역 겹침', html_c)  # Q3 inactive -> KPI hidden
         self.assertNotIn('class="lbl">별 모양 대기', html_c)  # Q4 inactive -> KPI hidden
@@ -956,7 +961,7 @@ class WavePlanTest(unittest.TestCase):
         self.assertIn('data-focus="1.4"', page)
         self.assertIn('<th class="g-w g-cur">W0 · 현재</th>', page)
         self.assertIn("<th>WBS</th>", page)
-        self.assertIn("보류: ${PLAN.holdLabel}", page)
+        self.assertIn('"dag_hold_band": "보류: {label} ({n}장)"', page)
         self.assertIn('"holdLabel": "blocked"', page)
         self.assertIn("완료된 선행", page)
         self.assertIn("(지남)", page)
@@ -968,7 +973,7 @@ class WavePlanTest(unittest.TestCase):
         self.assertEqual(page.count("g-stale-tag"), 2)  # css rule + the single stale row
         self.assertIn("정체 의심 (wip", page)  # KPI and alert
         self.assertIn("1/2", page)
-        order = [page.index(x) for x in ('id="dagPanel"', 'id="wbsChart"', 'id="wbsBody"', '<section class="meta-box mb-grid">', '<section class="alerts">')]
+        order = [page.index(x) for x in ('id="dagPanel"', 'id="wbsChart"', 'id="wbsTree"', 'id="metaBox"', 'id="alerts"')]
         self.assertEqual(order, sorted(order))
         self.assertIn('<details class="panel" id="dagPanel" open>', page)
         # blocked cards sit in the hold band, never in a wave column
@@ -1032,6 +1037,463 @@ class WavePlanTest(unittest.TestCase):
         self.assertIn("[Wave 계획] 현재 Wave 0 · 불변식 통과", text)
         self.assertIn("W0 (현재):", text)
         self.assertIn("보류: 1.5", text)
+
+
+# --- Approved view design: references/view-design.md is checked against the code and the rendered pages ---
+
+GUIDE = SCRIPT_DIR.parent / "guide" / "wave-plan"
+SPEC_PATH = SCRIPT_DIR.parent / "references" / "view-design.md"
+BOX_W, BOX_H = 204, 54  # DAG card size in the page script
+NODE_RE = re.compile(
+    r'<g class="node-g" data-id="([^"]+)" data-state="([^"]*)" data-col="([^"]*)" transform="translate\((\d+),(\d+)\)">(.*?)</g>', re.S)
+CHECKED_RULES: set[str] = set()
+
+STUB_RUNNER = r"""
+const vm = require('node:vm');
+const html = require('node:fs').readFileSync(0, 'utf8');
+const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+const els = {};
+function mk(id) {
+  if (els[id]) return els[id];
+  const e = { id, innerHTML: '', textContent: '', value: '', style: {}, dataset: {}, scrollLeft: 0, firstElementChild: { style: {} }, _l: {},
+    classList: { add() {}, remove() {}, toggle(c, v) { e._toggled = [c, v]; }, contains() { return false; } },
+    addEventListener(t, f) { (e._l[t] ||= []).push(f); }, querySelectorAll() { return []; }, querySelector() { return null; }, scrollIntoView() {} };
+  return (els[id] = e);
+}
+const rows = JSON.parse(process.argv[1] || '[]').map(id => { const r = mk('row:' + id); r.dataset.focus = id; return r; });
+const document = { getElementById: mk, querySelectorAll: sel => (sel === 'tr.g-leaf' ? rows : []), querySelector: () => null };
+const ctx = vm.createContext({ document, CSS: { escape: x => x }, setTimeout() {} });
+vm.runInContext(script, ctx);
+const out = { dag: els.dagWrap.innerHTML, button: els.btnDagScope.textContent, topWidth: els.dagTopScroll.firstElementChild.style.width,
+  handlers: typeof els.dagTopScroll.onscroll === 'function' && typeof els.dagWrap.onscroll === 'function' };
+if (out.handlers) {
+  els.dagTopScroll.scrollLeft = 50; els.dagTopScroll.onscroll(); out.wrapFollowsTop = els.dagWrap.scrollLeft;
+  els.dagWrap.scrollLeft = 70; els.dagWrap.onscroll(); out.topFollowsWrap = els.dagTopScroll.scrollLeft;
+}
+if (rows.length) { rows[0]._l.click[0](); out.focused = vm.runInContext('selectedId', ctx); }
+const hide = mk('gHideDone'); hide.checked = false; hide._l.change[0]({ target: hide }); out.toggled = mk('wbsChart')._toggled;
+console.log(JSON.stringify(out));
+"""
+
+
+def read_spec_tables() -> dict[str, list[list[str]]]:
+    text = SPEC_PATH.read_text(encoding="utf-8")
+    tables: dict[str, list[list[str]]] = {}
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.fullmatch(r"<!-- table:([a-z-]+) -->", line.strip())
+        if not m:
+            continue
+        rows: list[list[str]] = []
+        for row in lines[i + 1:]:
+            if not row.startswith("|"):
+                if rows:
+                    break
+                continue
+            cells = [c.strip().strip("`") for c in row.strip().strip("|").split("|")]
+            rows.append(cells)
+        tables[m.group(1)] = rows[2:]  # drop the header and the separator
+    return tables
+
+
+def run_page_script(page: str, rows: list[str] | None = None) -> dict:
+    node = shutil.which("node")
+    if node is None:
+        raise AssertionError("node is required to run the page script")
+    run = subprocess.run([node, "-e", STUB_RUNNER, json.dumps(rows or [])], input=page, capture_output=True, text=True, timeout=30)
+    if run.returncode != 0:
+        raise AssertionError(f"page script failed: {run.stderr[-400:]}")
+    return json.loads(run.stdout)
+
+
+def parse_dag(svg: str) -> dict:
+    cards = []
+    for nid, state, col, x, y, inner in NODE_RE.findall(svg):
+        shape = re.search(r'<(?:rect|polygon) [^>]*?fill="([^"]+)" stroke="([^"]+)"[^>]*>', inner)
+        dash = re.search(r'stroke-dasharray="([^"]+)"', shape.group(0)) if shape else None
+        tag = re.search(r'<rect class="stale-tag"[^>]*stroke="([^"]+)"/><text[^>]*>([^<]*)</text>', inner)
+        cards.append({"id": nid, "state": state, "col": col, "x": int(x), "y": int(y), "fill": shape.group(1), "stroke": shape.group(2),
+                      "dash": dash.group(1) if dash else "", "stale": tag.group(2) if tag else None, "stale_stroke": tag.group(1) if tag else None})
+    heads = [(int(x), t) for x, t in re.findall(r'<text class="col-head" x="(\d+)"[^>]*>([^<]*)</text>', svg)]
+    cur = re.findall(r'<rect class="cur-col" x="(-?\d+)" y="[^"]+" width="[^"]+" height="[^"]+" rx="10" fill="([^"]+)" stroke="([^"]+)"', svg)
+    band = re.search(r'<rect class="hold-band" x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)" rx="10" fill="([^"]+)" stroke="([^"]+)" stroke-dasharray="([^"]+)"/>', svg)
+    band_head = re.search(r'<text class="hold-head"[^>]*>([^<]*)</text>', svg)
+    return {"cards": cards, "heads": heads, "cur": cur, "band": band, "band_head": band_head.group(1) if band_head else None}
+
+
+class _TextCollector(HTMLParser):
+    """Texts of the static UI elements (headers, buttons, labels, titles, legend, boxes)."""
+
+    UI_TAGS = {"th", "button", "summary", "label", "h2"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.stack: list[tuple[str, str]] = []
+        self.texts: list[str] = []
+        self.skip = 0
+
+    def handle_starttag(self, tag, attrs):  # type: ignore[override]
+        if tag in ("script", "style"):
+            self.skip += 1
+        cls = dict(attrs).get("class") or ""
+        self.stack.append((tag, cls))
+
+    def handle_endtag(self, tag):  # type: ignore[override]
+        if tag in ("script", "style"):
+            self.skip -= 1
+        while self.stack and self.stack[-1][0] != tag:
+            self.stack.pop()
+        if self.stack:
+            self.stack.pop()
+
+    def handle_data(self, data):  # type: ignore[override]
+        text = data.strip()
+        if not text or self.skip or not self.stack:
+            return
+        tag, cls = self.stack[-1]
+        classes = cls.split()
+        in_static = (
+            tag in self.UI_TAGS or "lbl" in classes or "wave-box" in classes
+            or (tag == "span" and any("legend" in c.split() for _, c in self.stack))
+        )
+        in_data = any(t in ("tbody", "li") for t, _ in self.stack) or any("g-t" in c.split() or "g-o" in c.split() for _, c in self.stack)
+        if in_static and not in_data:
+            self.texts.append(text)
+
+
+def spec_rule_ids(text: str) -> set[str]:
+    return set(re.findall(r"\*\*([A-Z]\d+)\.\*\*", text))
+
+
+class ViewDesignTest(unittest.TestCase):
+    """Rules S/D/G/C/U of references/view-design.md, checked on rendered pages."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tables = read_spec_tables()
+        now = wbs.parse_timestamp("2026-12-08 21:00")
+
+        def render(data: dict) -> str:
+            return render_views.render_html(data, wbs.analyze_wbs(data, now=now, stale_hours=2.0))
+
+        cls.after_data = json.loads((GUIDE / "after/wbs.json").read_text(encoding="utf-8"))
+        cls.after = render(cls.after_data)
+        cls.before_data = json.loads((GUIDE / "before/wbs.json").read_text(encoding="utf-8"))
+        cls.before = render(cls.before_data)
+        advanced = copy.deepcopy(cls.after_data)
+        card27 = next(n for n in advanced["nodes"] if n["id"] == "2.7")
+        card27.update(status="wip", last_activity_at="2026-12-08T20:30:00+09:00")
+        assert wbs.advance_wave(advanced) == []
+        cls.advanced = render(advanced)
+        failed = copy.deepcopy(cls.after_data)
+        next(n for n in failed["nodes"] if n["id"] == "1.8")["status"] = "failed"
+        cls.failed = render(failed)
+        broken = copy.deepcopy(cls.after_data)
+        broken["meta"]["current_wave"] = 4
+        cls.broken = render(broken)
+        cls.rows = [n["id"] for n in cls.after_data["nodes"] if "status" in n]
+        cls.after_run = run_page_script(cls.after, cls.rows)
+        cls.after_dag = parse_dag(cls.after_run["dag"])
+        cls.before_dag = parse_dag(run_page_script(cls.before)["dag"])
+        cls.advanced_dag = parse_dag(run_page_script(cls.advanced)["dag"])
+        cls.failed_dag = parse_dag(run_page_script(cls.failed)["dag"])
+
+    # --- spec against code ---
+    def test_spec_tables_equal_the_code_tables(self) -> None:
+        t = self.tables
+        self.assertEqual({r[0]: tuple(r[1:5]) for r in t["status-style"]},
+                         {k: (v[0], v[1], v[2], v[3]) for k, v in render_views.STATUS_STYLE.items()})
+        self.assertEqual({r[0]: r[1] for r in t["accent"]}, render_views.ACCENT)
+        self.assertEqual({r[0]: r[1] for r in t["ui-text"]}, render_views.UI_TEXT)
+        self.assertEqual([r[1] for r in t["cards-rank"]], list(render_views.CARD_RANK_ORDER))
+        self.assertEqual({r[0]: int(r[1]) for r in t["limits"]}, {"ui_string_limit": render_views.UI_STRING_LIMIT})
+        fixed = [r[1] for r in t["gantt-columns"][:4]]
+        self.assertEqual(fixed, list(render_views.GANTT_FIXED_HEAD))
+        CHECKED_RULES.update({"C1"})
+
+    def test_no_status_colour_is_written_twice(self) -> None:
+        # Status colours and the stale / current-wave / hold / invariant-box accents. Neutral greys (muted, edge,
+        # subtext, row_hover, box_none_*) legitimately recur in unrelated CSS rules, so they are not guarded here.
+        guarded = ("stale", "current", "hold", "box_ok", "box_bad")
+        values = {v for style in render_views.STATUS_STYLE.values() for v in style[:2]} | {
+            v for k, v in render_views.ACCENT.items() if k.startswith(guarded)}
+        sources = {
+            name: inspect.getsource(obj) if not isinstance(obj, str) else obj
+            for name, obj in {
+                "gantt": render_views._gantt_html, "mermaid": render_views._mermaid_classdefs, "legend": render_views._legend_html,
+                "dag_script": render_views._JS_RENDER_DAG, "extra_css": render_views._EXTRA_CSS,
+            }.items()
+        }
+        for name, src in sources.items():
+            literal = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}\b", src)}
+            self.assertEqual(sorted(literal & {v.lower() for v in values}), [], f"{name} repeats a table colour")
+        # The tables themselves hold each value once: no two states differ only by case or spelling.
+        self.assertEqual(len({v[0].lower() for v in render_views.STATUS_STYLE.values()} | {v[1].lower() for v in render_views.STATUS_STYLE.values()}),
+                         len({v for style in render_views.STATUS_STYLE.values() for v in style[:2]}))
+        CHECKED_RULES.update({"C2"})
+
+    # --- S: section order and defaults ---
+    def test_sections_follow_the_spec_order_and_panels_start_open(self) -> None:
+        ids = [r[1] for r in self.tables["sections"]]
+        self.assertEqual(ids, ["kpis", "dagPanel", "wbsChart", "wbsTree", "metaBox", "alerts"])
+        for page in (self.after, self.broken, self.failed):
+            pos = [page.index(f'id="{i}"') for i in ids]
+            self.assertEqual(pos, sorted(pos), "section order")
+        self.assertIn('<details class="panel" id="dagPanel" open>', self.after)
+        self.assertIn('<details class="panel wbs-chart" id="wbsChart" open>', self.after)
+        self.assertLess(self.after.index('id="dagTopScroll"'), self.after.index('id="dagWrap"'))
+        CHECKED_RULES.update({"S1", "S2"})
+
+    # --- D: DAG ---
+    def test_dag_columns_current_marker_and_done_column(self) -> None:
+        T = render_views.UI_TEXT
+        heads = [t for _, t in self.after_dag["heads"]]
+        self.assertEqual(heads[0], T["dag_done_col"])
+        self.assertEqual(heads[1:], [T["dag_wave_current"].format(k=0)] + [T["dag_wave"].format(k=k) for k in range(1, 6)])
+        xs = [x for x, _ in self.after_dag["heads"]]
+        self.assertEqual(xs, sorted(xs))
+        done_x = {c["x"] for c in self.after_dag["cards"] if c["col"] == "done"}
+        wave_x = {c["x"] for c in self.after_dag["cards"] if c["col"] == "wave"}
+        self.assertEqual(len(done_x), 1)
+        self.assertLess(max(done_x), min(wave_x))
+        self.assertTrue(all(c["state"] == "done" for c in self.after_dag["cards"] if c["col"] == "done"))
+        self.assertTrue(all(c["state"] != "done" for c in self.after_dag["cards"] if c["col"] == "wave"))
+        CHECKED_RULES.update({"D1"})
+        # past and current headers after advance
+        adv = [t for _, t in self.advanced_dag["heads"]]
+        self.assertEqual(adv[1:3], [T["dag_wave_past"].format(k=0), T["dag_wave_current"].format(k=1)])
+        self.assertEqual(adv[3:], [T["dag_wave"].format(k=k) for k in range(2, 6)])
+        # no plan: plain headers, no current marker
+        before_heads = [t for _, t in self.before_dag["heads"]]
+        self.assertTrue(all("현재" not in h and "지남" not in h for h in before_heads))
+        CHECKED_RULES.update({"D2"})
+        # the current-column highlight
+        a = render_views.ACCENT
+        self.assertEqual(len(self.after_dag["cur"]), 1)
+        rect_x, fill, stroke = self.after_dag["cur"][0]
+        self.assertEqual((fill, stroke), (a["current_fill"], a["current_border"]))
+        current_head_x = next(x for x, t in self.after_dag["heads"] if t == T["dag_wave_current"].format(k=0))
+        self.assertEqual(int(rect_x), current_head_x - 12)
+        self.assertEqual(self.before_dag["cur"], [])
+        self.assertEqual(len(self.advanced_dag["cur"]), 1)
+        CHECKED_RULES.update({"D3"})
+
+    def test_dag_hold_band_below_the_waves_with_its_label(self) -> None:
+        T = render_views.UI_TEXT
+        for dag, label in ((self.after_dag, "blocked"), (self.before_dag, "blocked"), (self.failed_dag, "blocked·failed")):
+            band = dag["band"]
+            self.assertIsNotNone(band)
+            bx, by, bw, bh = (int(band.group(i)) for i in range(1, 5))
+            self.assertEqual((band.group(5), band.group(6), band.group(7)), (render_views.ACCENT["hold_fill"], render_views.ACCENT["hold_border"], "6,4"))
+            hold = [c for c in dag["cards"] if c["col"] == "hold"]
+            self.assertEqual(dag["band_head"], T["dag_hold_band"].format(label=label, n=len(hold)))
+            wave = [c for c in dag["cards"] if c["col"] in ("wave", "unplanned")]
+            done = [c for c in dag["cards"] if c["col"] == "done"]
+            self.assertGreaterEqual(by, max(c["y"] + BOX_H for c in wave), "band starts below every wave card")
+            self.assertGreater(bx, max(c["x"] + BOX_W for c in done), "band stays right of the done column")
+            for c in hold:
+                self.assertTrue(bx <= c["x"] and c["x"] + BOX_W <= bx + bw and by <= c["y"] and c["y"] + BOX_H <= by + bh, c["id"])
+            self.assertTrue(all(c["state"] in ("blocked", "failed") for c in hold))
+            self.assertTrue(all(c["state"] not in ("blocked", "failed") for c in dag["cards"] if c["col"] != "hold"))
+        self.assertEqual(self.failed_dag["band_head"], "보류: blocked·failed (5장)")
+        self.assertEqual(self.after_dag["band_head"], "보류: blocked (5장)")
+        CHECKED_RULES.update({"D4", "D5"})
+
+    def test_dag_column_order_puts_blocked_last_and_colours_follow_the_table(self) -> None:
+        order = [r[1] for r in self.tables["cards-rank"]]
+        for dag in (self.after_dag, self.before_dag):
+            by_x: dict[int, list[dict]] = {}
+            for c in dag["cards"]:
+                if c["col"] == "wave":
+                    by_x.setdefault(c["x"], []).append(c)
+            for column in by_x.values():
+                ranks = [order.index("waiting_gate" if c["state"] == "waiting_gate" else c["state"]) for c in sorted(column, key=lambda c: c["y"])]
+                self.assertEqual(ranks, sorted(ranks))
+        CHECKED_RULES.update({"D6"})
+        style = render_views.STATUS_STYLE
+        for dag in (self.after_dag, self.before_dag, self.advanced_dag, self.failed_dag):
+            for c in dag["cards"]:
+                fill, border, _label, dash = style[c["state"]]
+                self.assertEqual(c["fill"], fill, c["id"])
+                self.assertEqual(c["stroke"], render_views.ACCENT["stale"] if c["stale"] else border, c["id"])
+                self.assertEqual(c["dash"], dash, c["id"])
+        gate = next(c for c in self.after_dag["cards"] if c["id"] == "6.6")  # an open card of kind gate
+        self.assertEqual(gate["state"], "waiting_gate")
+        CHECKED_RULES.update({"D10"})
+
+    def test_dag_invariant_box_and_stale_marks_and_scrollbars(self) -> None:
+        T = render_views.UI_TEXT
+        ok = re.search(r'<div class="wave-box wb-ok">([^<]*)</div>', self.after)
+        self.assertEqual(ok.group(1), T["wave_ok"].format(k=0))
+        none = re.search(r'<div class="wave-box wb-none">([^<]*)</div>', self.before)
+        self.assertEqual(none.group(1), T["wave_none"])
+        bad = re.search(r'<div class="wave-box wb-bad">([^<]*)<ul>(.*?)</ul></div>', self.broken, re.S)
+        self.assertRegex(bad.group(1), r"^현재 Wave 4 · 불변식 위반 \d+건:$")
+        count = int(re.search(r"위반 (\d+)건", bad.group(1)).group(1))
+        self.assertEqual(count, bad.group(2).count("<li>"))
+        CHECKED_RULES.update({"D7"})
+        stale = {c["id"]: c for c in self.after_dag["cards"] if c["stale"]}
+        self.assertEqual(sorted(stale), ["2.6", "4.5"])
+        for c in stale.values():
+            self.assertRegex(c["stale"], r"^정체 \d+\.\dh$")
+            self.assertEqual(c["stale_stroke"], render_views.ACCENT["stale"])
+        self.assertEqual(stale["2.6"]["stale"], "정체 59.5h")
+        fresh_wip = next(c for c in self.after_dag["cards"] if c["id"] == "3.1.5")
+        self.assertIsNone(fresh_wip["stale"])
+        self.assertEqual(fresh_wip["stroke"], render_views.STATUS_STYLE["wip"][1])
+        CHECKED_RULES.update({"D8"})
+        css = self.after
+        self.assertIn(".dag-wrap, .dag-topscroll, .wc-scroll { overflow-x: scroll; }", css)
+        self.assertRegex(css, r"\.dag-wrap::-webkit-scrollbar[^{]*\{ height: 12px; \}")
+        run = self.after_run
+        svg_w = int(re.search(r'<svg class="dag"[^>]* width="(\d+)"', run["dag"]).group(1))
+        self.assertEqual(run["topWidth"], f"{svg_w}px")
+        self.assertTrue(run["handlers"])
+        self.assertEqual((run["wrapFollowsTop"], run["topFollowsWrap"]), (50, 70))
+        CHECKED_RULES.update({"D9"})
+
+    def test_dag_panel_controls_and_grid_fallback(self) -> None:
+        self.assertIn('id="btnClearSel"', self.after)
+        T = render_views.UI_TEXT
+        self.assertEqual(self.after_run["button"], T["dag_scope_active"])
+        CHECKED_RULES.update({"D11"})
+        edgeless = plan_doc(*[card(f"e{i}") for i in range(8)])
+        grid = parse_dag(run_page_script(render_views.render_html(edgeless, wbs.analyze_wbs(edgeless)))["dag"])
+        self.assertEqual(grid["heads"], [])
+        grid_title = T["dag_grid_title"].format(n=8)
+        self.assertIn(grid_title, run_page_script(render_views.render_html(edgeless, wbs.analyze_wbs(edgeless)))["dag"])
+        planned = copy.deepcopy(edgeless)
+        wbs.assign_plan_waves(planned, width=3)
+        columns = parse_dag(run_page_script(render_views.render_html(planned, wbs.analyze_wbs(planned)))["dag"])
+        self.assertEqual(len(columns["heads"]), 3)
+        self.assertNotIn(grid_title, run_page_script(render_views.render_html(planned, wbs.analyze_wbs(planned)))["dag"])
+        CHECKED_RULES.update({"D12"})
+
+    # --- G: WBS Gantt ---
+    def gantt_rows(self, page: str) -> tuple[list[str], list[dict]]:
+        table = page[page.index('<table class="g-table">'):]
+        table = table[:table.index("</table>")]
+        head = [re.sub(r"<[^>]+>", "", h) for h in re.findall(r"<th[^>]*>(.*?)</th>", table)]
+        rows = []
+        for attrs, inner in re.findall(r"<tr ([^>]*)>(.*?)</tr>", table, re.S):
+            cells = re.findall(r'<td class="([^"]*)"(?: style="([^"]*)")?>(.*?)</td>', inner, re.S)
+            rows.append({"attrs": attrs, "cells": cells})
+        return head, rows
+
+    def expected_columns(self, data: dict) -> list[str]:
+        plan = wbs.compute_wave_plan(data)
+        waves = sorted(set(plan["wave_of"].values()) | {plan["current"]})
+        return ["완료", *[f"W{k}" + (" · 현재" if k == plan["current"] else "") for k in range(waves[0], waves[-1] + 1)], "보류"]
+
+    def test_gantt_columns_rows_bars_and_toggle(self) -> None:
+        head, rows = self.gantt_rows(self.after)
+        self.assertEqual(head, [*render_views.GANTT_FIXED_HEAD, *self.expected_columns(self.after_data)])
+        self.assertEqual([r[1] for r in self.tables["gantt-columns"][:4]], head[:4])
+        self.assertEqual(head[4], "완료")
+        self.assertEqual(head[-1], "보류")
+        self.assertEqual(sum(1 for h in head if h.endswith("· 현재")), 1)
+        self.assertEqual(self.tables["gantt-columns"][4][1], "완료")
+        CHECKED_RULES.update({"G1"})
+        data = self.after_data
+        nodes = {n["id"]: n for n in data["nodes"]}
+        order = [n["id"] for n in wbs.tree_order(data["nodes"])]
+        self.assertEqual([r["cells"][0][2] for r in rows], order)
+        pmap = wbs.compute_parent_map(data["nodes"])
+        for r, nid in zip(rows, order):
+            depth = 0
+            cur = pmap.get(nid)
+            while cur:
+                depth, cur = depth + 1, pmap.get(cur)
+            self.assertEqual(r["cells"][1][1], f"padding-left:{8 + 16 * depth}px", nid)
+        CHECKED_RULES.update({"G2"})
+        plan = wbs.compute_wave_plan(data)
+        info = wbs.analyze_wbs(data, now=wbs.parse_timestamp("2026-12-08 21:00"), stale_hours=2.0)
+        col_names = head[4:]
+
+        def col_of(nid: str) -> int:
+            st = wbs.normalize_status(nodes[nid].get("status") or "open")
+            if st in wbs.FINISHED_STATUSES:
+                return 0
+            if nid in plan["hold"]:
+                return len(col_names) - 1
+            wave = plan["wave_of"][nid]
+            return next(k for k, name in enumerate(col_names) if name in (f"W{wave}", f"W{wave} · 현재"))
+
+        style = render_views.STATUS_STYLE
+        groups_seen = 0
+        for r, nid in zip(rows, order):
+            wave_cells = r["cells"][4:]
+            self.assertEqual(len(wave_cells), len(col_names))
+            if "g-group" in r["attrs"]:
+                groups_seen += 1
+                leaves = [x for x in nodes if x.startswith(nid + ".") and "status" in nodes[x]]
+                cols = [col_of(x) for x in leaves]
+                marked = [i for i, c in enumerate(wave_cells) if "g-bar g-grp" in c[2]]
+                self.assertEqual(marked, list(range(min(cols), max(cols) + 1)), nid)
+                self.assertIn("g-l", wave_cells[marked[0]][2])
+                self.assertIn("g-r", wave_cells[marked[-1]][2])
+                self.assertIn("<b>", r["cells"][1][2])
+                self.assertRegex(r["cells"][3][2], r'<span class="g-pb"><span style="width:\d+%"></span></span>\d+/\d+')
+                self.assertIn(f"{info['group_rollup'][nid]['done']}/{info['group_rollup'][nid]['total']}", r["cells"][3][2])
+            else:
+                bars = [i for i, c in enumerate(wave_cells) if "g-bar" in c[2]]
+                self.assertEqual(bars, [col_of(nid)], nid)
+                st = wbs.normalize_status(nodes[nid].get("status") or "open")
+                key = "ready" if (st == "open" and nid in info["ready_tasks"]) else st
+                fill, border, label, dash = style[key]
+                bar = wave_cells[bars[0]][2]
+                self.assertIn(f"background:{fill};border-color:{border};", bar, nid)
+                self.assertEqual("border-style:dashed;" in bar, bool(dash), nid)
+                self.assertIn(label, r["cells"][3][2], nid)
+                stale = nid in {x["id"] for x in info["stale_wip"]}
+                self.assertEqual("g-stale" in bar, stale, nid)
+                self.assertEqual("g-stale-tag" in r["cells"][3][2], stale, nid)
+        self.assertGreaterEqual(groups_seen, 8)
+        CHECKED_RULES.update({"G3", "G4", "G5"})
+        self.assertIn('<input type="checkbox" id="gHideDone" checked> 완료 항목 숨기기', self.after)
+        self.assertIn('.wbs-chart:not(.g-showdone) tr[data-done="1"] { display: none; }', self.after)
+        for r, nid in zip(rows, order):
+            closed = (
+                wbs.normalize_status(nodes[nid].get("status") or "open") in wbs.FINISHED_STATUSES if "status" in nodes[nid]
+                else all(wbs.normalize_status(nodes[x].get("status")) in wbs.FINISHED_STATUSES for x in nodes if x.startswith(nid + ".") and "status" in nodes[x])
+            )
+            self.assertEqual('data-done="1"' in r["attrs"], closed, nid)
+        self.assertEqual(self.after_run["toggled"], ["g-showdone", True])
+        CHECKED_RULES.update({"G6"})
+        leaf_rows = [r for r in rows if "g-leaf" in r["attrs"]]
+        self.assertTrue(all("data-focus=" in r["attrs"] for r in leaf_rows))
+        self.assertEqual(self.after_run["focused"], self.rows[0])
+        CHECKED_RULES.update({"G7"})
+
+    # --- U: wording ---
+    def test_static_ui_strings_are_short_and_not_sentences(self) -> None:
+        limit = self.tables["limits"][0][1]
+        self.assertEqual(int(limit), render_views.UI_STRING_LIMIT)
+        strings = list(render_views.UI_TEXT.values()) + [v[2] for v in render_views.STATUS_STYLE.values()] + list(render_views.GANTT_FIXED_HEAD)
+        for page in (self.after, self.before, self.broken):
+            collector = _TextCollector()
+            collector.feed(page)
+            strings += collector.texts
+        self.assertGreater(len(strings), 60)
+        for text in strings:
+            plain = re.sub(r"\{\w+\}", "00", text)
+            self.assertLessEqual(len(plain), render_views.UI_STRING_LIMIT, text)
+            self.assertFalse(plain.rstrip().endswith("."), text)
+        # Every UI_TEXT entry reaches the page through the payload, and the spec table lists the same strings.
+        for key, text in render_views.UI_TEXT.items():
+            self.assertIn(json.dumps({key: text}, ensure_ascii=False)[1:-1], self.after, key)
+        for row in self.tables["ui-text"]:
+            self.assertEqual(row[1], render_views.UI_TEXT[row[0]])
+        CHECKED_RULES.update({"U1", "U2"})
+
+    def test_zz_every_rule_in_the_spec_has_a_check(self) -> None:
+        # The zz prefix makes unittest run this last, after every other check has recorded its rule numbers.
+        spec = SPEC_PATH.read_text(encoding="utf-8")
+        declared = spec_rule_ids(spec)
+        for row_ids in [r[2] for r in self.tables["sections"]] + [r[3] for r in self.tables["ui-text"]]:
+            declared |= set(re.findall(r"[A-Z]\d+", row_ids))
+        self.assertTrue(declared >= {"S1", "D12", "G7", "C2", "U2"}, declared)
+        self.assertEqual(sorted(declared - CHECKED_RULES), [], "rules without a check (run the whole class)")
 
 
 if __name__ == "__main__":

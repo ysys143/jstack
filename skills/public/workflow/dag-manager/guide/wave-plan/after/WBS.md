@@ -2,7 +2,7 @@
 
 > 자동 생성 문서입니다. 손으로 고치지 말고 `wbs.json`을 `wbs.py`로 갱신한 뒤 다시 생성하세요.
 
-- 갱신 시각: `2026-12-08T19:15:19+09:00`
+- 갱신 시각: `2026-12-08T19:44:33+09:00`
 - 목표: 동기화와 AI 기능을 포함한 2.0을 스토어에 출시한다
 - 전체 진척률(잎 기준): **26/59 (44.1%)** (`wip` 4 · `open` 21[이 중 `ready` 11] · `waiting_gate` 3 · `blocked` 5 · `failed` 0 · `cancelled` 0)
 - Wave 계획: 현재 Wave 0 · 불변식 통과
@@ -39,9 +39,10 @@ flowchart TD
     classDef active fill:#eaf1ff,stroke:#2454a3,color:#102638,stroke-width:2.5px;
     classDef gate fill:#fff6e6,stroke:#b86214,color:#102638,stroke-width:2px;
     classDef ready fill:#f0fdf4,stroke:#15803d,color:#102638,stroke-dasharray:5 3;
-    classDef trouble fill:#fef2f2,stroke:#b91c1c,color:#102638,stroke-width:2px;
+    classDef blocked fill:#fef9c3,stroke:#ca8a04,color:#102638,stroke-width:2px;
+    classDef failed fill:#fef2f2,stroke:#dc2626,color:#102638,stroke-width:2px;
     classDef pending fill:#ffffff,stroke:#64748b,color:#102638;
-    classDef cancelled fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
+    classDef cancelled fill:#f8fafc,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
     subgraph SG_1["기반 · 인프라"]
         N_1_2e_6["1.6 비용 알림 설정 (READY)"]
         N_1_2e_9{"1.9 데이터 보존 기간 결정 (WAITING_GATE)"}
@@ -147,24 +148,24 @@ flowchart TD
     class N_3_2e_1_2e_5 active;
     class N_3_2e_2_2e_2 done;
     class N_4_2e_5 active;
-    class N_4_2e_9 trouble;
+    class N_4_2e_9 blocked;
     class N_5_2e_5 ready;
     class N_5_2e_4 active;
     class N_5_2e_6 gate;
-    class N_5_2e_8 trouble;
-    class N_6_2e_3 trouble;
+    class N_5_2e_8 blocked;
+    class N_6_2e_3 blocked;
     class N_6_2e_5 pending;
     class N_1_2e_3 done;
     class N_2_2e_6 active;
     class N_2_2e_7 ready;
     class N_3_2e_2_2e_3 done;
-    class N_3_2e_2_2e_5 trouble;
+    class N_3_2e_2_2e_5 blocked;
     class N_4_2e_10 pending;
     class N_5_2e_7 pending;
     class N_5_2e_9 pending;
     class N_6_2e_8 pending;
     class N_1_2e_7 ready;
-    class N_1_2e_8 trouble;
+    class N_1_2e_8 blocked;
     class N_2_2e_8 pending;
     class N_3_2e_2_2e_4 ready;
     class N_3_2e_2_2e_6 pending;

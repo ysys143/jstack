@@ -5,7 +5,7 @@
 - 갱신 시각: `2026-12-03T14:20:00+09:00`
 - 목표: 관리자가 검색 결과를 승인된 열 구성으로 CSV로 내려받을 수 있게 한다.
 - 전체 진척률(잎 기준): **1/6 (16.7%)** (`wip` 0 · `open` 5[이 중 `ready` 2] · `waiting_gate` 0 · `blocked` 0 · `failed` 0 · `cancelled` 0)
-- Wave 계획: Wave 계획 없음 · 남은 작업 기준으로 계산한 Wave
+- Wave 계획: 저장된 계획 없음 · 남은 작업 기준으로 계산한 Wave
 - 잔여 크리티컬 패스 (4단계): `2.1 -> 3.1 -> 3.2 -> 3.3`
 
 ## 1. 실시간 HOTL 대시보드
@@ -25,9 +25,10 @@ flowchart TD
     classDef active fill:#eaf1ff,stroke:#2454a3,color:#102638,stroke-width:2.5px;
     classDef gate fill:#fff6e6,stroke:#b86214,color:#102638,stroke-width:2px;
     classDef ready fill:#f0fdf4,stroke:#15803d,color:#102638,stroke-dasharray:5 3;
-    classDef trouble fill:#fef2f2,stroke:#b91c1c,color:#102638,stroke-width:2px;
+    classDef blocked fill:#fef9c3,stroke:#ca8a04,color:#102638,stroke-width:2px;
+    classDef failed fill:#fef2f2,stroke:#dc2626,color:#102638,stroke-width:2px;
     classDef pending fill:#ffffff,stroke:#64748b,color:#102638;
-    classDef cancelled fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
+    classDef cancelled fill:#f8fafc,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
     subgraph SG_1["요구사항 확정"]
         N_1_2e_1{"1.1 CSV 열과 샘플 데이터 확정 (DONE)"}
     end

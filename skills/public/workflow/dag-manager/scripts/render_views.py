@@ -78,17 +78,112 @@ def _safe_json_for_script(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
 
-# Status colours shared by the WBS Gantt bars: fill, border, label.
-_BAR_COLORS = {
-    "done": ("#e7f5ec", "#257a52", "완료"),
-    "wip": ("#eaf1ff", "#2454a3", "진행 중"),
-    "open": ("#ffffff", "#64748b", "열림"),
-    "ready": ("#f0fdf4", "#15803d", "즉시 가능"),
-    "waiting_gate": ("#fff6e6", "#b86214", "결정 대기"),
-    "blocked": ("#fef9c3", "#ca8a04", "차단/보류"),
-    "failed": ("#fef2f2", "#dc2626", "실패"),
-    "cancelled": ("#f8fafc", "#94a3b8", "취소"),
+# --- Single source of the view design (references/view-design.md mirrors these tables; tests compare them) ---
+
+# State key -> (fill, border, label, dash). Used by DAG cards, Gantt bars, tree badges and Mermaid classes.
+STATUS_STYLE: dict[str, tuple[str, str, str, str]] = {
+    "done": ("#e7f5ec", "#257a52", "완료", ""),
+    "wip": ("#eaf1ff", "#2454a3", "진행 중", ""),
+    "open": ("#ffffff", "#64748b", "열림", ""),
+    "ready": ("#f0fdf4", "#15803d", "즉시 가능", "5,3"),
+    "ready_gate": ("#fff6e6", "#b86214", "게이트 상정 가능", ""),
+    "waiting_gate": ("#fff6e6", "#b86214", "결정 대기", ""),
+    "blocked": ("#fef9c3", "#ca8a04", "차단/보류", ""),
+    "failed": ("#fef2f2", "#dc2626", "실패", ""),
+    "cancelled": ("#f8fafc", "#94a3b8", "취소", "4,4"),
 }
+
+# Accents that are not a status: stale lane, current-wave column, hold band.
+ACCENT: dict[str, str] = {
+    "stale": "#dc2626",
+    "stale_badge_fill": "#fee2e2",
+    "stale_badge_text": "#991b1b",
+    "current_fill": "#eff6ff",
+    "current_group_fill": "#dbeafe",
+    "current_border": "#93c5fd",
+    "current_text": "#1d4ed8",
+    "current_header": "#2454a3",
+    "hold_fill": "#fffbeb",
+    "hold_border": "#fcd34d",
+    "hold_label": "#ca8a04",
+    "muted": "#64748b",
+    "edge": "#94a3b8",
+    "row_hover": "#f8fafc",
+    "subtext": "#475569",
+    "box_ok_fill": "#f0fdf4",
+    "box_ok_border": "#86efac",
+    "box_ok_text": "#166534",
+    "box_bad_fill": "#fef2f2",
+    "box_bad_border": "#fca5a5",
+    "box_bad_text": "#991b1b",
+    "box_none_fill": "#f1f5f9",
+    "box_none_border": "#cbd5e1",
+    "box_none_text": "#475569",
+}
+
+# Every static label of the views. `{k}` wave number, `{n}` count, `{h}` idle hours, `{label}` hold kind.
+UI_TEXT: dict[str, str] = {
+    "wave_ok": "현재 Wave {k} · 불변식 통과",
+    "wave_bad": "현재 Wave {k} · 불변식 위반 {n}건:",
+    "wave_none": "저장된 계획 없음 · 남은 작업 기준으로 계산한 Wave",
+    "dag_done_col": "완료된 선행",
+    "dag_unplanned_col": "계획 미배정",
+    "dag_wave": "Wave {k}",
+    "dag_wave_current": "Wave {k} · 현재",
+    "dag_wave_past": "Wave {k} (지남)",
+    "dag_hold_band": "보류: {label} ({n}장)",
+    "dag_grid_title": "독립 활성 노드 ({n}개 · 열린 선행 간선 없음)",
+    "dag_scope_active": "DAG: 활성 노드만 (전체 보기)",
+    "dag_scope_all": "DAG: 전체 보기 (활성만 보기)",
+    "stale_tag": "정체 {h}h",
+    "stale_unknown": "활동 시각 없음",
+    "gantt_title": "WBS",
+    "gantt_done": "완료",
+    "gantt_wave": "W{k}",
+    "gantt_wave_current": "W{k} · 현재",
+    "gantt_unplanned": "미배정",
+    "gantt_hold": "보류",
+    "gantt_hide_done": "완료 항목 숨기기",
+}
+GANTT_FIXED_HEAD = ("WBS", "항목", "담당", "상태 · 진척")
+# Order inside a wave column: running, startable, gate, waiting on predecessors, failed, blocked.
+CARD_RANK_ORDER = ("wip", "ready", "waiting_gate", "open", "failed", "blocked")
+# Longest allowed static UI string, in characters (see references/view-design.md).
+UI_STRING_LIMIT = 32
+
+
+def _t(key: str, **values: Any) -> str:
+    return UI_TEXT[key].format(**values)
+
+
+def _fill_accent(css: str) -> str:
+    """Replace @accent@, @fill_<state>@ and @border_<state>@ tokens with the table values."""
+    for key, value in ACCENT.items():
+        css = css.replace(f"@{key}@", value)
+    for key, (fill, border, _label, _dash) in STATUS_STYLE.items():
+        css = css.replace(f"@fill_{key}@", fill).replace(f"@border_{key}@", border)
+    return css
+
+
+def _legend_html() -> str:
+    swatches = (
+        ("#d97706", "■", "선행(upstream)"), ("#0284c7", "■", "후속(downstream)"),
+        (STATUS_STYLE["done"][1], "■", "완료"), (STATUS_STYLE["wip"][1], "■", "진행 중"),
+        (ACCENT["stale"], "■", "정체 의심(wip)"), (STATUS_STYLE["ready"][1], "┄", "즉시 가능(ready)"),
+        (STATUS_STYLE["waiting_gate"][1], "⬡", "게이트"),
+    )
+    return "\n".join(f'      <span><b style="color:{color}">{mark}</b> {label}</span>' for color, mark, label in swatches)
+
+
+def _dag_state(st: str, kind: str, is_ready: bool, is_ready_gate: bool) -> str:
+    """Colour key of a DAG card (a gate-kind card uses the gate colours even while `open`)."""
+    if st in ("done", "failed", "blocked", "wip"):
+        return st
+    if st == "waiting_gate" or is_ready_gate or kind == "gate":
+        return "waiting_gate"
+    if is_ready:
+        return "ready"
+    return st if st == "cancelled" else "open"
 
 
 def _stale_by_id(info: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -97,33 +192,47 @@ def _stale_by_id(info: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def _stale_text(row: dict[str, Any]) -> str:
     if row.get("age_hours") is None:
-        return "활동 시각 없음"
-    return f"정체 {row['age_hours']:.1f}h"
+        return _t("stale_unknown")
+    return _t("stale_tag", h=f"{row['age_hours']:.1f}")
 
 
 def _wave_title(wave: int, cur: int | None) -> str:
-    if cur is None:
-        return f"Wave {wave}"
-    if wave == cur:
-        return f"Wave {wave} · 현재"
-    return f"Wave {wave} (지남)" if wave < cur else f"Wave {wave}"
+    if cur is None or wave > cur:
+        return _t("dag_wave", k=wave)
+    return _t("dag_wave_current" if wave == cur else "dag_wave_past", k=wave)
 
 
 def _plan_summary(info: dict[str, Any]) -> tuple[str, bool | None]:
     """Short invariant status for the wave plan: (text, ok). ok is None when no plan is stored."""
     plan = info["plan"]
     if not plan["stored"]:
-        return "저장된 계획 없음 · 남은 작업 기준으로 계산한 Wave", None
+        return _t("wave_none"), None
     bad = plan["violations"]
     if bad:
-        return f"현재 Wave {plan['current']} · 불변식 위반 {len(bad)}건", False
-    return f"현재 Wave {plan['current']} · 불변식 통과", True
+        return _t("wave_bad", k=plan["current"], n=len(bad)), False
+    return _t("wave_ok", k=plan["current"]), True
 
 
 def _hold_label(data: dict[str, Any], info: dict[str, Any]) -> str:
     by_id = {n["id"]: n for n in data.get("nodes") or []}
     failed = any(wbs.normalize_status(by_id[x].get("status")) == "failed" for x in info["plan"]["hold"])
     return "blocked·failed" if failed else "blocked"
+
+
+_MERMAID_CLASSES = (
+    ("done", "done", "2px"), ("active", "wip", "2.5px"), ("gate", "waiting_gate", "2px"), ("ready", "ready", ""),
+    ("blocked", "blocked", "2px"), ("failed", "failed", "2px"), ("pending", "open", ""), ("cancelled", "cancelled", ""),
+)
+
+
+def _mermaid_classdefs() -> list[str]:
+    out = []
+    for name, key, width in _MERMAID_CLASSES:
+        fill, border, _label, dash = STATUS_STYLE[key]
+        text = ACCENT["muted"] if key == "cancelled" else "#102638"
+        extra = (f",stroke-width:{width}" if width else "") + (f",stroke-dasharray:{dash.replace(',', ' ')}" if dash else "")
+        out.append(f"    classDef {name} fill:{fill},stroke:{border},color:{text}{extra};")
+    return out
 
 
 def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
@@ -205,13 +314,9 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
 
 
 def _gantt_col_title(col: Any, cur: int | None) -> str:
-    if col == "done":
-        return "완료"
-    if col == "hold":
-        return "보류"
-    if col == "unplanned":
-        return "미배정"
-    return f"W{col}" + (" · 현재" if cur is not None and col == cur else "")
+    if col in ("done", "hold", "unplanned"):
+        return _t(f"gantt_{col}")
+    return _t("gantt_wave_current" if cur is not None and col == cur else "gantt_wave", k=col)
 
 
 def _gantt_markdown(data: dict[str, Any], info: dict[str, Any]) -> list[str]:
@@ -220,7 +325,7 @@ def _gantt_markdown(data: dict[str, Any], info: dict[str, Any]) -> list[str]:
     shown = [r for r in model["rows"] if not r["closed"]]
     hidden_leaves = sum(1 for r in model["rows"] if r["closed"] and not r["group"])
     hidden_groups = sum(1 for r in model["rows"] if r["closed"] and r["group"])
-    headers = ["WBS", "항목", "담당", "상태 · 진척"] + [_gantt_col_title(c, cur) for c in cols]
+    headers = [*GANTT_FIXED_HEAD, *(_gantt_col_title(c, cur) for c in cols)]
     lines = [
         "| " + " | ".join(headers) + " |",
         "| " + " | ".join(["---"] * len(headers)) + " |",
@@ -276,11 +381,11 @@ def _gantt_html(data: dict[str, Any], info: dict[str, Any]) -> str:
                 f"{cells}</tr>"
             )
         else:
-            fill, border, word = _BAR_COLORS.get(r["bar"], _BAR_COLORS["open"])
+            fill, border, word, dash_spec = STATUS_STYLE.get(r["bar"], STATUS_STYLE["open"])
             stale = r["stale"]
             bar_cls = "g-bar" + (" g-stale" if stale else "")
             tip = _esc(f"{r['id']} {r['title']} · {word}" + (f" · {_stale_text(stale)}" if stale else ""))
-            dash = "border-style:dashed;" if r["bar"] == "ready" else ""
+            dash = "border-style:dashed;" if dash_spec else ""
             cells = "".join(
                 f'<td class="{cell_cls(i)}">'
                 + (f'<div class="{bar_cls}" title="{tip}" style="background:{fill};border-color:{border};{dash}"></div>' if i == r["col"] else "")
@@ -298,11 +403,11 @@ def _gantt_html(data: dict[str, Any], info: dict[str, Any]) -> str:
             )
     return (
         '<details class="panel wbs-chart" id="wbsChart" open>'
-        '<summary><h2>WBS</h2></summary>'
-        '<label class="g-toggle"><input type="checkbox" id="gHideDone" checked> 완료 항목 숨기기</label>'
+        f'<summary><h2>{_esc(UI_TEXT["gantt_title"])}</h2></summary>'
+        f'<label class="g-toggle"><input type="checkbox" id="gHideDone" checked> {_esc(UI_TEXT["gantt_hide_done"])}</label>'
         '<div class="wc-scroll"><table class="g-table"><thead><tr>'
-        "<th>WBS</th><th>항목</th><th>담당</th><th>상태 · 진척</th>"
-        f"{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div></details>"
+        + "".join(f"<th>{_esc(h)}</th>" for h in GANTT_FIXED_HEAD)
+        + f"{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div></details>"
     )
 
 
@@ -316,20 +421,14 @@ def _wave_box_html(info: dict[str, Any]) -> str:
 
 
 def _card_rank(st: str, nid: str, ready: set[str], ready_gates: set[str]) -> int:
-    """Order inside a wave column: running, startable, gate, waiting on predecessors, failed, blocked."""
-    if st == "wip":
-        return 0
+    """Position of a card inside a wave column, following CARD_RANK_ORDER."""
     if st == "open" and nid in ready:
-        return 1
-    if st == "waiting_gate" or (st == "open" and nid in ready_gates):
-        return 2
-    if st == "open":
-        return 3
-    if st == "failed":
-        return 4
-    if st == "blocked":
-        return 5
-    return 6
+        key = "ready"
+    elif st == "waiting_gate" or (st == "open" and nid in ready_gates):
+        key = "waiting_gate"
+    else:
+        key = st
+    return CARD_RANK_ORDER.index(key) if key in CARD_RANK_ORDER else len(CARD_RANK_ORDER)
 
 
 _EXTRA_CSS = """
@@ -341,9 +440,9 @@ details.panel:not([open]) > summary::before { content: "▸ "; }
 .dag-controls { margin: 8px 0; }
 .wave-box { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; border: 1px solid; }
 .wave-box ul { margin: 6px 0 0; padding-left: 18px; }
-.wb-ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
-.wb-bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
-.wb-none { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+.wb-ok { background: @box_ok_fill@; border-color: @box_ok_border@; color: @box_ok_text@; }
+.wb-bad { background: @box_bad_fill@; border-color: @box_bad_border@; color: @box_bad_text@; }
+.wb-none { background: @box_none_fill@; border-color: @box_none_border@; color: @box_none_text@; }
 .dag-wrap, .dag-topscroll, .wc-scroll { overflow-x: scroll; }
 .dag-wrap::-webkit-scrollbar, .dag-topscroll::-webkit-scrollbar, .wc-scroll::-webkit-scrollbar { height: 12px; }
 .dag-wrap::-webkit-scrollbar-thumb, .dag-topscroll::-webkit-scrollbar-thumb, .wc-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
@@ -353,25 +452,25 @@ details.panel:not([open]) > summary::before { content: "▸ "; }
 .g-toggle { display: inline-block; margin: 8px 0; font-size: 12px; color: #475569; }
 .g-table { border-collapse: collapse; font-size: 12.5px; min-width: 100%; }
 .g-table th { background: #e2e8f0; color: #1e293b; font-weight: 700; padding: 6px 8px; border: 1px solid #cbd5e1; white-space: nowrap; position: static; }
-.g-table th.g-cur { background: #2454a3; color: #fff; }
+.g-table th.g-cur { background: @current_header@; color: #fff; }
 .g-table td { border: 1px solid #e2e8f0; padding: 3px 8px; white-space: nowrap; height: 26px; vertical-align: middle; }
 .g-table td.g-t { max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
 .g-table td.g-c { padding: 0; width: 72px; min-width: 72px; }
-.g-table td.g-curcol { background: #eff6ff; }
+.g-table td.g-curcol { background: @current_fill@; }
 .g-group td { background: #f1f5f9; }
 .g-group.g-d0 td { background: #e2e8f0; }
-.g-group td.g-curcol { background: #dbeafe; }
+.g-group td.g-curcol { background: @current_group_fill@; }
 .g-leaf { cursor: pointer; }
-.g-leaf:hover td { background: #f8fafc; }
+.g-leaf:hover td { background: @row_hover@; }
 .g-bar { height: 16px; margin: 0 3px; border: 1.5px solid; border-radius: 4px; }
-.g-bar.g-stale { outline: 2px solid #dc2626; outline-offset: 1px; }
-.g-bar.g-grp { background: #94a3b8; border-color: #64748b; height: 8px; margin: 0; border-radius: 0; }
+.g-bar.g-stale { outline: 2px solid @stale@; outline-offset: 1px; }
+.g-bar.g-grp { background: @edge@; border-color: @muted@; height: 8px; margin: 0; border-radius: 0; }
 .g-bar.g-grp.g-l { margin-left: 3px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
 .g-bar.g-grp.g-r { margin-right: 3px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
 .g-p { color: #475569; }
 .g-pb { display: inline-block; width: 46px; height: 6px; background: #e2e8f0; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
-.g-pb > span { display: block; height: 100%; background: #257a52; border-radius: 3px; }
-.g-stale-tag, .b-stale { display: inline-block; font-size: 11px; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 99px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.g-pb > span { display: block; height: 100%; background: @border_done@; border-radius: 3px; }
+.g-stale-tag, .b-stale { display: inline-block; font-size: 11px; font-weight: 700; color: @stale_badge_text@; background: @stale_badge_fill@; border: 1px solid @stale@; border-radius: 99px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
 .wbs-chart:not(.g-showdone) tr[data-done="1"] { display: none; }
 tr.leaf.flash td { background: #fef08a; }
 .mb-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; }
@@ -381,10 +480,19 @@ tr.leaf.flash td { background: #fef08a; }
 @media (max-width: 900px) { .mb-grid { grid-template-columns: 1fr; } }
 """
 
+_ROOT_STATUS_VARS = _fill_accent(
+    "--done: #1d6b46; --done-bg: @fill_done@; --wip: #1d468a; --wip-bg: @fill_wip@;\n"
+    "  --ready: @border_ready@; --ready-bg: @fill_ready@; --gate: #9a3412; --gate-bg: @fill_waiting_gate@;\n"
+    "  --err: #991b1b; --err-bg: @fill_failed@; --warn: #854d0e; --warn-bg: @fill_blocked@;"
+)
+
 _JS_RENDER_DAG = r"""
+const UI = DATA.ui, STYLE = DATA.style, ACCENT = DATA.accent;
+const T = (key, vars = {}) => UI[key].replace(/\{(\w+)\}/g, (_, name) => vars[name]);
+
 function renderDag() {
   const btn = document.getElementById("btnDagScope");
-  btn.textContent = dagActiveOnly ? "DAG: 활성 노드만 (전체 보기)" : "DAG: 전체 보기 (활성만 보기)";
+  btn.textContent = T(dagActiveOnly ? "dag_scope_active" : "dag_scope_all");
 
   let visible = LEAVES;
   if (dagActiveOnly) {
@@ -414,7 +522,7 @@ function renderDag() {
     const rowsN = Math.ceil(visible.length / perRow);
     svgW = Math.max(680, pad * 2 + perRow * (boxW + 18));
     svgH = Math.max(160, pad * 2 + 24 + rowsN * (boxH + gapY));
-    waveHeaders = `<text x="${pad}" y="${pad + 10}" font-size="11" font-weight="700" fill="#64748b">독립 활성 노드 (${visible.length}개 · 열린 선행 간선 없음)</text>`;
+    waveHeaders = `<text x="${pad}" y="${pad + 10}" font-size="11" font-weight="700" fill="${ACCENT.muted}">${T("dag_grid_title", { n: visible.length })}</text>`;
     visible.slice().sort(byRank).forEach((n, idx) => {
       const col = idx % perRow, row = Math.floor(idx / perRow);
       pos[n.id] = { x: pad + col * (boxW + 18), y: pad + 24 + row * (boxH + gapY) };
@@ -449,21 +557,21 @@ function renderDag() {
       const x = pad + ci * (boxW + gapX);
       const isCur = PLAN.stored && key === PLAN.current;
       let label;
-      if (key === "done") label = "완료된 선행";
-      else if (key === "unplanned") label = "계획 미배정";
-      else if (isCur) label = `Wave ${key} · 현재`;
-      else if (PLAN.stored && key < PLAN.current) label = `Wave ${key} (지남)`;
-      else label = `Wave ${key}`;
-      if (isCur) waveHeaders += `<rect x="${x - 8}" y="${pad - 4}" width="${boxW + 16}" height="${bodyBottom - pad + 4}" rx="10" fill="#eff6ff" stroke="#93c5fd"/>`;
-      waveHeaders += `<text x="${x + 4}" y="${pad + 12}" font-size="11" font-weight="700" fill="${isCur ? "#1d4ed8" : "#64748b"}">${label}</text>`;
+      if (key === "done") label = T("dag_done_col");
+      else if (key === "unplanned") label = T("dag_unplanned_col");
+      else if (isCur) label = T("dag_wave_current", { k: key });
+      else if (PLAN.stored && key < PLAN.current) label = T("dag_wave_past", { k: key });
+      else label = T("dag_wave", { k: key });
+      if (isCur) waveHeaders += `<rect class="cur-col" x="${x - 8}" y="${pad - 4}" width="${boxW + 16}" height="${bodyBottom - pad + 4}" rx="10" fill="${ACCENT.current_fill}" stroke="${ACCENT.current_border}"/>`;
+      waveHeaders += `<text class="col-head" x="${x + 4}" y="${pad + 12}" font-size="11" font-weight="700" fill="${isCur ? ACCENT.current_text : ACCENT.muted}">${label}</text>`;
       cols.get(key).forEach((n, ri) => { pos[n.id] = { x, y: bodyTop + ri * (boxH + gapY) }; });
     });
     if (holdCards.length) {
       const bx = pad + c0 * (boxW + gapX) - 10;
       const bw = per * (boxW + gapX) - gapX + 20;
       const bh = 26 + holdRows * (boxH + gapY) + 6;
-      waveHeaders += `<rect x="${bx}" y="${holdTop - 6}" width="${bw}" height="${bh}" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-dasharray="6,4"/>`;
-      waveHeaders += `<text x="${bx + 12}" y="${holdTop + 12}" font-size="11" font-weight="700" fill="#ca8a04">보류: ${PLAN.holdLabel} (${holdCards.length}장)</text>`;
+      waveHeaders += `<rect class="hold-band" x="${bx}" y="${holdTop - 6}" width="${bw}" height="${bh}" rx="10" fill="${ACCENT.hold_fill}" stroke="${ACCENT.hold_border}" stroke-dasharray="6,4"/>`;
+      waveHeaders += `<text class="hold-head" x="${bx + 12}" y="${holdTop + 12}" font-size="11" font-weight="700" fill="${ACCENT.hold_label}">${T("dag_hold_band", { label: PLAN.holdLabel, n: holdCards.length })}</text>`;
       holdCards.forEach((n, i) => {
         pos[n.id] = { x: pad + (c0 + i % per) * (boxW + gapX), y: holdTop + 26 + Math.floor(i / per) * (boxH + gapY) };
       });
@@ -471,19 +579,12 @@ function renderDag() {
   }
 
   const styleOf = (n) => {
-    if (n.stale) return { f: "#eaf1ff", s: "#dc2626", d: "" };
-    if (n.status === "done") return { f: "#e7f5ec", s: "#257a52", d: "" };
-    if (n.status === "failed") return { f: "#fef2f2", s: "#dc2626", d: "" };
-    if (n.status === "blocked") return { f: "#fef9c3", s: "#ca8a04", d: "" };
-    if (n.status === "wip") return { f: "#eaf1ff", s: "#2454a3", d: "" };
-    if (n.status === "waiting_gate" || n.readyGate || n.kind === "gate") return { f: "#fff6e6", s: "#b86214", d: "" };
-    if (n.ready) return { f: "#f0fdf4", s: "#15803d", d: "5,3" };
-    if (n.status === "cancelled") return { f: "#f8fafc", s: "#94a3b8", d: "4,4" };
-    return { f: "#ffffff", s: "#64748b", d: "" };
+    const st = STYLE[n.state] || STYLE.open;
+    return { f: st.fill, s: n.stale ? ACCENT.stale : st.border, d: st.dash };
   };
 
   let svg = `<svg class="dag" xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`;
-  svg += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs>`;
+  svg += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${ACCENT.edge}"/></marker></defs>`;
   svg += waveHeaders;
 
   for (const n of visible) {
@@ -504,7 +605,7 @@ function renderDag() {
     const st = styleOf(n);
     const shortTitle = n.title.length > 22 ? n.title.slice(0, 21) + "…" : n.title;
     const sub = [n.owner || "", n.area ? "area:" + n.area : "", n.resources.length ? "res:" + n.resources.join(",") : ""].filter(Boolean).join(" · ").slice(0, 28);
-    svg += `<g class="node-g" data-id="${esc(n.id)}" transform="translate(${p.x},${p.y})"><title>${esc(n.id + " " + n.title + (n.stale ? " · " + n.stale : ""))}</title>`;
+    svg += `<g class="node-g" data-id="${esc(n.id)}" data-state="${esc(n.state)}" data-col="${esc(n.col)}" transform="translate(${p.x},${p.y})"><title>${esc(n.id + " " + n.title + (n.stale ? " · " + n.stale : ""))}</title>`;
     if (n.kind === "gate") {
       const pts = `12,0 ${boxW - 12},0 ${boxW},${boxH / 2} ${boxW - 12},${boxH} 12,${boxH} 0,${boxH / 2}`;
       svg += `<polygon points="${pts}" fill="${st.f}" stroke="${st.s}" stroke-width="1.8"/>`;
@@ -512,10 +613,10 @@ function renderDag() {
       svg += `<rect width="${boxW}" height="${boxH}" rx="8" fill="${st.f}" stroke="${st.s}" stroke-width="1.8"${st.d ? ` stroke-dasharray="${st.d}"` : ""}/>`;
     }
     svg += `<text x="14" y="20" font-size="11.5" font-weight="700" fill="#0f172a">${esc(n.id)} · ${esc(shortTitle)}</text>`;
-    svg += `<text x="14" y="39" font-size="10.5" fill="#475569">${esc(sub || statusLabel(n)[0])}</text>`;
+    svg += `<text x="14" y="39" font-size="10.5" fill="${ACCENT.subtext}">${esc(sub || statusLabel(n)[0])}</text>`;
     if (n.stale) {
-      svg += `<rect x="${boxW - 88}" y="-8" width="84" height="15" rx="7.5" fill="#fee2e2" stroke="#dc2626"/>`;
-      svg += `<text x="${boxW - 46}" y="3" font-size="9.5" font-weight="700" fill="#991b1b" text-anchor="middle">${esc(n.stale)}</text>`;
+      svg += `<rect class="stale-tag" x="${boxW - 88}" y="-8" width="84" height="15" rx="7.5" fill="${ACCENT.stale_badge_fill}" stroke="${ACCENT.stale}"/>`;
+      svg += `<text x="${boxW - 46}" y="3" font-size="9.5" font-weight="700" fill="${ACCENT.stale_badge_text}" text-anchor="middle">${esc(n.stale)}</text>`;
     }
     svg += `</g>`;
   }
@@ -684,13 +785,7 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         lines += [
             "```mermaid",
             "flowchart TD",
-            "    classDef done fill:#e7f5ec,stroke:#257a52,color:#102638,stroke-width:2px;",
-            "    classDef active fill:#eaf1ff,stroke:#2454a3,color:#102638,stroke-width:2.5px;",
-            "    classDef gate fill:#fff6e6,stroke:#b86214,color:#102638,stroke-width:2px;",
-            "    classDef ready fill:#f0fdf4,stroke:#15803d,color:#102638,stroke-dasharray:5 3;",
-            "    classDef trouble fill:#fef2f2,stroke:#b91c1c,color:#102638,stroke-width:2px;",
-            "    classDef pending fill:#ffffff,stroke:#64748b,color:#102638;",
-            "    classDef cancelled fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;",
+            *_mermaid_classdefs(),
         ]
         grouped: dict[str, list[str]] = defaultdict(list)
         root_singles: list[str] = []
@@ -744,7 +839,7 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
             if st == "done":
                 cls = "done"
             elif st in ("blocked", "failed"):
-                cls = "trouble"
+                cls = st
             elif st == "wip":
                 cls = "active"
             elif st == "waiting_gate" or nid in ready_gates_set:
@@ -970,6 +1065,9 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             "pipelined": info["pipelined_ready"].get(nid, []),
             "wave": plan["wave_of"].get(nid),
             "col": col,
+            "state": "" if is_grp else _dag_state(
+                st, n.get("kind") or "task", st == "open" and nid in ready_tasks_set, st == "open" and nid in ready_gates_set
+            ),
             "order": idx,
             "rank": 6 if is_grp else _card_rank(st, nid, ready_tasks_set, ready_gates_set),
             "stale": None if stale_row is None else _stale_text(stale_row),
@@ -1006,6 +1104,9 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
         "troubled": info["troubled"],
         "waitingResource": info["ready_waiting_resource"],
         "cols": {"people": has_people, "ar": has_ar, "tail": has_tail},
+        "style": {k: {"fill": v[0], "border": v[1], "label": v[2], "dash": v[3]} for k, v in STATUS_STYLE.items()},
+        "accent": ACCENT,
+        "ui": UI_TEXT,
         "plan": {
             "stored": plan["stored"],
             "current": plan["current"],
@@ -1078,7 +1179,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             for title, items in (("기준 축", meta.get("axis") or []), ("미확인 전제", meta.get("unknowns") or []))
             if items
         )
-        axis_html = f'<section class="meta-box mb-grid">{lists}</section>'
+        axis_html = f'<section class="meta-box mb-grid" id="metaBox">{lists}</section>'
 
     baseline = meta.get("baseline") or {}
     base_chip = ""
@@ -1116,9 +1217,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
 <style>
 :root {{
   --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569; --line: #e2e8f0;
-  --done: #1d6b46; --done-bg: #e7f5ec; --wip: #1d468a; --wip-bg: #eaf1ff;
-  --ready: #15803d; --ready-bg: #f0fdf4; --gate: #9a3412; --gate-bg: #fff6e6;
-  --err: #991b1b; --err-bg: #fef2f2; --warn: #854d0e; --warn-bg: #fef9c3;
+  {_ROOT_STATUS_VARS}
 }}
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }}
@@ -1133,7 +1232,7 @@ h1 {{ margin: 0; font-size: 22px; }}
 .kpi .lbl {{ font-size: 12px; color: var(--muted); }}
 .kpi .val {{ font-size: 22px; font-weight: 700; margin-top: 2px; }}
 .pbar {{ height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 8px; }}
-.pbar > span {{ display: block; height: 100%; background: #257a52; width: {info['progress_pct']}%; }}
+.pbar > span {{ display: block; height: 100%; background: {_fill_accent('@border_done@')}; width: {info['progress_pct']}%; }}
 .alerts {{ display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }}
 .alert {{ padding: 8px 12px; border-radius: 8px; font-size: 13px; border: 1px solid transparent; }}
 .alert.warn {{ background: var(--warn-bg); border-color: #eab308; color: #713f12; }}
@@ -1175,7 +1274,7 @@ tr.hidden {{ display: none; }}
 .b-done {{ background: var(--done-bg); color: var(--done); }}
 .b-wip {{ background: var(--wip-bg); color: var(--wip); }}
 .b-open {{ background: #f1f5f9; color: #475569; }}
-.b-ready {{ background: var(--ready-bg); color: var(--ready); border: 1px dashed #15803d; }}
+.b-ready {{ background: var(--ready-bg); color: var(--ready); border: 1px dashed var(--ready); }}
 .b-waiting_gate {{ background: var(--gate-bg); color: var(--gate); }}
 .b-blocked {{ background: var(--warn-bg); color: var(--warn); }}
 .b-failed {{ background: var(--err-bg); color: var(--err); }}
@@ -1184,7 +1283,7 @@ tr.hidden {{ display: none; }}
 .tag.clash {{ background: var(--err-bg); color: var(--err); }}
 code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }}
 .legend {{ font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }}
-{_EXTRA_CSS}
+{_fill_accent(_EXTRA_CSS)}
 @media (max-width: 640px) {{
   .wrap {{ padding: 12px 10px 28px; }}
   h1 {{ font-size: 18px; }}
@@ -1202,7 +1301,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
     </div>
   </header>
 
-  <section class="kpis">{''.join(kpi_cards)}</section>
+  <section class="kpis" id="kpis">{''.join(kpi_cards)}</section>
 
   <details class="panel" id="dagPanel" open>
     <summary><h2>선결조건 DAG (노드 클릭 시 선행·후속 체인 강조)</h2></summary>
@@ -1212,13 +1311,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
       <button class="btn" id="btnClearSel" type="button">선택 해제</button>
     </div>
     <div class="legend" style="margin-bottom:8px">
-      <span><b style="color:#d97706">■</b> 선행(upstream)</span>
-      <span><b style="color:#0284c7">■</b> 후속(downstream)</span>
-      <span><b style="color:#257a52">■</b> 완료</span>
-      <span><b style="color:#2454a3">■</b> 진행 중</span>
-      <span><b style="color:#dc2626">■</b> 정체 의심(wip)</span>
-      <span><b style="color:#15803d">┄</b> 즉시 가능(ready)</span>
-      <span><b style="color:#b86214">⬡</b> 게이트</span>
+{_legend_html()}
     </div>
     <div class="dag-topscroll" id="dagTopScroll"><div></div></div>
     <div class="dag-wrap" id="dagWrap"></div>
@@ -1227,7 +1320,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
 
   {gantt_html}
 
-  <section class="panel">
+  <section class="panel" id="wbsTree">
     <div class="panel-head">
       <h2>WBS 계층 트리</h2>
       <div class="controls">
@@ -1249,7 +1342,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
   </section>
 
   {axis_html}
-  {f'<section class="alerts">{alerts_html}</section>' if alerts_html else ''}
+  {f'<section class="alerts" id="alerts">{alerts_html}</section>' if alerts_html else ''}
 </div>
 
 <script>
@@ -1295,14 +1388,10 @@ function esc(s) {{
 }}
 
 function statusLabel(n) {{
-  if (n.ready) return ['즉시 가능', 'b-ready'];
-  if (n.readyGate) return ['게이트 상정 가능', 'b-waiting_gate'];
-  const map = {{
-    done: ['완료', 'b-done'], wip: ['진행 중', 'b-wip'], open: ['열림', 'b-open'],
-    waiting_gate: ['결정/승인 대기', 'b-waiting_gate'], blocked: ['차단/보류', 'b-blocked'],
-    failed: ['실패', 'b-failed'], cancelled: ['취소', 'b-cancelled']
-  }};
-  return map[n.status] || [n.status, 'b-open'];
+  if (n.ready) return [DATA.style.ready.label, 'b-ready'];
+  if (n.readyGate) return [DATA.style.ready_gate.label, 'b-waiting_gate'];
+  const st = DATA.style[n.status];
+  return st ? [st.label, 'b-' + n.status] : [n.status, 'b-open'];
 }}
 
 {_JS_RENDER_DAG}

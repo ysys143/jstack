@@ -7,6 +7,8 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
 
 외부 PM 툴이나 커넥터 없이 **저장소 안의 평문 정본 하나(`wbs.json`) + 자동 생성 화면(`WBS.md`, `WBS.html`) + Git**만으로 복잡한 작업을 관리한다. 날짜(day)가 아니라 **작업 단위**로 진척을 센다.
 
+`WBS.html`·`WBS.md` 화면은 [화면 설계 규칙](references/view-design.md)을 따른다. 규칙은 사용자 승인 없이 바꾸지 않는다.
+
 도구는 [scripts/wbs.py](scripts/wbs.py)를 사용한다. 필드 정의·CLI 예시는 [스키마와 CLI](references/schema-and-cli.md), 실증 사례와 알려진 한계는 [사례와 한계](references/cases-and-limits.md)를 읽는다.
 
 ---

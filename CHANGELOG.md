@@ -17,11 +17,18 @@
 - Views mark `wip` cards that `stale` would flag (same 2-hour default) on the DAG card,
   the Gantt row, the KPI row and the alerts. `render` accepts `--stale-hours` and `--now`.
 - `update --plan-wave N` and `--clear-plan-wave` place a card by hand.
+- `dag-manager/references/view-design.md` records the approved `WBS.html` design as checkable
+  rules (section order, labels, status colours, DAG and Gantt structure). The tables in it
+  are read by `test_wbs.py` and compared with `STATUS_STYLE`, `ACCENT` and `UI_TEXT` in
+  `render_views.py`, which are now the single source of the colours and labels; the page
+  script is run against a DOM stub to check the DAG layout.
 - A synthetic before/after sample of a half-finished WBS under
   `skills/dag-manager/guide/wave-plan/`, with screenshots.
 
 ### Changed
 
+- Tree-table status badges say "결정 대기" instead of "결정/승인 대기" and the Mermaid classes in
+  `WBS.md` use the shared colour table, with `blocked` and `failed` as separate classes.
 - The wave a view shows now counts only predecessors that are not finished, so open cards
   no longer pile into Wave 0 behind finished work and a card whose predecessors are all
   done is no longer pushed down. `status --json` keeps `wave_of` and `waves` as the

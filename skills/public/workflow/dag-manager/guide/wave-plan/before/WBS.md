@@ -39,9 +39,10 @@ flowchart TD
     classDef active fill:#eaf1ff,stroke:#2454a3,color:#102638,stroke-width:2.5px;
     classDef gate fill:#fff6e6,stroke:#b86214,color:#102638,stroke-width:2px;
     classDef ready fill:#f0fdf4,stroke:#15803d,color:#102638,stroke-dasharray:5 3;
-    classDef trouble fill:#fef2f2,stroke:#b91c1c,color:#102638,stroke-width:2px;
+    classDef blocked fill:#fef9c3,stroke:#ca8a04,color:#102638,stroke-width:2px;
+    classDef failed fill:#fef2f2,stroke:#dc2626,color:#102638,stroke-width:2px;
     classDef pending fill:#ffffff,stroke:#64748b,color:#102638;
-    classDef cancelled fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
+    classDef cancelled fill:#f8fafc,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 4;
     subgraph SG_1["기반 · 인프라"]
         N_1_2e_6["1.6 비용 알림 설정 (READY)"]
         N_1_2e_9{"1.9 데이터 보존 기간 결정 (WAITING_GATE)"}
@@ -147,24 +148,24 @@ flowchart TD
     class N_3_2e_1_2e_5 active;
     class N_3_2e_2_2e_2 done;
     class N_4_2e_5 active;
-    class N_4_2e_9 trouble;
+    class N_4_2e_9 blocked;
     class N_5_2e_5 ready;
     class N_5_2e_4 active;
     class N_5_2e_6 gate;
-    class N_5_2e_8 trouble;
-    class N_6_2e_3 trouble;
+    class N_5_2e_8 blocked;
+    class N_6_2e_3 blocked;
     class N_6_2e_5 pending;
     class N_1_2e_3 done;
     class N_2_2e_6 active;
     class N_2_2e_7 ready;
     class N_3_2e_2_2e_3 done;
-    class N_3_2e_2_2e_5 trouble;
+    class N_3_2e_2_2e_5 blocked;
     class N_4_2e_10 pending;
     class N_5_2e_7 pending;
     class N_5_2e_9 pending;
     class N_6_2e_8 pending;
     class N_1_2e_7 ready;
-    class N_1_2e_8 trouble;
+    class N_1_2e_8 blocked;
     class N_2_2e_8 pending;
     class N_3_2e_2_2e_4 ready;
     class N_3_2e_2_2e_6 pending;

@@ -7,7 +7,7 @@
 | 전: 계획 없음 | [before/wbs.json](before/wbs.json) | [WBS.md](before/WBS.md) · [WBS.html](before/WBS.html) | 남은 열린 카드 18장이 Wave 0 한 열에 쌓인다 |
 | 후: `plan` 실행 뒤 | [after/wbs.json](after/wbs.json) | [WBS.md](after/WBS.md) · [WBS.html](after/WBS.html) | Wave마다 5장 이하, 현재 Wave 0 표시, 차단 카드는 아래 보류 띠 |
 
-화면은 모두 CLI가 만든 것입니다. 두 화면의 정체 표시는 기준 시각을 `2026-12-08 21:00`으로 고정했습니다.
+화면은 모두 CLI가 만든 것이고, 스크린샷의 디자인은 사용자가 승인해 [화면 설계 규칙](../../references/view-design.md)으로 고정했습니다. 두 화면의 정체 표시는 기준 시각을 `2026-12-08 21:00`으로 고정했습니다.
 
 ```sh
 CLI=$(python3 -c 'from pathlib import Path; print(Path("scripts/wbs.py").resolve())')   # dag-manager 스킬 폴더에서

@@ -52,6 +52,14 @@ check('The CLI reference defines plan_wave, current_wave, the invariants and the
   schema.includes('`plan_wave`') && schema.includes('`meta.current_wave`') && schema.includes('| I1 |') &&
   schema.includes('| I2 |') && schema.includes('| I3 |') && schema.includes('**exit 5**'));
 
+const viewDesign = read('references/view-design.md');
+check('The view design spec lists its tables and rule numbers, and the workflow and CLI reference link it',
+  ['table:sections', 'table:ui-text', 'table:status-style', 'table:accent', 'table:gantt-columns', 'table:cards-rank', 'table:limits',
+    '**D4.**', '**G6.**', '**C2.**', '**U1.**'].every(marker => viewDesign.includes(marker)) &&
+  viewDesign.includes('사용자 승인') && viewDesign.includes('screenshots/after-dag.png') &&
+  skillBody.includes('(references/view-design.md)') && skillBody.includes('사용자 승인 없이 바꾸지 않는다') &&
+  schema.includes('(view-design.md)'));
+
 const SAMPLE_NOW = '2026-12-08 21:00';
 const cli = join(root, 'scripts/wbs.py');
 const wbsCli = (...args: string[]) => spawnSync('python3', ['-I', '-B', cli, ...args], { encoding: 'utf8', timeout: 30_000 });
@@ -129,9 +137,10 @@ check_contract_coverage(check, suite, root, {
     'guide/wave-plan/screenshots/before-dag.png': 1,
     'guide/wave-plan/screenshots/after-dag.png': 1,
     'guide/wave-plan/screenshots/after-wbs.png': 1,
-    'SKILL.md': 3,
+    'SKILL.md': 4,
     'references/cases-and-limits.md': 1,
-    'references/schema-and-cli.md': 2,
+    'references/schema-and-cli.md': 3,
+    'references/view-design.md': 2,
   },
   live_ran: total,
 });

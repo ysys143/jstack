@@ -3098,6 +3098,10 @@
       "target": "skills/dag-manager/references/schema-and-cli.md"
     },
     {
+      "source": "skills/public/workflow/dag-manager/references/view-design.md",
+      "target": "skills/dag-manager/references/view-design.md"
+    },
+    {
       "source": "skills/public/workflow/dag-manager/scripts/render_views.py",
       "target": "skills/dag-manager/scripts/render_views.py"
     },
