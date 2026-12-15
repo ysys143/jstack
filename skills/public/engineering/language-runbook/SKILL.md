@@ -56,6 +56,9 @@ The layers overlay rule by rule; no file replaces another whole.
 - **New ID adds.** A user rule with an ID the bundle does not have is added.
 - **`disable: <ID>` needs a reason.** A `### disable: <ID>` entry turns a bundled rule
   off only when it carries a `Reason`. Without one, ignore the entry and tell the user.
+- **Moved IDs are ignored.** A user entry, `disable` included, whose ID a bundled
+  runbook lists under `## Moved to lint setup` is ignored; tell the user that rule
+  now lives in the `repository-setup` lint setup reference.
 - **Say what changed.** When you apply a runbook, state in one line which bundled
   rules a user or profile runbook replaced or disabled, and from which file.
 

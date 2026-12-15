@@ -9,8 +9,8 @@ const SUITE_FILE = fileURLToPath(import.meta.url), ROOT = dirname(dirname(SUITE_
 const RUNBOOKS = join(ROOT, 'runbooks'), RULES_DIR = join(ROOT, 'rules');
 const RUNBOOK_CAP_WRITTEN = 6144;
 const RUNBOOK_CAPS: Record<string, number> = { c: RUNBOOK_CAP_WRITTEN, fastapi: RUNBOOK_CAP_WRITTEN, java: RUNBOOK_CAP_WRITTEN, python: RUNBOOK_CAP_WRITTEN, rust: RUNBOOK_CAP_WRITTEN, spring: RUNBOOK_CAP_WRITTEN, react: RUNBOOK_CAP_WRITTEN, typescript: 8192 };
-const SKILL_FLOOR = 4400, BODY_MIN = 50, TOTAL = 166;
-const PER_FILE: Record<string, number> = { "SKILL.md": 50, "NOTICE": 9, "LICENSE.vercel-agent-skills": 1, "UPSTREAM.sha256": 3, "rules/_sections.md": 1, "references/typescript-patterns.md": 3, "references/react-applying.md": 3, "runbooks/c.md": 8, "runbooks/fastapi.md": 8, "runbooks/java.md": 8, "runbooks/python.md": 8, "runbooks/rust.md": 8, "runbooks/spring.md": 8, "runbooks/typescript.md": 18, "runbooks/react.md": 14 };
+const SKILL_FLOOR = 4400, BODY_MIN = 51, TOTAL = 173;
+const PER_FILE: Record<string, number> = { "SKILL.md": 51, "NOTICE": 9, "LICENSE.vercel-agent-skills": 1, "UPSTREAM.sha256": 3, "rules/_sections.md": 1, "references/typescript-patterns.md": 3, "references/react-applying.md": 3, "runbooks/c.md": 10, "runbooks/fastapi.md": 8, "runbooks/java.md": 8, "runbooks/python.md": 8, "runbooks/rust.md": 10, "runbooks/spring.md": 8, "runbooks/typescript.md": 18, "runbooks/react.md": 14 };
 const results: Result[] = [];
 function check(name: string, ok: unknown, detail: unknown = ''): void { results.push([name, Boolean(ok), detail]); console.log(`[${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + String(detail) : ''}`); }
 const read = (path: string) => existsSync(path) ? readFileSync(path, 'utf8') : '';
@@ -70,6 +70,7 @@ const USER: [string, string][] = [
   ['the write target is announced before writing', '**Announce the target in one line before writing**'],
   ['user entries carry the four fields plus date and origin', '`Rule`, `Why`, `Check`, `Source`, then `Added` (the date) and `Origin: user instruction`'],
   ['a conflicting entry is replaced only after asking', '**On a conflict, ask before replacing.**'],
+  ['IDs moved to the lint setup are ignored and reported', '**Moved IDs are ignored.**'],
   ['the bundle and the plugin cache are never edited', '**Never edit bundled runbooks, `rules/`, or any file in the installed plugin cache.**'],
 ];
 for (const [name, needle] of USER) check(`User runbooks: ${name}`, skill.includes(needle), skill.includes(needle) ? '' : `missing: ${needle.slice(0, 60)}`);
@@ -85,10 +86,10 @@ for (const stem of [...files].sort()) {
   const targets = [...links.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]);
   const linked = want.every(lang => targets.includes(`../../tdd/langs/${lang}.md`)) && targets.includes('../../setup/references/lint-setup.md');
   check(`Contract: ${stem}.md links its test-driven-development guide and the lint setup`, want.length > 0 && linked, targets.join(', '));
-  check(`Contract: ${stem}.md link targets exist`, targets.length > 0 && targets.every(target => existsSync(resolve(RUNBOOKS, target))), targets.filter(target => !existsSync(resolve(RUNBOOKS, target))).join(', '));
+  check(`Contract: ${stem}.md link targets exist`, targets.length > 0 && targets.every(target => existsSync(resolve(RUNBOOKS, target.split('#')[0]))), targets.filter(target => !existsSync(resolve(RUNBOOKS, target.split('#')[0]))).join(', '));
   if (MOVED.includes(stem)) continue;
   const rules = sectionOf(text, 'Rules'), entries = rules.split(/\n(?=### )/).filter(part => part.startsWith('### '));
-  if (entries.length < 5 || entries.length > 12) badCount.push(`${stem}:${entries.length}`);
+  if (entries.length < 2 || entries.length > 12) badCount.push(`${stem}:${entries.length}`);
   for (const entry of entries) {
     const id = entry.slice(4, entry.indexOf('\n')).trim(); ids.push(id);
     if (!new RegExp(`^${stem}\\.[a-z0-9]+(-[a-z0-9]+)*$`).test(id)) badId.push(id);
@@ -103,7 +104,7 @@ check('Contract: every written rule has Rule, Why, Check and Source in that orde
 check('Contract: every rule ID is <stack>.<kebab-name>', ids.length > 0 && !badId.length, badId.join(', '));
 check('Contract: every Check names a lint, flag, test or search, or says none with a reason', ids.length > 0 && !badCheck.length, badCheck.join(', '));
 check('Contract: every Source cites a primary source URL', ids.length > 0 && !badSource.length, badSource.join(', '));
-check('Contract: each written runbook holds 5 to 12 rules', !badCount.length, badCount.join(', '));
+check('Contract: each written runbook holds 2 to 12 rules', !badCount.length, badCount.join(', '));
 const tsIds = [...sectionOf(read(join(RUNBOOKS, 'typescript.md')), 'Rule IDs').matchAll(/^\| `(typescript\.[^`]+)` \|/gm)].map(match => match[1]);
 check('Contract: typescript.md names a stable ID for each of its 18 rules', tsIds.length === 18 && tsIds.every(id => /^typescript\.[a-z0-9]+(-[a-z0-9]+)*$/.test(id)), `${tsIds.length} IDs`);
 const tsTable = [...read(join(RUNBOOKS, 'typescript.md')).matchAll(/^\| `typescript\.[^`]+` \| ([^|]+) \|$/gm)].map(match => match[1].trim()).filter(name => !name.startsWith('Boundary discipline:'));
@@ -123,6 +124,32 @@ const CONTRACT: [string, string][] = [
   ['rules must earn their place', 'A rule belongs only if models get it wrong in practice or a check enforces it.'],
 ];
 for (const [name, needle] of CONTRACT) check(`Contract: SKILL.md ${name}`, skill.includes(needle), skill.includes(needle) ? '' : `missing: ${needle.slice(0, 60)}`);
+
+// Rust and C rules that a tool enforces moved to repository-setup's lint setup reference.
+const LINT_SETUP = read(join(SKILLS, 'setup', 'references', 'lint-setup.md'));
+const MOVED_TO_LINT_SETUP: Record<string, { stem: string; section: string; tokens: string[] }> = {
+  'rust.no-unwrap-in-lib': { stem: 'rust', section: 'Rust', tokens: ['`clippy::unwrap_used`', '`clippy::expect_used`'] },
+  'rust.safety-comment': { stem: 'rust', section: 'Rust', tokens: ['`clippy::undocumented_unsafe_blocks`', '`unsafe_op_in_unsafe_fn`'] },
+  'rust.lints-deny': { stem: 'rust', section: 'Rust', tokens: ['`[workspace.lints]`', '`cargo clippy --all-targets -- -D warnings`'] },
+  'rust.checked-conversions': { stem: 'rust', section: 'Rust', tokens: ['`clippy::cast_possible_truncation`', '`clippy::as_conversions`', '`clippy::arithmetic_side_effects`', '`overflow-checks = true`'] },
+  'rust.no-discard-must-use': { stem: 'rust', section: 'Rust', tokens: ['`clippy::let_underscore_must_use`'] },
+  'c.warnings-as-errors': { stem: 'c', section: 'C', tokens: ['`-Wall -Wextra -Werror`'] },
+  'c.signed-overflow-precheck': { stem: 'c', section: 'C', tokens: ['`-fsanitize=signed-integer-overflow`'] },
+  'c.literal-format': { stem: 'c', section: 'C', tokens: ['`-Wformat -Wformat-security`'] },
+  'c.realloc-temporary': { stem: 'c', section: 'C', tokens: ['`bugprone-suspicious-realloc-usage`'] },
+  'c.check-library-errors': { stem: 'c', section: 'C', tokens: ['`cert-err33-c`'] },
+};
+const lintSection = (name: string) => { const start = LINT_SETUP.indexOf(`\n### ${name}\n`); if (start < 0) return ''; const rest = LINT_SETUP.slice(start + name.length + 6); const end = rest.search(/\n##+ /); return end < 0 ? rest : rest.slice(0, end); };
+const movedMissing = Object.entries(MOVED_TO_LINT_SETUP).flatMap(([id, moved]) => moved.tokens.filter(token => !lintSection(moved.section).includes(token)).map(token => `${id}: ${token}`));
+check("Moved to lint setup: every moved rule's lint IDs and flags are in its lint setup section", LINT_SETUP.length > 0 && !movedMissing.length, movedMissing.join('; '));
+const stillHere = Object.keys(MOVED_TO_LINT_SETUP).filter(id => ids.includes(id));
+check('Moved to lint setup: no moved rule ID remains as a runbook rule', ids.length > 0 && !stillHere.length, stillHere.join(', '));
+for (const stem of ['rust', 'c']) {
+  const text = read(join(RUNBOOKS, `${stem}.md`)), listed = [...sectionOf(text, 'Moved to lint setup').matchAll(/`([a-z]+\.[a-z0-9-]+)`/g)].map(match => match[1]).sort();
+  const want = Object.entries(MOVED_TO_LINT_SETUP).filter(([, moved]) => moved.stem === stem).map(([id]) => id).sort();
+  check(`Moved to lint setup: ${stem}.md lists exactly its moved IDs`, JSON.stringify(listed) === JSON.stringify(want), listed.join(', '));
+  check(`Moved to lint setup: ${stem}.md links its lint setup section`, text.includes(`](../../setup/references/lint-setup.md#${stem})`) && lintSection(stem === 'c' ? 'C' : 'Rust').length > 0);
+}
 
 // Moved Vercel React rules: byte binding, routing, sections and coupling survive the move.
 const manifest = read(join(ROOT, 'UPSTREAM.sha256')).split(/\r?\n/).filter(line => line.trim() && !line.startsWith('#')).map(line => line.split(/\s+/, 2) as [string, string]);
@@ -249,7 +276,7 @@ check('Routing cases: the router table parses into six routes with a runbook eac
 const exercised = new Set<number>(), wrong: string[] = [];
 for (const name of cases) {
   const expected = JSON.parse(read(join(CASES_DIR, name, 'expected.json'))) as { edited: string; result: string; runbooks?: string[] };
-  const outcome = route(join(CASES_DIR, name, 'tree'), expected.edited);
+  const outcome = expected.edited.startsWith('tree/') ? route(join(CASES_DIR, name, 'tree'), expected.edited.slice('tree/'.length)) : { result: 'invalid edited path', rows: [] as number[] } as const;
   const same = outcome.result === expected.result && (outcome.result !== 'load' || JSON.stringify(outcome.runbooks) === JSON.stringify([...(expected.runbooks ?? [])].sort()));
   if (!same) wrong.push(`${name}: got ${outcome.result}${outcome.result === 'load' ? ' ' + outcome.runbooks.join('+') : ''}`);
   if (outcome.result === 'load') outcome.rows.forEach(index => exercised.add(index));
@@ -263,7 +290,7 @@ check('Size: every runbook declares a byte cap', [...files].every(stem => Object
 check('Size: every runbook is within its byte cap', !oversized.length, oversized.join('; '));
 check('Size: SKILL.md states the runbook byte caps', skill.includes(`at most ${RUNBOOK_CAP_WRITTEN.toLocaleString('en-US')} bytes`) && skill.includes(`\`runbooks/typescript.md\`, at most ${RUNBOOK_CAPS.typescript.toLocaleString('en-US')} bytes`));
 
-const RUNBOOK_FLOORS: Record<string, number> = { c: 3500, fastapi: 2950, java: 2300, python: 2950, rust: 3550, spring: 3450, react: 3150, typescript: 5000 };
+const RUNBOOK_FLOORS: Record<string, number> = { c: 2150, fastapi: 2950, java: 2300, python: 2950, rust: 1630, spring: 3450, react: 3150, typescript: 5000 };
 const RUNBOOK_REFS: [string, string, string[], number][] = [...NEW, ...MOVED].map(stem => [`${stem}.md`, `${stem} runbook sections survive`, ['## Project commands', '## Links'], RUNBOOK_FLOORS[stem] ?? 0]);
 check_ref_contracts(check, ROOT, RUNBOOK_REFS, { subdir: 'runbooks', freeze_dir: 'tests/refs/runbooks', label_prefix: 'Runbook' });
 check_ref_contracts(check, ROOT, [["typescript-patterns.md", "TypeScript patterns: one example per rule", ["## Discriminated unions", "## Exhaustiveness", "const _exhaustive: never = job;"], 4950], ["react-applying.md", "application and measurement contract survives", ["Measure numerical claims", "Do not reduce findings by deleting the subject", "When the project does not use Next.js, its ten rules are out of scope"], 1981]]);

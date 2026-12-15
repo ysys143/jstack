@@ -1,4 +1,4 @@
-# blob:3bbd1629bb90733dc0547e28f000b69b29c2e7c5
+# blob:24ea41139349791a9e3b323397facc3eead15bed
 # Language runbook — the project's files pick the rules
 A runbook is a short list of coding rules for one stack. Each rule names the
 failure it prevents and the check that catches it. This skill loads only the
@@ -41,6 +41,9 @@ The layers overlay rule by rule; no file replaces another whole.
 - **New ID adds.** A user rule with an ID the bundle does not have is added.
 - **`disable: <ID>` needs a reason.** A `### disable: <ID>` entry turns a bundled rule
 off only when it carries a `Reason`. Without one, ignore the entry and tell the user.
+- **Moved IDs are ignored.** A user entry, `disable` included, whose ID a bundled
+runbook lists under `## Moved to lint setup` is ignored; tell the user that rule
+now lives in the `repository-setup` lint setup reference.
 - **Say what changed.** When you apply a runbook, state in one line which bundled
 rules a user or profile runbook replaced or disabled, and from which file.
 ## Recording a rule the user changes

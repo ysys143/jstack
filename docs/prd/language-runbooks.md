@@ -253,6 +253,22 @@ records the change outside the plugin, so updates and reinstalls keep it.
 - **WDL port.** The paths become `~/.wdl/runbooks/` and
   `~/.wdl/profiles/<name>/runbooks/` there.
 
+## Rust and C scope after the behavior evidence
+
+Decided by the maintainer on 2026-12-15, after the behavior evidence in
+`docs/prd/language-runbooks-evidence.md`. Rules whose check is a lint ID or a
+compiler flag moved from `runbooks/rust.md` and `runbooks/c.md` to the Rust and C
+sections of `repository-setup`'s lint setup reference. The two runbooks keep only
+rules about judgment while writing code: Rust keeps `rust.no-lock-across-await`
+and `rust.no-blocking-in-async`; C keeps the rules checked by a test or a search
+(`c.sanitized-tests`, `c.bounded-strings`, `c.checked-size-arithmetic`).
+
+Reasons: with the runbook in the prompt, Rust output did not differ on any
+targeted rule and C differed in one narrow case; most of the moved rules are the
+kind a configured tool catches whatever the model writes, which is the lint setup
+reference's job. Each runbook lists the moved IDs under `## Moved to lint setup`,
+and a user runbook entry that names a moved ID is ignored and reported.
+
 ## Decisions
 
 Answered by the maintainer on 2026-12-15:

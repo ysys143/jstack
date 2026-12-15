@@ -12,6 +12,13 @@
   FastAPI, Rust, C, TypeScript, React), stops when no stack matches, and applies the user's
   runbooks under `~/.jstack/runbooks/` and `~/.jstack/profiles/<name>/runbooks/` before the
   bundled ones. Each new rule names a lint ID, compiler flag, test or search and a primary source.
+  The Rust and C runbooks keep only rules about judgment while writing code; their lint and
+  compiler-flag rules live in the lint setup reference (next entry).
+- Rust and C sections in `repository-setup`'s lint setup reference: Clippy and Cargo settings
+  (from `rust.no-unwrap-in-lib`, `rust.safety-comment`, `rust.lints-deny`,
+  `rust.checked-conversions`, `rust.no-discard-must-use`) and compiler flags, sanitizers and
+  clang-tidy checks (from `c.warnings-as-errors`, `c.signed-overflow-precheck`,
+  `c.literal-format`, `c.realloc-temporary`, `c.check-library-errors`).
 
 ### Removed
 

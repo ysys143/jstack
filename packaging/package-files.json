@@ -734,8 +734,16 @@
       "target": "evals/routing/language-runbook/cargo/tree/Cargo.toml"
     },
     {
+      "source": "evals/routing/language-runbook/cargo/tree/src/lib.rs",
+      "target": "evals/routing/language-runbook/cargo/tree/src/lib.rs"
+    },
+    {
       "source": "evals/routing/language-runbook/fastapi-pyproject/expected.json",
       "target": "evals/routing/language-runbook/fastapi-pyproject/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/fastapi-pyproject/tree/app/main.py",
+      "target": "evals/routing/language-runbook/fastapi-pyproject/tree/app/main.py"
     },
     {
       "source": "evals/routing/language-runbook/fastapi-pyproject/tree/pyproject.toml",
@@ -750,12 +758,20 @@
       "target": "evals/routing/language-runbook/java-gradle/tree/build.gradle.kts"
     },
     {
+      "source": "evals/routing/language-runbook/java-gradle/tree/src/main/java/example/Tool.java",
+      "target": "evals/routing/language-runbook/java-gradle/tree/src/main/java/example/Tool.java"
+    },
+    {
       "source": "evals/routing/language-runbook/makefile-alone/expected.json",
       "target": "evals/routing/language-runbook/makefile-alone/expected.json"
     },
     {
       "source": "evals/routing/language-runbook/makefile-alone/tree/Makefile",
       "target": "evals/routing/language-runbook/makefile-alone/tree/Makefile"
+    },
+    {
+      "source": "evals/routing/language-runbook/makefile-alone/tree/scripts/build.sh",
+      "target": "evals/routing/language-runbook/makefile-alone/tree/scripts/build.sh"
     },
     {
       "source": "evals/routing/language-runbook/monorepo-python/expected.json",
@@ -770,6 +786,10 @@
       "target": "evals/routing/language-runbook/monorepo-python/tree/package.json"
     },
     {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/services/api/app/main.py",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/services/api/app/main.py"
+    },
+    {
       "source": "evals/routing/language-runbook/monorepo-python/tree/services/api/pyproject.toml",
       "target": "evals/routing/language-runbook/monorepo-python/tree/services/api/pyproject.toml"
     },
@@ -780,6 +800,10 @@
     {
       "source": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/Cargo.toml",
       "target": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/Cargo.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/src/lib.rs",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/src/lib.rs"
     },
     {
       "source": "evals/routing/language-runbook/monorepo-rust/tree/package.json",
@@ -798,12 +822,20 @@
       "target": "evals/routing/language-runbook/no-match-go/tree/go.mod"
     },
     {
+      "source": "evals/routing/language-runbook/no-match-go/tree/main.go",
+      "target": "evals/routing/language-runbook/no-match-go/tree/main.go"
+    },
+    {
       "source": "evals/routing/language-runbook/python-requirements/expected.json",
       "target": "evals/routing/language-runbook/python-requirements/expected.json"
     },
     {
       "source": "evals/routing/language-runbook/python-requirements/tree/requirements-dev.txt",
       "target": "evals/routing/language-runbook/python-requirements/tree/requirements-dev.txt"
+    },
+    {
+      "source": "evals/routing/language-runbook/python-requirements/tree/tool/cli.py",
+      "target": "evals/routing/language-runbook/python-requirements/tree/tool/cli.py"
     },
     {
       "source": "evals/routing/language-runbook/react-only/expected.json",
@@ -814,12 +846,20 @@
       "target": "evals/routing/language-runbook/react-only/tree/package.json"
     },
     {
+      "source": "evals/routing/language-runbook/react-only/tree/src/Widget.jsx",
+      "target": "evals/routing/language-runbook/react-only/tree/src/Widget.jsx"
+    },
+    {
       "source": "evals/routing/language-runbook/react-tsconfig/expected.json",
       "target": "evals/routing/language-runbook/react-tsconfig/expected.json"
     },
     {
       "source": "evals/routing/language-runbook/react-tsconfig/tree/package.json",
       "target": "evals/routing/language-runbook/react-tsconfig/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/tree/src/App.tsx",
+      "target": "evals/routing/language-runbook/react-tsconfig/tree/src/App.tsx"
     },
     {
       "source": "evals/routing/language-runbook/react-tsconfig/tree/tsconfig.json",
@@ -832,6 +872,10 @@
     {
       "source": "evals/routing/language-runbook/spring-boot-maven/tree/pom.xml",
       "target": "evals/routing/language-runbook/spring-boot-maven/tree/pom.xml"
+    },
+    {
+      "source": "evals/routing/language-runbook/spring-boot-maven/tree/src/main/java/example/App.java",
+      "target": "evals/routing/language-runbook/spring-boot-maven/tree/src/main/java/example/App.java"
     },
     {
       "source": "hosts/claude/hooks/CONTRACT.md",
