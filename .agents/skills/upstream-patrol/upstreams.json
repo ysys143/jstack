@@ -319,8 +319,8 @@
       "repo": "vercel-labs/agent-skills",
       "branch": "main",
       "license": {
-        "spdx_id": null,
-        "class": "none recorded upstream"
+        "spdx_id": "MIT",
+        "class": "MIT"
       },
       "lastReviewed": null,
       "state": "unreviewed",
