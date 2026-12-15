@@ -187,6 +187,18 @@ python3 "$CLI" ready wbs.json --phase S        # 단기만
 python3 "$CLI" ready wbs.json --phase S,M1     # 단기와 중기 1
 ```
 
+### `ready` 순서
+
+`ready`, `ready --json`, `status`, `WBS.md`, `WBS.html`의 "지금 착수할 일"은 같은 순서를 쓴다.
+
+1. 기다리는 것(`waits_on`)이 없는 카드가 먼저다.
+2. 남은 사슬이 긴 카드가 먼저다. 남은 사슬은 그 카드가 풀어 주는 미완료 후속 가운데 가장 긴 사슬의 카드 수다. 끝난(`done`) 카드는 세지 않고 취소된 카드에서 사슬이 끊긴다. 시간·가치 추정은 쓰지 않는다.
+3. 같으면 위상 순서, 그 안에서는 WBS 순서다.
+
+게이트는 `ready_gates`로 따로 나오고 같은 규칙으로 정렬된다. 텍스트 출력은 줄마다 `ID<탭>뒤 사슬 N`이고, `--json`은 `ready_chain`(ID → 수)을 더한다. 정렬은 집합을 바꾸지 않는다. 게이트 분리, 점유 자원 대기(`waiting_resource`), 동시 착수 충돌(`mutual_conflicts`)은 그대로다.
+
+**Wave는 배정을 막지 않는다.** 착수 가능 여부는 간선과 점유 자원만 보고 `plan_wave`를 보지 않으며, Wave는 순서에도 쓰이지 않는다. Wave는 폭을 맞춘 화면 계획이고, Wave를 확인하는 것은 `advance`뿐이다.
+
 ## 6. Wave 계획 (`plan_wave` · `meta.current_wave`)
 
 선택 기능이다. 두 필드가 모두 없는 기존 정본은 그대로 읽히고 검증된다.

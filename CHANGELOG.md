@@ -14,6 +14,10 @@
 
 ### Changed
 
+- `dag-manager` ranks startable cards by the longest remaining chain of unfinished cards each one
+  releases, then by the previous topological and WBS order; cards with a recorded wait stay last.
+  `ready`, `ready --json` (`ready_chain`), `status`, `WBS.md` and "지금 착수할 일" use this order and
+  show the chain length. Waves stay a display plan and do not gate dispatch (#68).
 - `dag-manager`'s `WBS.html` DAG panel is a lane board: one horizontal lane per top-level WBS
   group (top-level tasks outside a group share one lane), columns from finished prerequisites
   through every wave (empty waves included). A chain of work runs along one row on straight
