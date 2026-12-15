@@ -83,7 +83,7 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
    python3 "$CLI" warn <wbs.json> --hours 12
    python3 "$CLI" stale <wbs.json> --hours 2
    ```
-   - `render`는 같은 2시간 기준으로 정체 `wip`를 화면(DAG 카드·간트 행·KPI)에 표시한다. "진행 중 N"만 읽고 넘기지 않는다.
+   - `render`는 같은 2시간 기준으로 정체 `wip`를 진행 보드 KPI 진행 중 카드의 빨간 줄("정체 의심 N"), DAG 카드 꼬리표("정체 Nh"), 화면 맨 아래 경보에 표시한다. "진행 중 N"만 읽고 넘기지 않는다.
    - 정본은 계획만 안다. 메시지가 안 읽힌 워커, 용량 초과, 공급자 거절, 미트리거 CI는 정본 밖 상태 대조(`stale --run-probes` 또는 화면 확인)에서만 잡힌다.
    - **프로브 실행:** 기본 점검은 `stale`을 사용한다. 출처를 확인한 작업 공간에서 각 명령과 실행 범위를 검토한 다음, 실제 실행이 승인된 경우에만 `--run-probes`를 붙인다. 이 옵션은 `probe_cmd`·`meta.probes`를 현재 권한으로 실행한다. `shell=False`는 셸 해석을 끄며 명령의 권한은 그대로다.
 6. **컴팩션·타 하네스 인계:** 다른 세션이 이어받을 때는 `wbs.py status <wbs.json>` 한 번으로 진척·진행 중 담당·게이트·`ready`·별 모양 대기·크리티컬 패스를 즉시 복원한다.
