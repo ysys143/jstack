@@ -75,7 +75,7 @@ function uniqueSorted(values: Iterable<string>): string[] { return [...new Set(v
 /** Only instruction and owner-suite assertion edits can defer integration controls. */
 export function integrationModeForPaths(paths: string[]): 'quick' | 'full' {
   if (!paths.length) return 'full';
-  const rootDocuments = new Set(['README.md', 'CAPABILITIES.md', 'NOTICE.md', 'AGENTS.md']);
+  const rootDocuments = new Set(['README.md', 'README.ko.md', 'CAPABILITIES.md', 'NOTICE.md', 'AGENTS.md']);
   const owner = /^skills\/(?:public\/[^/]+\/[^/]+|support\/[^/]+)\//;
   return paths.every(path => {
     if (rootDocuments.has(path)) return true;

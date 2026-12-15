@@ -4,11 +4,15 @@ import { join, relative, sep } from 'node:path';
 
 export const CATALOG_PATH = 'contracts/skill-catalog.json';
 export const LABEL_MAX = 34;
+/** Korean label cap in em (full-width syllable 1 em, Latin 0.55 em, space 0.25 em), close to the English cap of 34 x 0.55 em. */
+export const LABEL_KO_MAX_EM = 12;
 export interface CatalogEntry {
   owner: string;
   name: string;
   /** Short reader-facing title, 2-5 English words; unique within its category. */
   label: string;
+  /** Korean counterpart of `label`, at most LABEL_KO_MAX_EM wide; unique within its category. */
+  labelKo: string;
   visibility: 'public' | 'support';
   aliases: string[];
   nativeAliases?: string[];
@@ -23,6 +27,13 @@ export interface SkillExport { owner: string; name: string; path: string; invoca
 const slug = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 const unique = (items: string[]) => new Set(items).size === items.length;
 const nonempty = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
+/**
+Display width in em with the svg-diagram measure_em weights (full-width 1, space 0.25,
+other 0.55). The wide set is the CJK subset of its WIDE_RANGES, inlined because this
+module loads in packages that ship neither that skill nor runtime/diagram.
+*/
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff01-\uff60\uffe0-\uffe6]/u;
+const widthEm = (text: string) => [...text].reduce((sum, ch) => sum + (/\s/.test(ch) ? 0.25 : WIDE.test(ch) ? 1 : 0.55), 0);
 const same = (a: string[], b: string[]) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 export function sourceOwners(root: string): string[] {
@@ -97,11 +108,12 @@ export function validateCatalog(value: unknown, owners: string[]): SkillCatalog 
       if (!catalog.categories.includes(entry.category!) || !nonempty(entry.purpose) || entry.usedBy !== undefined || entry.when !== undefined) throw new Error(`Invalid public ownership: ${entry.owner}`);
     } else if (entry.category !== undefined || entry.purpose !== undefined || !Array.isArray(entry.usedBy) || !entry.usedBy.length || !entry.usedBy.every(slug) || !unique(entry.usedBy) || !nonempty(entry.when)) throw new Error(`Invalid support ownership: ${entry.owner}`);
   }
-  const labels = new Set<string>();
+  const labels = new Set<string>(), labelsKo = new Set<string>();
   for (const entry of catalog.entries) {
-    const key = `${entry.visibility === 'support' ? 'support' : entry.category}:${entry.label}`;
+    const group = entry.visibility === 'support' ? 'support' : entry.category, key = `${group}:${entry.label}`, keyKo = `${group}:${entry.labelKo}`;
     if (!nonempty(entry.label) || entry.label !== entry.label.trim() || entry.label.length > LABEL_MAX || labels.has(key)) throw new Error(`Invalid or duplicate label: ${entry.owner}`);
-    labels.add(key);
+    if (!nonempty(entry.labelKo) || entry.labelKo !== entry.labelKo.trim() || widthEm(entry.labelKo) > LABEL_KO_MAX_EM || labelsKo.has(keyKo)) throw new Error(`Invalid or duplicate labelKo: ${entry.owner}`);
+    labels.add(key); labelsKo.add(keyKo);
   }
   if (!unique(catalog.entries.map(entry => entry.owner)) || !same(catalog.entries.map(entry => entry.owner), owners)) throw new Error('Catalog must classify every source owner exactly once');
   const publicOwners = new Set(catalog.entries.filter(entry => entry.visibility === 'public').map(entry => entry.owner));

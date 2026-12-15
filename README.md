@@ -1,5 +1,7 @@
 # jstack
 
+한국어: [README.ko.md](README.ko.md)
+
 jstack is a skill pack for Claude Code, Codex, and Antigravity CLI. Use it to plan and verify software
 changes, investigate questions, produce documents, and maintain your agent setup.
 The hosts install one plugin package, built from shared skill sources with
@@ -21,9 +23,9 @@ The workflow starts after you confirm the requirements.
 Ask in your own words or name a skill in the request. For example, “Use `jstack:review`
 to check this diff for defects and cite the relevant lines.”
 
-![jstack skill map: 53 skills in six categories (workflow 14, engineering 14, artifacts 7, research 2, operations 7, support 9), each shown with a short label and its skill name; skills that run only when named explicitly carry a direct badge](docs/images/skill-map.svg)
+<a href="docs/images/skill-map.svg"><img src="docs/images/skill-map.svg" alt="jstack skill map: 53 skills in six categories (workflow 14, engineering 14, artifacts 7, research 2, operations 7, support 9), each shown with a short label and its skill name; skills that run only when named explicitly carry a direct badge" width="880"></a>
 
-Generated from `contracts/skill-catalog.json` by `scripts/render_skill_map.ts`; the tables below add what each skill is for.
+Generated from `contracts/skill-catalog.json` by `scripts/render_skill_map.ts`; select it to open it at full size. The tables below add what each skill is for.
 
 ### Workflow
 

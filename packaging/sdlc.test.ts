@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { buildPackage, writeJson, discoverMembership, digestFiles, checkPackage } from './build.js';
 import { CATALOG_PATH, catalogExports, validateCatalog, type SkillCatalog } from '../runtime/skill_catalog.js';
 function contract(): SkillCatalog { return { schemaVersion: 1, categories: ['workflow'], entries: [
-  { owner: 'audit', name: 'review', label: 'Find defects', visibility: 'public', category: 'workflow', aliases: ['audit'], purpose: 'Review an artifact.' },
-  { owner: 'bridge', name: 'runtime-adaptation', label: 'Cross runtimes', visibility: 'support', aliases: ['bridge'], usedBy: ['audit'], when: 'When crossing runtimes.' },
+  { owner: 'audit', name: 'review', label: 'Find defects', labelKo: '결함 찾기', visibility: 'public', category: 'workflow', aliases: ['audit'], purpose: 'Review an artifact.' },
+  { owner: 'bridge', name: 'runtime-adaptation', label: 'Cross runtimes', labelKo: '런타임 넘기', visibility: 'support', aliases: ['bridge'], usedBy: ['audit'], when: 'When crossing runtimes.' },
 ] }; }
 
 
@@ -27,7 +27,7 @@ test('explicit entry builds both host policies and rejects policy tampering', as
   const source = join(box, 'source'), output = join(box, 'package');
   mkdirSync(join(source, 'skills/sdlc'), { recursive: true });
   writeFileSync(join(source, 'skills/sdlc/SKILL.md'), '---\nname: sdlc\ndescription: Explicit SDLC only.\n---\nRead the scope before beginning.\n');
-  writeJson(join(source, CATALOG_PATH), { schemaVersion: 1, categories: ['workflow'], entries: [{ owner: 'sdlc', name: 'sdlc', label: 'Deliver a change', aliases: [], visibility: 'public', category: 'workflow', purpose: 'Explicit lifecycle.', invocation: 'explicit' }] });
+  writeJson(join(source, CATALOG_PATH), { schemaVersion: 1, categories: ['workflow'], entries: [{ owner: 'sdlc', name: 'sdlc', label: 'Deliver a change', labelKo: '변경 전달', aliases: [], visibility: 'public', category: 'workflow', purpose: 'Explicit lifecycle.', invocation: 'explicit' }] });
   writeJson(join(source, 'packaging/product.json'), { name: 'jstack', version: '0.0.1', description: 'Explicit fixture', author: { name: 'jstack' }, skillCatalog: CATALOG_PATH });
   writeJson(join(source, 'packaging/package-files.json'), discoverMembership(source));
   await buildPackage(source, output);
