@@ -28,8 +28,13 @@ test('catalog rejects ambiguous names, lost owners, path injection and dangling 
     (c: SkillCatalog) => { c.entries[1].usedBy = ['absent']; },
     (c: SkillCatalog) => { c.entries[1].usedBy = ['bridge']; },
     (c: SkillCatalog) => { c.entries.push({ ...c.entries[0], name: 'another', aliases: [] }); },
+    (c: SkillCatalog) => { delete (c.entries[0] as Partial<SkillCatalog['entries'][0]>).label; },
+    (c: SkillCatalog) => { c.entries[0].label = 'x'.repeat(35); },
   ]) { const changed = contract(); mutate(changed); assert.throws(() => validateCatalog(changed, owners)); }
   assert.throws(() => validateCatalog(contract(), [...owners, 'unclassified']));
+  const twin = contract(); twin.entries.push({ ...twin.entries[0], owner: 'another', name: 'another', aliases: [] });
+  assert.throws(() => validateCatalog(twin, [...owners, 'another']), /label/);
+  twin.entries[2].label = 'Find other defects'; assert.equal(validateCatalog(twin, [...owners, 'another']).entries.length, 3);
   assert.deepEqual(catalogExports(contract()), [{ owner: 'audit', name: 'review', path: 'workflow/review' }]);
   assert.equal(resolveSkill(contract(), '$jstack:audit').invocation, 'jstack:review');
   assert.equal(resolveSkill(contract(), 'bridge').invocation, null);

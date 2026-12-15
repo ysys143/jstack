@@ -4,6 +4,12 @@
 
 ### Added
 
+- A README skill map (`docs/images/skill-map.svg`) showing every catalog skill by
+  category, generated from `contracts/skill-catalog.json` by `scripts/render_skill_map.ts`;
+  each skill appears with its short label in reading order, and a Node test fails when the
+  committed figure no longer matches the catalog.
+- A required `label` field on every `contracts/skill-catalog.json` entry: a short title,
+  at most 34 characters and unique within its category, validated when the catalog loads.
 - The `in-your-own-words` workflow skill, adapted from pstack (MIT): called explicitly as
   `/jstack:in-your-own-words`, it plays back the user's goal, problem and success check in
   its own words before work starts, asks no questions, and ends by inviting a correction.

@@ -9,16 +9,59 @@
   ],
   "entries": [
     {
-      "owner": "agent-maintenance",
-      "name": "agent-maintenance",
+      "owner": "plan",
+      "name": "plan",
+      "label": "Plan and spec",
       "visibility": "public",
-      "category": "operations",
+      "category": "workflow",
       "aliases": [],
-      "purpose": "Maintain host profiles, plugin entries, project names, and both Claude and Codex sessions."
+      "purpose": "Turn a request into an executable specification and acceptance evidence."
+    },
+    {
+      "owner": "reframe",
+      "name": "reframe",
+      "label": "Learn the expert terms",
+      "visibility": "public",
+      "category": "workflow",
+      "purpose": "Teach the expert words for what the user is building and rewrite the request with them.",
+      "aliases": []
+    },
+    {
+      "owner": "in-your-own-words",
+      "name": "in-your-own-words",
+      "label": "Play back the brief",
+      "visibility": "public",
+      "category": "workflow",
+      "purpose": "Play back the user's goal, problem, and success check in your own words before work starts.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
+      "owner": "requirements-interview",
+      "name": "requirements-interview",
+      "label": "Interview for requirements",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [
+        "grill"
+      ],
+      "purpose": "Surface the assumptions behind a request or the work in progress by evidence-first questioning, and record the answers in the spec."
+    },
+    {
+      "owner": "tdd",
+      "name": "test-driven-development",
+      "label": "Test-driven development",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [
+        "tdd"
+      ],
+      "purpose": "Implement thin slices with red-green-refactor; completion assessment belongs to verify."
     },
     {
       "owner": "audit",
       "name": "review",
+      "label": "Find defects",
       "visibility": "public",
       "category": "workflow",
       "aliases": [
@@ -27,8 +70,141 @@
       "purpose": "Find defects and contract violations in existing work."
     },
     {
+      "owner": "verify",
+      "name": "verify",
+      "label": "Verify against requirements",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [],
+      "purpose": "Assess completion against requirements and observed evidence."
+    },
+    {
+      "owner": "consult",
+      "name": "second-opinion",
+      "label": "Get an independent challenge",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [
+        "consult"
+      ],
+      "purpose": "Obtain an independent challenge with evidence and bounded delegation."
+    },
+    {
+      "owner": "decide",
+      "name": "record-decision",
+      "label": "Record a decision",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [
+        "decide"
+      ],
+      "purpose": "Compare alternatives and preserve a reasoned decision."
+    },
+    {
+      "owner": "journey-qa",
+      "name": "journey-qa",
+      "label": "Test onboarding journeys",
+      "visibility": "public",
+      "category": "workflow",
+      "purpose": "Walk a product's install and onboarding journeys as a fictitious team in a clean environment and record defects with publishable evidence.",
+      "aliases": []
+    },
+    {
+      "owner": "create-verification-skill",
+      "name": "create-verification-skill",
+      "label": "Create a verification skill",
+      "visibility": "public",
+      "category": "workflow",
+      "purpose": "Generate a project-local skill that drives the real app and proves behavior, after the user approves the target path.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
+      "owner": "maintain-verification-skill",
+      "name": "maintain-verification-skill",
+      "label": "Audit a verification skill",
+      "visibility": "public",
+      "category": "workflow",
+      "purpose": "Audit a project-local verification skill and its feature map against the app, and correct proven drift with approval.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
+      "owner": "sdlc",
+      "name": "sdlc",
+      "label": "Deliver a change end to end",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [],
+      "purpose": "Clarify and deliver one explicitly selected software change through scoped release.",
+      "invocation": "explicit"
+    },
+    {
+      "owner": "dag-manager",
+      "name": "dag-manager",
+      "label": "Coordinate parallel workers",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [],
+      "purpose": "Coordinate parallel workers with a project WBS, dependency gates, and completion evidence.",
+      "invocation": "explicit"
+    },
+    {
+      "owner": "cleanup",
+      "name": "refactor",
+      "label": "Refactor safely",
+      "visibility": "public",
+      "category": "engineering",
+      "aliases": [
+        "cleanup"
+      ],
+      "purpose": "Improve implementation structure while preserving behavior."
+    },
+    {
+      "owner": "setup",
+      "name": "repository-setup",
+      "label": "Set up repository conventions",
+      "visibility": "public",
+      "category": "engineering",
+      "aliases": [
+        "setup"
+      ],
+      "purpose": "Apply project instructions and portable skill storage conventions."
+    },
+    {
+      "owner": "language-runbook",
+      "name": "language-runbook",
+      "label": "Per-stack coding rules",
+      "visibility": "public",
+      "category": "engineering",
+      "purpose": "Load per-stack coding rules chosen from the project's manifests, with the user's runbooks applied first.",
+      "aliases": []
+    },
+    {
+      "owner": "ui",
+      "name": "web-interface",
+      "label": "Review web interfaces",
+      "visibility": "public",
+      "category": "engineering",
+      "aliases": [
+        "ui"
+      ],
+      "purpose": "Review interface behavior and accessibility, and apply web design packs."
+    },
+    {
+      "owner": "how",
+      "name": "how",
+      "label": "Explain how code works",
+      "visibility": "public",
+      "category": "engineering",
+      "purpose": "Explain how code works and where things live, smallest complete answer first.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
       "owner": "author",
       "name": "skill-creator",
+      "label": "Create and maintain skills",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -41,71 +217,133 @@
       ]
     },
     {
-      "owner": "bridge",
-      "name": "runtime-adaptation",
-      "visibility": "support",
-      "aliases": [
-        "bridge"
-      ],
-      "usedBy": [
-        "consult",
-        "image",
-        "research"
-      ],
-      "when": "When a needed capability crosses runtime boundaries; probe tools and translate host dialects."
-    },
-    {
-      "owner": "cleanup",
-      "name": "refactor",
+      "owner": "prune",
+      "name": "remove-capability",
+      "label": "Remove a capability",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
-        "cleanup"
+        "prune"
       ],
-      "purpose": "Improve implementation structure while preserving behavior."
+      "purpose": "Remove obsolete plugin capabilities after preserving useful behavior and checking references."
     },
     {
-      "owner": "consult",
-      "name": "second-opinion",
+      "owner": "upstream",
+      "name": "upstream-maintenance",
+      "label": "Integrate upstream changes",
       "visibility": "public",
-      "category": "workflow",
+      "category": "engineering",
       "aliases": [
-        "consult"
+        "upstream"
       ],
-      "purpose": "Obtain an independent challenge with evidence and bounded delegation."
+      "purpose": "Review and integrate upstream changes with provenance."
     },
     {
-      "owner": "dag-manager",
-      "name": "dag-manager",
+      "owner": "secrets",
+      "name": "credential-response",
+      "label": "Respond to leaked credentials",
       "visibility": "public",
-      "category": "workflow",
+      "category": "engineering",
+      "aliases": [
+        "secrets"
+      ],
+      "purpose": "Detect and respond to exposed credentials."
+    },
+    {
+      "owner": "benchmark-checklist",
+      "name": "benchmark-checklist",
+      "label": "Vet a benchmark result",
+      "visibility": "public",
+      "category": "engineering",
+      "purpose": "Vet a performance measurement with seven evidence questions before reporting or acting on it.",
       "aliases": [],
-      "purpose": "Coordinate parallel workers with a project WBS, dependency gates, and completion evidence.",
       "invocation": "explicit"
     },
     {
-      "owner": "dashboard",
-      "name": "dashboard",
+      "owner": "statechart",
+      "name": "statechart",
+      "label": "Check a state model",
       "visibility": "public",
-      "category": "operations",
-      "aliases": [
-        "usage-status"
-      ],
-      "purpose": "Inspect and configure host usage and status displays."
+      "category": "engineering",
+      "purpose": "Check a TLA+ model with TLC and draw it as a Mermaid statechart in the reader's words, with the shortest path to each state that breaks a rule.",
+      "aliases": [],
+      "invocation": "explicit"
     },
     {
-      "owner": "decide",
-      "name": "record-decision",
+      "owner": "create-formal-verification-skill",
+      "name": "create-formal-verification-skill",
+      "label": "Create formal verification",
       "visibility": "public",
-      "category": "workflow",
+      "category": "engineering",
+      "purpose": "Formally verify the code where a bug costs the most and tests reach the least, and leave a project-local skill that checks later changes against that property.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
+      "owner": "maintain-formal-verification-skill",
+      "name": "maintain-formal-verification-skill",
+      "label": "Re-align formal verification",
+      "visibility": "public",
+      "category": "engineering",
+      "purpose": "Re-align a project's formal verification with code that changed after it was last checked, and tell drift in the verification from bugs in the code.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
+      "owner": "dag-it",
+      "name": "dag-it",
+      "label": "Automate runs as a DAG",
+      "visibility": "public",
+      "category": "engineering",
+      "purpose": "Decide whether repeated, deterministic runs should leave the agent's loop, and move them into a Dagster DAG that calls an agent only for design, additions, analysis, or exceptions.",
+      "aliases": []
+    },
+    {
+      "owner": "humanize",
+      "name": "humanize",
+      "label": "Edit and humanize prose",
+      "visibility": "public",
+      "category": "artifacts",
+      "aliases": [],
+      "purpose": "Revise writing while preserving meaning; includes technical clarity and narrative research reports under humanize."
+    },
+    {
+      "owner": "proof",
+      "name": "korean-proofread",
+      "label": "Proofread Korean",
+      "visibility": "public",
+      "category": "artifacts",
       "aliases": [
-        "decide"
+        "proof"
       ],
-      "purpose": "Compare alternatives and preserve a reasoned decision."
+      "purpose": "Check Korean spelling, language constraints, and character counts."
+    },
+    {
+      "owner": "office",
+      "name": "office-documents",
+      "label": "Edit DOCX, XLSX and PPTX",
+      "visibility": "public",
+      "category": "artifacts",
+      "aliases": [
+        "office"
+      ],
+      "purpose": "Create, edit, and inspect DOCX, XLSX, and PPTX files; slide design belongs to slides."
+    },
+    {
+      "owner": "hwpx",
+      "name": "hwpx-document",
+      "label": "Create HWPX documents",
+      "visibility": "public",
+      "category": "artifacts",
+      "aliases": [
+        "hwpx"
+      ],
+      "purpose": "Create and validate HWPX documents."
     },
     {
       "owner": "deck",
       "name": "slides",
+      "label": "Design slides",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -114,22 +352,9 @@
       "purpose": "Design and render slide presentations, including design packs."
     },
     {
-      "owner": "delegate",
-      "name": "task-delegation",
-      "visibility": "support",
-      "aliases": [
-        "delegate"
-      ],
-      "usedBy": [
-        "plan",
-        "consult",
-        "tdd"
-      ],
-      "when": "When authorized work has a bounded independent subtask and delegation is appropriate."
-    },
-    {
       "owner": "diagram",
       "name": "svg-diagram",
+      "label": "Draw SVG diagrams",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -138,21 +363,135 @@
       "purpose": "Create structured SVG diagrams with geometry validation; raster generation belongs to image-generation."
     },
     {
-      "owner": "emoji",
-      "name": "emoji-policy",
+      "owner": "image",
+      "name": "image-generation",
+      "label": "Generate images",
+      "visibility": "public",
+      "category": "artifacts",
+      "aliases": [
+        "image"
+      ],
+      "purpose": "Generate and edit raster images; structured SVG diagrams belong to svg-diagram."
+    },
+    {
+      "owner": "research",
+      "name": "research",
+      "label": "Research with citations",
+      "visibility": "public",
+      "category": "research",
+      "aliases": [],
+      "purpose": "Investigate questions and build a verifiable evidence and citation trail."
+    },
+    {
+      "owner": "science",
+      "name": "scientific-tools",
+      "label": "Scientific methods and tools",
+      "visibility": "public",
+      "category": "research",
+      "aliases": [
+        "science"
+      ],
+      "purpose": "Load scientific methods and tools conditionally; preserve bundled upstream guidance."
+    },
+    {
+      "owner": "recall",
+      "name": "session-memory",
+      "label": "Recall past sessions",
+      "visibility": "public",
+      "category": "operations",
+      "aliases": [
+        "recall"
+      ],
+      "purpose": "Recall relevant session history and maintain searchable memory."
+    },
+    {
+      "owner": "wrapup",
+      "name": "wrapup",
+      "label": "Personal period reports",
+      "visibility": "public",
+      "category": "operations",
+      "aliases": [],
+      "purpose": "Provide an optional convenience surface for explicitly requested personal period reports; any selected workflow may call the shared local work-report core directly."
+    },
+    {
+      "owner": "workspace",
+      "name": "google-workspace",
+      "label": "Operate Google Workspace",
+      "visibility": "public",
+      "category": "operations",
+      "aliases": [
+        "workspace"
+      ],
+      "purpose": "Operate Google Workspace integrations with task-specific authorization."
+    },
+    {
+      "owner": "dashboard",
+      "name": "dashboard",
+      "label": "Usage and status display",
+      "visibility": "public",
+      "category": "operations",
+      "aliases": [
+        "usage-status"
+      ],
+      "purpose": "Inspect and configure host usage and status displays."
+    },
+    {
+      "owner": "disk-manager",
+      "name": "disk-manager",
+      "label": "Reclaim disk space",
+      "visibility": "public",
+      "category": "operations",
+      "purpose": "Diagnose disk growth, track storage history, and reclaim approved space without deleting persistent data.",
+      "aliases": []
+    },
+    {
+      "owner": "agent-maintenance",
+      "name": "agent-maintenance",
+      "label": "Maintain host profiles",
+      "visibility": "public",
+      "category": "operations",
+      "aliases": [],
+      "purpose": "Maintain host profiles, plugin entries, project names, and both Claude and Codex sessions."
+    },
+    {
+      "owner": "issue-report",
+      "name": "issue-report",
+      "label": "Report jstack issues",
+      "visibility": "public",
+      "category": "operations",
+      "purpose": "Record jstack malfunction candidates and submit redacted issue drafts only after the user approves each exact draft.",
+      "aliases": []
+    },
+    {
+      "owner": "help",
+      "name": "jstack-help",
+      "label": "Find the right skill",
       "visibility": "support",
       "aliases": [
-        "emoji"
+        "help",
+        "catalog-help"
       ],
       "usedBy": [
         "author",
-        "humanize"
+        "setup"
       ],
-      "when": "When checking applicable output or organization emoji rules."
+      "when": "When the user asks which jstack skill fits a situation or what jstack can do, or when resolving a previous skill name."
+    },
+    {
+      "owner": "host-audit",
+      "name": "host-audit",
+      "label": "Audit the host setup",
+      "visibility": "support",
+      "aliases": [],
+      "usedBy": [
+        "agent-maintenance"
+      ],
+      "when": "When installing or updating jstack, or when the user asks to check their host setup: skills, MCP servers, subagents, the description listing budget, or compatibility with jstack."
     },
     {
       "owner": "gitrules",
       "name": "git-conventions",
+      "label": "Git conventions",
       "visibility": "support",
       "aliases": [
         "gitrules"
@@ -166,188 +505,24 @@
       "when": "When preparing branches, commits, or pull requests; retain existing host commands."
     },
     {
-      "owner": "host-audit",
-      "name": "host-audit",
-      "visibility": "support",
-      "aliases": [],
-      "usedBy": [
-        "agent-maintenance"
-      ],
-      "when": "When installing or updating jstack, or when the user asks to check their host setup: skills, MCP servers, subagents, the description listing budget, or compatibility with jstack."
-    },
-    {
-      "owner": "help",
-      "name": "jstack-help",
+      "owner": "delegate",
+      "name": "task-delegation",
+      "label": "Delegate a subtask",
       "visibility": "support",
       "aliases": [
-        "help",
-        "catalog-help"
-      ],
-      "usedBy": [
-        "author",
-        "setup"
-      ],
-      "when": "When the user asks which jstack skill fits a situation or what jstack can do, or when resolving a previous skill name."
-    },
-    {
-      "owner": "humanize",
-      "name": "humanize",
-      "visibility": "public",
-      "category": "artifacts",
-      "aliases": [],
-      "purpose": "Revise writing while preserving meaning; includes technical clarity and narrative research reports under humanize."
-    },
-    {
-      "owner": "hwpx",
-      "name": "hwpx-document",
-      "visibility": "public",
-      "category": "artifacts",
-      "aliases": [
-        "hwpx"
-      ],
-      "purpose": "Create and validate HWPX documents."
-    },
-    {
-      "owner": "image",
-      "name": "image-generation",
-      "visibility": "public",
-      "category": "artifacts",
-      "aliases": [
-        "image"
-      ],
-      "purpose": "Generate and edit raster images; structured SVG diagrams belong to svg-diagram."
-    },
-    {
-      "owner": "models",
-      "name": "model-selection",
-      "visibility": "support",
-      "aliases": [
-        "models"
+        "delegate"
       ],
       "usedBy": [
         "plan",
         "consult",
         "tdd"
       ],
-      "when": "When selecting a model for an authorized task; use observed capability, availability, latency, and cost."
-    },
-    {
-      "owner": "office",
-      "name": "office-documents",
-      "visibility": "public",
-      "category": "artifacts",
-      "aliases": [
-        "office"
-      ],
-      "purpose": "Create, edit, and inspect DOCX, XLSX, and PPTX files; slide design belongs to slides."
-    },
-    {
-      "owner": "plan",
-      "name": "plan",
-      "visibility": "public",
-      "category": "workflow",
-      "aliases": [],
-      "purpose": "Turn a request into an executable specification and acceptance evidence."
-    },
-    {
-      "owner": "proof",
-      "name": "korean-proofread",
-      "visibility": "public",
-      "category": "artifacts",
-      "aliases": [
-        "proof"
-      ],
-      "purpose": "Check Korean spelling, language constraints, and character counts."
-    },
-    {
-      "owner": "prune",
-      "name": "remove-capability",
-      "visibility": "public",
-      "category": "engineering",
-      "aliases": [
-        "prune"
-      ],
-      "purpose": "Remove obsolete plugin capabilities after preserving useful behavior and checking references."
-    },
-    {
-      "owner": "language-runbook",
-      "name": "language-runbook",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Load per-stack coding rules chosen from the project's manifests, with the user's runbooks applied first.",
-      "aliases": []
-    },
-    {
-      "owner": "recall",
-      "name": "session-memory",
-      "visibility": "public",
-      "category": "operations",
-      "aliases": [
-        "recall"
-      ],
-      "purpose": "Recall relevant session history and maintain searchable memory."
-    },
-    {
-      "owner": "requirements-interview",
-      "name": "requirements-interview",
-      "visibility": "public",
-      "category": "workflow",
-      "aliases": [
-        "grill"
-      ],
-      "purpose": "Surface the assumptions behind a request or the work in progress by evidence-first questioning, and record the answers in the spec."
-    },
-    {
-      "owner": "research",
-      "name": "research",
-      "visibility": "public",
-      "category": "research",
-      "aliases": [],
-      "purpose": "Investigate questions and build a verifiable evidence and citation trail."
-    },
-    {
-      "owner": "science",
-      "name": "scientific-tools",
-      "visibility": "public",
-      "category": "research",
-      "aliases": [
-        "science"
-      ],
-      "purpose": "Load scientific methods and tools conditionally; preserve bundled upstream guidance."
-    },
-    {
-      "owner": "secrets",
-      "name": "credential-response",
-      "visibility": "public",
-      "category": "engineering",
-      "aliases": [
-        "secrets"
-      ],
-      "purpose": "Detect and respond to exposed credentials."
-    },
-    {
-      "owner": "setup",
-      "name": "repository-setup",
-      "visibility": "public",
-      "category": "engineering",
-      "aliases": [
-        "setup"
-      ],
-      "purpose": "Apply project instructions and portable skill storage conventions."
-    },
-    {
-      "owner": "tdd",
-      "name": "test-driven-development",
-      "visibility": "public",
-      "category": "workflow",
-      "aliases": [
-        "tdd"
-      ],
-      "purpose": "Implement thin slices with red-green-refactor; completion assessment belongs to verify."
+      "when": "When authorized work has a bounded independent subtask and delegation is appropriate."
     },
     {
       "owner": "team",
       "name": "parallel-execution",
+      "label": "Run work in parallel",
       "visibility": "support",
       "aliases": [
         "team"
@@ -360,175 +535,53 @@
       "when": "When authorized independent work can run concurrently and needs reconciliation."
     },
     {
-      "owner": "ui",
-      "name": "web-interface",
-      "visibility": "public",
-      "category": "engineering",
+      "owner": "models",
+      "name": "model-selection",
+      "label": "Choose a model",
+      "visibility": "support",
       "aliases": [
-        "ui"
+        "models"
       ],
-      "purpose": "Review interface behavior and accessibility, and apply web design packs."
+      "usedBy": [
+        "plan",
+        "consult",
+        "tdd"
+      ],
+      "when": "When selecting a model for an authorized task; use observed capability, availability, latency, and cost."
     },
     {
-      "owner": "upstream",
-      "name": "upstream-maintenance",
-      "visibility": "public",
-      "category": "engineering",
+      "owner": "bridge",
+      "name": "runtime-adaptation",
+      "label": "Cross runtime boundaries",
+      "visibility": "support",
       "aliases": [
-        "upstream"
+        "bridge"
       ],
-      "purpose": "Review and integrate upstream changes with provenance."
+      "usedBy": [
+        "consult",
+        "image",
+        "research"
+      ],
+      "when": "When a needed capability crosses runtime boundaries; probe tools and translate host dialects."
     },
     {
-      "owner": "verify",
-      "name": "verify",
-      "visibility": "public",
-      "category": "workflow",
-      "aliases": [],
-      "purpose": "Assess completion against requirements and observed evidence."
-    },
-    {
-      "owner": "wrapup",
-      "name": "wrapup",
-      "visibility": "public",
-      "category": "operations",
-      "aliases": [],
-      "purpose": "Provide an optional convenience surface for explicitly requested personal period reports; any selected workflow may call the shared local work-report core directly."
-    },
-    {
-      "owner": "workspace",
-      "name": "google-workspace",
-      "visibility": "public",
-      "category": "operations",
+      "owner": "emoji",
+      "name": "emoji-policy",
+      "label": "Emoji rules",
+      "visibility": "support",
       "aliases": [
-        "workspace"
+        "emoji"
       ],
-      "purpose": "Operate Google Workspace integrations with task-specific authorization."
-    },
-    {
-      "owner": "disk-manager",
-      "name": "disk-manager",
-      "visibility": "public",
-      "category": "operations",
-      "purpose": "Diagnose disk growth, track storage history, and reclaim approved space without deleting persistent data.",
-      "aliases": []
-    },
-    {
-      "owner": "issue-report",
-      "name": "issue-report",
-      "visibility": "public",
-      "category": "operations",
-      "purpose": "Record jstack malfunction candidates and submit redacted issue drafts only after the user approves each exact draft.",
-      "aliases": []
-    },
-    {
-      "owner": "journey-qa",
-      "name": "journey-qa",
-      "visibility": "public",
-      "category": "workflow",
-      "purpose": "Walk a product's install and onboarding journeys as a fictitious team in a clean environment and record defects with publishable evidence.",
-      "aliases": []
-    },
-    {
-      "owner": "statechart",
-      "name": "statechart",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Check a TLA+ model with TLC and draw it as a Mermaid statechart in the reader's words, with the shortest path to each state that breaks a rule.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "create-formal-verification-skill",
-      "name": "create-formal-verification-skill",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Formally verify the code where a bug costs the most and tests reach the least, and leave a project-local skill that checks later changes against that property.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "maintain-formal-verification-skill",
-      "name": "maintain-formal-verification-skill",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Re-align a project's formal verification with code that changed after it was last checked, and tell drift in the verification from bugs in the code.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "benchmark-checklist",
-      "name": "benchmark-checklist",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Vet a performance measurement with seven evidence questions before reporting or acting on it.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "how",
-      "name": "how",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Explain how code works and where things live, smallest complete answer first.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "create-verification-skill",
-      "name": "create-verification-skill",
-      "visibility": "public",
-      "category": "workflow",
-      "purpose": "Generate a project-local skill that drives the real app and proves behavior, after the user approves the target path.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "maintain-verification-skill",
-      "name": "maintain-verification-skill",
-      "visibility": "public",
-      "category": "workflow",
-      "purpose": "Audit a project-local verification skill and its feature map against the app, and correct proven drift with approval.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "dag-it",
-      "name": "dag-it",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Decide whether repeated, deterministic runs should leave the agent's loop, and move them into a Dagster DAG that calls an agent only for design, additions, analysis, or exceptions.",
-      "aliases": []
-    },
-    {
-      "owner": "sdlc",
-      "name": "sdlc",
-      "visibility": "public",
-      "category": "workflow",
-      "aliases": [],
-      "purpose": "Clarify and deliver one explicitly selected software change through scoped release.",
-      "invocation": "explicit"
-    },
-    {
-      "owner": "reframe",
-      "name": "reframe",
-      "visibility": "public",
-      "category": "workflow",
-      "purpose": "Teach the expert words for what the user is building and rewrite the request with them.",
-      "aliases": []
-    },
-    {
-      "owner": "in-your-own-words",
-      "name": "in-your-own-words",
-      "visibility": "public",
-      "category": "workflow",
-      "purpose": "Play back the user's goal, problem, and success check in your own words before work starts.",
-      "aliases": [],
-      "invocation": "explicit"
+      "usedBy": [
+        "author",
+        "humanize"
+      ],
+      "when": "When checking applicable output or organization emoji rules."
     },
     {
       "owner": "handdrawn-figures",
       "name": "handdrawn-figures",
+      "label": "Hand-drawn figures",
       "visibility": "support",
       "aliases": [],
       "usedBy": [

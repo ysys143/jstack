@@ -1566,6 +1566,14 @@
       "target": "scripts/profile_measurements.test.ts"
     },
     {
+      "source": "scripts/render_skill_map.test.ts",
+      "target": "scripts/render_skill_map.test.ts"
+    },
+    {
+      "source": "scripts/render_skill_map.ts",
+      "target": "scripts/render_skill_map.ts"
+    },
+    {
       "source": "scripts/routing_eval.test.ts",
       "target": "scripts/routing_eval.test.ts"
     },

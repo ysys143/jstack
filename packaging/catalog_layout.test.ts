@@ -15,7 +15,7 @@ test('native compatibility entries resolve one host-selected body without copyin
   t.after(() => rmSync(box, { recursive: true, force: true }));
   const source = join(box, 'source'), output = join(box, 'package');
   const put = (path: string, body: string) => { mkdirSync(join(source, path, '..'), { recursive: true }); writeFileSync(join(source, path), body); };
-  const catalog: SkillCatalog = { schemaVersion: 1, categories: ['engineering'], entries: [{ owner: 'author', name: 'skill-creator', visibility: 'public', category: 'engineering', purpose: 'Author skills.', aliases: ['author', 'skill-authoring'], nativeAliases: ['author'] }] };
+  const catalog: SkillCatalog = { schemaVersion: 1, categories: ['engineering'], entries: [{ owner: 'author', name: 'skill-creator', label: 'Author skills', visibility: 'public', category: 'engineering', purpose: 'Author skills.', aliases: ['author', 'skill-authoring'], nativeAliases: ['author'] }] };
   put('skills/author/SKILL.md', '---\nname: author\ndescription: Create and improve skills.\n---\n\nCommon authoring behavior.\n');
   put('hosts/codex/skills/author/SKILL.md', '---\nname: author\ndescription: Create and improve skills in Codex.\n---\n\nCodex-specific authoring behavior.\n');
   writeJson(join(source, CATALOG_PATH), catalog);

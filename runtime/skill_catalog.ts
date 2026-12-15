@@ -3,9 +3,12 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 export const CATALOG_PATH = 'contracts/skill-catalog.json';
+export const LABEL_MAX = 34;
 export interface CatalogEntry {
   owner: string;
   name: string;
+  /** Short reader-facing title, 2-5 English words; unique within its category. */
+  label: string;
   visibility: 'public' | 'support';
   aliases: string[];
   nativeAliases?: string[];
@@ -93,6 +96,12 @@ export function validateCatalog(value: unknown, owners: string[]): SkillCatalog 
     if (entry.visibility === 'public') {
       if (!catalog.categories.includes(entry.category!) || !nonempty(entry.purpose) || entry.usedBy !== undefined || entry.when !== undefined) throw new Error(`Invalid public ownership: ${entry.owner}`);
     } else if (entry.category !== undefined || entry.purpose !== undefined || !Array.isArray(entry.usedBy) || !entry.usedBy.length || !entry.usedBy.every(slug) || !unique(entry.usedBy) || !nonempty(entry.when)) throw new Error(`Invalid support ownership: ${entry.owner}`);
+  }
+  const labels = new Set<string>();
+  for (const entry of catalog.entries) {
+    const key = `${entry.visibility === 'support' ? 'support' : entry.category}:${entry.label}`;
+    if (!nonempty(entry.label) || entry.label !== entry.label.trim() || entry.label.length > LABEL_MAX || labels.has(key)) throw new Error(`Invalid or duplicate label: ${entry.owner}`);
+    labels.add(key);
   }
   if (!unique(catalog.entries.map(entry => entry.owner)) || !same(catalog.entries.map(entry => entry.owner), owners)) throw new Error('Catalog must classify every source owner exactly once');
   const publicOwners = new Set(catalog.entries.filter(entry => entry.visibility === 'public').map(entry => entry.owner));

@@ -143,3 +143,13 @@ Public entries may declare `invocation: explicit`. The build emits Claude
 `policy.allow_implicit_invocation: false`, includes both in the checked surface,
 and rejects tampered policy even if the byte receipt was rewritten. This is
 selection metadata; runtime still checks actual explicit selection provenance.
+
+## Labels and order
+
+Every entry carries `label`: a short English title of two to five words, at most
+34 characters, unique within its category (support entries form one category).
+The label names what the skill does in the reader's words; `purpose` and `when`
+remain the authoritative descriptions. Validation rejects a missing, padded,
+overlong, or duplicate label. Entry order within a category is the reading order
+of the generated README skill map; discovery
+exports sort by name and do not depend on it.
