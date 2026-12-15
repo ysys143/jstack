@@ -621,11 +621,38 @@ def _ancestors(edges_by_id: dict[str, list[dict[str, str]]], nid: str) -> set[st
     return seen
 
 
+def _remaining_chain(
+    order: list[str],
+    adj: dict[str, list[str]],
+    status_of: Any,
+) -> tuple[dict[str, int], dict[str, str | None]]:
+    """Longest chain of unfinished cards starting at each card (the card itself counts if unfinished).
+    Counts cards only; the schema has no durations. Cancelled successors are skipped."""
+    rem_len: dict[str, int] = {}
+    rem_next: dict[str, str | None] = {}
+    for nid in reversed(order):
+        weight = 0 if status_of(nid) in FINISHED_STATUSES else 1
+        best_child = None
+        best_len = 0
+        for ch in adj[nid]:
+            if status_of(ch) == "cancelled":
+                continue
+            if rem_len.get(ch, 0) > best_len:
+                best_len = rem_len[ch]
+                best_child = ch
+        rem_len[nid] = weight + best_len if (weight or best_len) else 0
+        rem_next[nid] = best_child
+    return rem_len, rem_next
+
+
 def compute_ready(
     data: dict[str, Any],
     override_status: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Compute ready tasks, ready gates, resource-blocked ready tasks, and mutual conflicts."""
+    """Compute ready tasks, ready gates, resource-blocked ready tasks, and mutual conflicts.
+    `ready_tasks` and `ready_gates` are ranked by `ready_chain` (unfinished successors on the
+    longest chain each card releases), longest first, then the earlier wave, then topological + WBS order.
+    Cards with a recorded `waits_on` go last. Waves never gate or reorder this list."""
     nodes = data.get("nodes") or []
     by_id = {n["id"]: n for n in nodes}
     ordered_lids = ordered_leaf_ids(nodes)
@@ -647,6 +674,13 @@ def compute_ready(
                 held_resources[r.strip()] = nid
             if is_writable_workspace(n):
                 held_workspaces[str(n["workspace"]).strip()] = nid
+
+    adj: dict[str, list[str]] = defaultdict(list)
+    for nid in order:
+        for e in normalize_edges(by_id[nid]):
+            if e["id"] in lids_set:
+                adj[e["id"]].append(nid)
+    rem_len, _ = _remaining_chain(order, adj, eff_status)
 
     ready_tasks: list[str] = []
     ready_gates: list[str] = []
@@ -689,6 +723,16 @@ def compute_ready(
             if piped:
                 pipelined_ready[nid] = piped
 
+    ready_chain = {nid: max(rem_len[nid] - 1, 0) for nid in [*ready_tasks, *ready_gates]}
+    # Ties: the earlier wave first (stored `plan_wave`, else the computed display wave); no wave goes last.
+    wave_of = compute_wave_plan(data)["wave_of"] if ready_chain else {}
+
+    def rank(nid: str) -> tuple[int, int, int]:
+        return (1 if by_id[nid].get("waits_on") else 0, -ready_chain[nid], wave_of.get(nid, 10**9))
+
+    ready_tasks.sort(key=rank)
+    ready_gates.sort(key=rank)
+
     res_to_ready: dict[str, list[str]] = defaultdict(list)
     ws_to_ready: dict[str, list[str]] = defaultdict(list)
     for nid in ready_tasks:
@@ -706,6 +750,7 @@ def compute_ready(
     return {
         "ready_tasks": ready_tasks,
         "ready_gates": ready_gates,
+        "ready_chain": ready_chain,
         "pipelined_ready": pipelined_ready,
         "waiting_resource": waiting_resource,
         "mutual_conflicts": mutual_conflicts,
@@ -1187,21 +1232,7 @@ def analyze_wbs(
     stale_wip = compute_stale_wip(data, hours=stale_hours, now=now) if stale_hours is not None else []
 
     # Deterministic remaining critical path
-    rem_len: dict[str, int] = {}
-    rem_next: dict[str, str | None] = {}
-    for nid in reversed(order):
-        st = normalize_status(by_id[nid].get("status") or "open")
-        weight = 0 if st in FINISHED_STATUSES else 1
-        best_child = None
-        best_len = 0
-        for ch in adj[nid]:
-            if normalize_status(by_id[ch].get("status") or "open") == "cancelled":
-                continue
-            if rem_len.get(ch, 0) > best_len:
-                best_len = rem_len[ch]
-                best_child = ch
-        rem_len[nid] = weight + best_len if (weight or best_len) else 0
-        rem_next[nid] = best_child
+    rem_len, rem_next = _remaining_chain(order, adj, lambda x: normalize_status(by_id[x].get("status") or "open"))
 
     critical_path: list[str] = []
     if any(v > 0 for v in rem_len.values()):
@@ -1274,6 +1305,7 @@ def analyze_wbs(
         "waiting_gate": [nid for nid in order if normalize_status(by_id[nid].get("status") or "open") == "waiting_gate"],
         "ready_tasks": ready_info["ready_tasks"],
         "ready_gates": ready_info["ready_gates"],
+        "ready_chain": ready_info["ready_chain"],
         "pipelined_ready": ready_info["pipelined_ready"],
         "ready_waiting_resource": ready_info["waiting_resource"],
         "ready_mutual_conflicts": ready_info["mutual_conflicts"],
@@ -1312,7 +1344,7 @@ def format_status_text(data: dict[str, Any], info: dict[str, Any]) -> str:
         for nid in info["waiting_gate"]:
             lines.append(f"  - {nid} [waiting_gate]: {by_id[nid]['title']}")
         for nid in info["ready_gates"]:
-            lines.append(f"  - {nid} [ready_gate]: {by_id[nid]['title']} (선행 충족, 상정 가능)")
+            lines.append(f"  - {nid} [ready_gate]: {by_id[nid]['title']} (선행 충족, 상정 가능, 뒤 사슬 {info['ready_chain'][nid]})")
 
     if info["star_wait_warnings"]:
         lines.append(f"\n[별 모양 대기 경보 (star-wait >= {info['warn_hours']:g}h)]")
@@ -1369,7 +1401,10 @@ def format_status_text(data: dict[str, Any], info: dict[str, Any]) -> str:
                 f"res={','.join(n['exclusive_resources'])}" if n.get("exclusive_resources") else "",
             ]
             ext_str = " | ".join(x for x in extras if x)
-            lines.append(f"  - {nid} ({n.get('kind', 'task')}): {n['title']}{pipe_str}" + (f" | {ext_str}" if ext_str else ""))
+            lines.append(
+                f"  - {nid} ({n.get('kind', 'task')}, 뒤 사슬 {info['ready_chain'][nid]}): {n['title']}{pipe_str}"
+                + (f" | {ext_str}" if ext_str else "")
+            )
     else:
         lines.append("  - 없음")
 
@@ -1909,11 +1944,12 @@ def cmd_ready(args: argparse.Namespace) -> int:
 
         r["ready_tasks"] = [x for x in r["ready_tasks"] if in_phase(x)]
         r["ready_gates"] = [x for x in r["ready_gates"] if in_phase(x)]
+        r["ready_chain"] = {k: v for k, v in r["ready_chain"].items() if in_phase(k)}
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=2))
     else:
         for nid in r["ready_tasks"] + r["ready_gates"]:
-            print(nid)
+            print(f"{nid}\t뒤 사슬 {r['ready_chain'][nid]}" if args.chain else nid)
     return 0
 
 
@@ -2191,6 +2227,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rd = sub.add_parser("ready", help="즉시 실행 가능한 잎 노드 출력")
     p_rd.add_argument("file")
     p_rd.add_argument("--json", action="store_true")
+    p_rd.add_argument("--chain", action="store_true", help="ID 뒤에 탭과 '뒤 사슬 N'(남은 사슬 길이)을 붙여 출력")
     p_rd.add_argument("--phase", help="쉼표로 구분한 단계(phase) 값. 해당 단계 노드만 출력 (예: S 또는 S,M1)")
     p_rd.set_defaults(func=cmd_ready)
 
