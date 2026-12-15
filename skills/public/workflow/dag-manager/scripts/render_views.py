@@ -420,7 +420,7 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
 
 def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], info: dict[str, Any]) -> str:
     """"지금 착수할 일" (R1): startable cards and gates that can be raised, free ones first, then by
-    the longest remaining chain, then topological + WBS order (the `ready` ranking). Waves only label."""
+    the longest remaining chain, then the earlier wave, then topological + WBS order (the `ready` ranking)."""
     by_id = {n["id"]: n for n in nodes}
     lids = set(info["leaf_ids"])
     if all(wbs.normalize_status(by_id[x].get("status") or "open") in wbs.FINISHED_STATUSES for x in lids if x in by_id):
@@ -440,8 +440,9 @@ def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], 
             root = pmap[root]
         return _t("dag_lane_loose") if root == nid else _text(by_id[root].get("title")) or root
 
-    def sort_key(nid: str) -> tuple[int, int, int]:
-        return (1 if by_id[nid].get("waits_on") else 0, -chain.get(nid, 0), order.get(nid, 0))
+    def sort_key(nid: str) -> tuple[int, int, int, int]:
+        wave = plan["wave_of"].get(nid)
+        return (1 if by_id[nid].get("waits_on") else 0, -chain.get(nid, 0), 10**9 if wave is None else wave, order.get(nid, 0))
 
     items: list[str] = []
     for nid in sorted([*info["ready_tasks"], *info["ready_gates"]], key=sort_key):

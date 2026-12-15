@@ -73,8 +73,8 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
    python3 "$CLI" status <wbs.json>
    python3 "$CLI" clash <wbs.json>
    ```
-   - `ready`는 남은 사슬이 긴 카드부터 나온다(그 카드가 풀어 주는 미완료 후속 중 가장 긴 사슬의 카드 수, `뒤 사슬 N`). 같으면 위상 순서와 WBS 순서를 따르고, 기다리는 것(`waits_on`)이 있는 카드는 맨 뒤다. 시간 추정은 쓰지 않으므로 지휘자가 근거를 들어 순서를 바꿀 수 있다.
-   - **Wave는 배정을 막지 않는다.** 착수 가능 여부는 간선과 점유 자원만 보고, Wave는 화면 계획이다. `advance`만 Wave를 확인한다.
+   - `ready`는 남은 사슬이 긴 카드부터 나온다(그 카드가 풀어 주는 미완료 후속 중 가장 긴 사슬의 카드 수, `뒤 사슬 N`). 같으면 Wave가 앞선 카드(현재 Wave에 가까운 카드), 그다음 위상 순서와 WBS 순서를 따르고, 기다리는 것(`waits_on`)이 있는 카드는 맨 뒤다. 시간 추정은 쓰지 않으므로 지휘자가 근거를 들어 순서를 바꿀 수 있다.
+   - **Wave는 배정을 막지 않는다.** 착수 가능 여부는 간선과 점유 자원만 보고, Wave는 화면 계획이며 순서에서는 동률만 가른다. `advance`만 Wave를 확인한다.
    - `ready` 노드 중 배타 자원·쓰기 워크스페이스가 겹치지 않고 `clash`가 허용 범위인 것만 골라 `update --status wip --owner <담당> --render <WBS.md> --render-html <WBS.html>`로 잠근 뒤 디스패치한다.
 3. **완료·병합·즉시 재투입:**
    - 다중 PR 레포에서는 병합 전 실제 head 일치, CI, AI 표기, `git merge-tree --write-tree` 예상 충돌을 확인한다.
