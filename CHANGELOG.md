@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.12 — 2026-12-15
+
 ### Added
 
 - `dag-manager`'s `WBS.html` has two views behind a menu in a dark green page header: 진행 보드 (a
