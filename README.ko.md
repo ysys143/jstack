@@ -82,8 +82,8 @@ jstack은 Claude Code, Codex, Antigravity CLI용 스킬 팩입니다. 소프트�
 ## 설치
 
 Node.js 20 이상과 호스트가 하나 이상 필요합니다. 호스트는 Claude Code(`claude`), Codex
-(`codex`), Antigravity CLI(`agy`, Windows에서는 네이티브 `agy.exe`)입니다. jstack `0.0.12`는
-[GitHub 릴리스](https://github.com/ysys143/jstack/releases/tag/v0.0.12)를 통해 검사를 마친
+(`codex`), Antigravity CLI(`agy`, Windows에서는 네이티브 `agy.exe`)입니다. jstack `0.0.13`는
+[GitHub 릴리스](https://github.com/ysys143/jstack/releases/tag/v0.0.13)를 통해 검사를 마친
 로컬 마켓플레이스로 배포됩니다.
 
 ### 코딩 에이전트에게 요청하기(권장)
@@ -209,9 +209,9 @@ Codex에서는 `/hooks`에서 그 훅을 신뢰하면 jstack SessionStart 훅이
 플러그인 캐시를 가리키는 `~/.local/bin/jst` 링크를 지웁니다). 예약된 디스크 스냅숏에는 이 CLI
 패키지가 필요합니다.
 
-`0.0.12` 릴리스는 원격 호스팅 마켓플레이스가 아니라 검사를 마친 로컬 마켓플레이스로
-배포됩니다. [GitHub 릴리스](https://github.com/ysys143/jstack/releases/tag/v0.0.12)에서
-`jstack-marketplace-0.0.12.zip`을 내려받아 계속 유지할 위치에 압축을 풀고, 그 상위 폴더에서
+`0.0.13` 릴리스는 원격 호스팅 마켓플레이스가 아니라 검사를 마친 로컬 마켓플레이스로
+배포됩니다. [GitHub 릴리스](https://github.com/ysys143/jstack/releases/tag/v0.0.13)에서
+`jstack-marketplace-0.0.13.zip`을 내려받아 계속 유지할 위치에 압축을 풀고, 그 상위 폴더에서
 터미널을 엽니다. 이 폴더에는 `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`,
 `plugins/jstack/`이 있어야 합니다. 소스 체크아웃 자체는 이 마켓플레이스가 아닙니다.
 
@@ -277,16 +277,16 @@ stdin에서 읽습니다. `agy usage --json`은 필요할 때 계정을 조회�
 
 jstack이 관리하는 설치, 업데이트, 롤백에는 이 방법을 씁니다. 프로필마다 한 가지 방법만
 고르세요. jstack 설치 프로그램은 충돌하는, 관리되지 않는 jstack 설치를 거부합니다.
-`0.0.12` 릴리스는 npm에 공개되어 있지 않습니다.
+`0.0.13` 릴리스는 npm에 공개되어 있지 않습니다.
 
-**먼저 패키지를 받습니다.** [GitHub 릴리스](https://github.com/ysys143/jstack/releases/tag/v0.0.12)에서
-`ysys143-jstack-0.0.12.tgz`를 내려받습니다. 이 파일은 npm 레지스트리에 없습니다.
+**먼저 패키지를 받습니다.** [GitHub 릴리스](https://github.com/ysys143/jstack/releases/tag/v0.0.13)에서
+`ysys143-jstack-0.0.13.tgz`를 내려받습니다. 이 파일은 npm 레지스트리에 없습니다.
 
 내려받은 tarball과 압축을 푼 `jstack-marketplace` 폴더가 있는 디렉터리에서 터미널을 열고
 다음을 실행합니다.
 
 ```bash
-npm install -g ./ysys143-jstack-0.0.12.tgz
+npm install -g ./ysys143-jstack-0.0.13.tgz
 jst install --source ./jstack-marketplace/plugins/jstack --host all
 jst status
 ```
@@ -297,7 +297,7 @@ jst status
 jst update --source ./jstack-marketplace/plugins/jstack --host all
 ```
 
-인자 없는 `jst update` 명령은 npm 레지스트리의 `latest` 버전을 고릅니다. `0.0.12`는 npm에
+인자 없는 `jst update` 명령은 npm 레지스트리의 `latest` 버전을 고릅니다. `0.0.13`는 npm에
 공개되어 있지 않으므로 이 GitHub 릴리스 방법에서는 계속 `--source`를 씁니다. 기계가 읽을 출력이
 필요하면 `jst status --json`을 씁니다.
 
