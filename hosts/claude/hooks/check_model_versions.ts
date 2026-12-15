@@ -24,6 +24,8 @@ export function advisoryTarget(file: string, root = process.env.CLAUDE_PROJECT_D
 // Whitespace is spelled out so the TypeScript and Python twins agree on every character.
 // The d flag records where each name starts and ends, so a name inside a path can be told apart.
 const patterns = [/model[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /--model[= \t\n\r\f\v]+["']?([^ \t\n\r\f\v"']+)/dgi, /model_name[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /llm_model[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /(gpt-[0-9a-z.-]+)/dgi, /(claude-[a-z0-9.-]+)/dgi, /(gemini-[a-z0-9.-]+)/dgi, /(qwen[0-9.]*(?:-[a-z]+)?)/dgi, /(kimi-k[0-9.]+(?:-[a-z]+)?)/dgi, /(deepseek-v[0-9.]+)/dgi, /(glm-[0-9.]+)/dgi, /(solar-[a-z0-9-]+)/dgi, /(kanana-[0-9]+)/dgi, /(exaone-[a-z0-9.-]+)/dgi, /(k-exaone-[a-z0-9-]+)/dgi];
+// The first four patterns name a model through a setting or flag rather than by its bare name.
+const settingPatterns = patterns.slice(0, 4);
 // A Bash command selects a model when a command that runs something carries its name: a flag, a setting,
 // an API body, interpreter code or a positional argument. Data commands only search, print, record, query
 // or manage paths, so their arguments are text, unless their output flows into a command that runs.
@@ -656,6 +658,7 @@ export function checkContent(file: string, content: string, approved: string[], 
     const selected = new Set(selections.map(([model]) => normalizeModelName(model)));
     const written = !bash || judgment.writes || (emoji?.bashWritesAFile(content) ?? true) ? extractModels(content).filter(([model]) => !selected.has(normalizeModelName(model))) : [];
     const found = [...selections, ...written].filter(([model]) => !approved.includes(normalizeModelName(model)));
+    const declared = new Set(extractModels(content, settingPatterns).map(([model]) => normalizeModelName(model)));
     const deprecated: Finding[] = [], migrations: Finding[] = [], unknown: [
         string,
         string
@@ -666,7 +669,10 @@ export function checkContent(file: string, content: string, approved: string[], 
             deprecated.push({ model, context, info, replacement: info.replacement ? checkModelStatus(info.replacement)[1] : undefined });
         else if (info?.newer_version)
             migrations.push({ model, context, info });
-        else if (!info)
+        // A bare name found only by a prefix pattern, unlisted and without a version digit, is a product, tool
+        // or repository name (claude-code, gemini-cli, owner/claude-skills); every model the database lists
+        // without a digit is listed. A name given through a setting or a flag is still named.
+        else if (!info && (/[0-9]/.test(model) || declared.has(normalizeModelName(model))))
             unknown.push([model, context]);
     }
     const target = bash ? 'Bash Command' : `\`${file}\``;

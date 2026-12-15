@@ -8,6 +8,13 @@
   `/jstack:in-your-own-words`, it plays back the user's goal, problem and success check in
   its own words before work starts, asks no questions, and ends by inviting a correction.
 
+### Fixed
+
+- The model checker no longer reports product, tool and repository names that share a model
+  prefix (`claude-code`, `gemini-cli`, `owner/claude-skills`) as unknown models. A bare name
+  the database does not list and that has no version digit is skipped; listed names and names
+  given through a model setting or flag are judged as before.
+
 ### Changed
 
 - `requirements-interview` restates the goal and problem in two or three sentences before the

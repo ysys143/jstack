@@ -288,6 +288,21 @@ let result:any;
 this.assertEqual(result.returncode, 0);
 this.assertIn("claude-made-up-9-9", (result.stdout + result.stderr));
 }
+test_names_without_a_version_digit_are_not_reported_as_unknown_models():any{
+// Repository, product and tool names share the model prefixes but carry no version digit.
+for (const text of ["compared `jeffallan/claude-skills`", "repo WeDataLab-AI-Lab/claude-plugins", "install claude-code and gemini-cli", "use gpt-researcher"]) {
+const result=run_hook("check_model_versions.js", write(text));
+this.assertEqual(result.returncode, 0, text);
+this.assertEqual((result.stdout + result.stderr).includes("UNKNOWN"), false, text);
+}
+// Listed names without a digit are still judged: a retired one blocks, a current one passes silently.
+// The retired name is assembled so this file does not itself trip the check.
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${["gpt", "audio"].join("-")}"`)).returncode, 1);
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "gpt-transcribe"`)).stdout.trim(), "");
+// An unlisted name with a digit is still named, and so is a digitless name given through a setting.
+this.assertIn("`claude-skills-9` is not in the model database", run_hook("check_model_versions.js", write(`m = "claude-skills-9"`)).stdout);
+this.assertIn("`gpt-imaginary` is not in the model database", run_hook("check_model_versions.js", write(`model = "gpt-imaginary"`)).stdout);
+}
 test_a_broken_database_path_is_reported_not_silent():any{
 const root=temporaryDirectory();try{mkdirSync(join(root,'hooks'));mkdirSync(join(root,'runtime'));copyFileSync(join(HOOKS,'check_model_versions.js'),join(root,'hooks/check_model_versions.js'));copyFileSync(join(ROOT,'runtime/entry.js'),join(root,'runtime/entry.js'));writeFileSync(join(root,'package.json'),'{"type":"module"}');const result=subprocessRun([process.execPath,join(root,'hooks/check_model_versions.js')],{cwd:root,input:JSON.stringify(write('model = "claude-made-up-9-9"'))});this.assertEqual(result.returncode,0);this.assertIn('no decision was made',result.stdout);this.assertIn('scripts/models_database.js',result.stdout);}finally{removeTree(root);}
 
@@ -843,6 +858,7 @@ test('TestTheModelCheckerStillJudges.test_gemini_3_8_flash_tts_is_the_only_old_g
 test('TestTheModelCheckerStillJudges.test_older_but_active_models_are_not_blocked',()=>{const c=new TestTheModelCheckerStillJudges();c.test_older_but_active_models_are_not_blocked();});
 test('TestTheModelCheckerStillJudges.test_speech_models_have_current_replacements',()=>{const c=new TestTheModelCheckerStillJudges();c.test_speech_models_have_current_replacements();});
 test('TestTheModelCheckerStillJudges.test_an_unknown_model_is_named',()=>{const c=new TestTheModelCheckerStillJudges();c.test_an_unknown_model_is_named();});
+test('TestTheModelCheckerStillJudges.test_names_without_a_version_digit_are_not_reported_as_unknown_models',()=>{const c=new TestTheModelCheckerStillJudges();c.test_names_without_a_version_digit_are_not_reported_as_unknown_models();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_markdown_document_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_markdown_document_warns_without_blocking();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_file_outside_the_project_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_file_outside_the_project_warns_without_blocking();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_project_code_still_blocks',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_project_code_still_blocks();});
