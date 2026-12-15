@@ -21,6 +21,10 @@ The workflow starts after you confirm the requirements.
 Ask in your own words or name a skill in the request. For example, “Use `jstack:review`
 to check this diff for defects and cite the relevant lines.”
 
+![jstack skill map: 53 skills in six categories, workflow 14, engineering 14, artifacts 7, research 2, operations 7, and support 9, each listed with a one-line description and its name; skills that run only when named explicitly carry a direct badge](docs/images/skill-map.svg)
+
+Generated from `contracts/skill-catalog.json` by `scripts/render_skill_map.ts`; the tables below add what each skill is for.
+
 ### Workflow
 
 | Skill | Use it to |

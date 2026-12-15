@@ -4,6 +4,9 @@
 
 ### Added
 
+- A README skill map (`docs/images/skill-map.svg`) showing every catalog skill by
+  category, generated from `contracts/skill-catalog.json` by `scripts/render_skill_map.ts`;
+  a Node test fails when the committed figure no longer matches the catalog.
 - The `in-your-own-words` workflow skill, adapted from pstack (MIT): called explicitly as
   `/jstack:in-your-own-words`, it plays back the user's goal, problem and success check in
   its own words before work starts, asks no questions, and ends by inviting a correction.
