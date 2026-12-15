@@ -1,8 +1,9 @@
 # Language runbooks: one skill that routes to per-stack coding rules
 
-Status: proposed on 2026-12-15. Branch `docs/language-runbooks-design`. Design only;
-nothing here is implemented, and every item under "Open decisions" needs the
-maintainer's answer before implementation starts.
+Status: accepted on 2026-12-15. The maintainer answered every open decision (see
+"Decisions"), and the skill was implemented as `language-runbook` on branch
+`docs/language-runbooks-design`. Sections below keep the original proposal text
+where it still holds; the working name `language-rules` became `language-runbook`.
 
 ## Problem
 
@@ -66,10 +67,10 @@ one skill per stack.
 
 ### Skill and files
 
-Working name `language-rules` (see Open decisions). Proposed source layout:
+Working name, now final: `language-runbook` (see Decisions). Proposed source layout:
 
 ```text
-skills/public/engineering/language-rules/
+skills/public/engineering/language-runbook/
   SKILL.md                 router, runbook contract, limits
   runbooks/
     java.md                language layer
@@ -158,7 +159,7 @@ the code is written, and the measured zero for the explicit
 The risk is loading on every coding task; the router's "no match, stop" rule and
 the size cap bound that cost. An alternative is to keep the skill explicit and let
 the existing project hook, which already detects the language at edit time, point
-to it. See Open decisions.
+to it. See Decisions.
 
 ### Existing names
 
@@ -220,16 +221,52 @@ Each phase is one PR with its behavior evidence, ported to WDL before the next
 release. After two releases, rerun the usage scan above to see whether the skill
 loads and on which stacks.
 
-## Open decisions
+## User runbooks
 
-1. **Name** of the public skill: `language-rules`, `stack-rules`, or another.
-2. **Invocation**: automatic (proposed), or explicit with the project hook
-   pointing to it.
-3. **Existing names**: native aliases, or lookup aliases only.
-4. **Stacks in scope**: the four requested plus TypeScript and React. Go and plain
-   JavaScript have TDD guides but were not requested; include them or not.
-5. **Content source**: written here only, or partly imported after a license check.
-6. **Rollout order** if different from the list above.
+Added on 2026-12-15 at the maintainer's request. A user who wants a rule changed
+records the change outside the plugin, so updates and reinstalls keep it.
+
+- **Locations.** `~/.jstack/runbooks/<stack>.md` for the user, and
+  `~/.jstack/profiles/<name>/runbooks/<stack>.md` for a profile, where `<name>` is
+  `JSTACK_PROFILE`, else the default profile in `~/.jstack/config.json`. `<stack>`
+  is the bundled runbook name the router selected. Project-level rules stay in the
+  repository's AGENTS.md and are out of scope here.
+- **Precedence.** Profile runbook, then user runbook, then bundled runbook.
+- **Overlay, not replacement.** Every bundled rule has a stable ID
+  (`fastapi.async-blocking`). A user rule with the same ID replaces the bundled
+  rule; a new ID adds a rule; `### disable: <ID>` turns a bundled rule off only
+  with a `Reason`. The moved runbooks list their IDs in a `## Rule IDs` section;
+  React IDs come from the Vercel rule file names, so the rule files stay unaltered.
+- **Recording.** On a request to change a rule, the agent announces the target
+  file and ID in one line, writes `Rule`, `Why`, `Check`, `Source`, `Added` and
+  `Origin: user instruction`, and asks before replacing an existing entry. It
+  never edits bundled runbooks or the installed plugin cache.
+- **Visibility.** When a runbook is applied, the agent states in one line which
+  bundled rules a user or profile runbook replaced or disabled.
+- **WDL port.** The paths become `~/.wdl/runbooks/` and
+  `~/.wdl/profiles/<name>/runbooks/` there.
+
+## Decisions
+
+Answered by the maintainer on 2026-12-15:
+
+1. **Name**: `language-runbook`.
+2. **Invocation**: automatic. The description stays within 100 display columns and
+   the jstack listing share within 5,000 characters, as `host-audit` checks.
+3. **Existing names**: `typescript-best-practices` and `react-performance` are
+   removed with no native aliases, and the `react` lookup alias goes with them.
+   Their content moved without rewording to `runbooks/typescript.md` and
+   `runbooks/react.md` (with the 78 Vercel rules in `rules/`); only file paths
+   and the names of removed neighbours changed. The Vercel license record,
+   `UPSTREAM.sha256`, the `upstreams.json` records, the root `NOTICE.md` rows and
+   the pstack provenance moved with them.
+4. **Stacks**: Java + Spring, Python + FastAPI, Rust and C were written in this
+   change, together with the TypeScript and React move. Go and plain JavaScript
+   are out of scope.
+5. **Content source**: written in this repository. No external skill text is
+   copied, and every rule cites a primary source.
+6. **Rollout**: one change instead of the five phases under "Rollout". Behavior
+   evidence is in `docs/prd/language-runbooks-evidence.md`.
 
 ## Risks
 
