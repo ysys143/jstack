@@ -125,6 +125,8 @@ categories:
   reference:
     - "skills/*/references/**"
     - "skills/*/langs/**"
+    # Per-stack runbooks are L2: the language-runbook router loads them by manifest.
+    - "skills/*/runbooks/**"
     # Vendored one-rule-per-file collections are L2 even when upstream calls the directory rules/.
     - "skills/*/rules/**"
 
@@ -159,3 +161,5 @@ categories:
     # User guide required by the host structure. Its first addition correctly failed
     # as unclassified until this explicit membership was reviewed.
     - "README.md"
+    # Korean translation of the user guide, packaged beside it.
+    - "README.ko.md"
