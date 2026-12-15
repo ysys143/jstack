@@ -75,13 +75,14 @@ dependencies are documented in the [capability catalog](CAPABILITIES.md).
 
 ## Installation
 
-You need Node.js 20 or newer and Claude Code, Codex, or both. jstack `0.0.11` is
+You need Node.js 20 or newer and at least one host: Claude Code (`claude`), Codex
+(`codex`), or Antigravity CLI (`agy`; on Windows, the native `agy.exe`). jstack `0.0.11` is
 distributed as a checked local marketplace through the
 [GitHub release](https://github.com/ysys143/jstack/releases/tag/v0.0.11).
 
 ### Ask your coding agent (recommended)
 
-Give your coding agent, in Claude Code or Codex, this request:
+Give your coding agent, in Claude Code, Codex, or Antigravity CLI, this request:
 
 ```text
 Install the latest jstack release from https://github.com/ysys143/jstack following its README.
@@ -104,14 +105,17 @@ published release.
    `gh release view -R ysys143/jstack --json tagName,assets` or
    `curl -s https://api.github.com/repos/ysys143/jstack/releases/latest`; the
    repository is public, so no sign-in is needed. Confirm Node.js 20 or newer and
-   which host CLIs (`claude`, `codex`) are on PATH.
+   which host CLIs (`claude`, `codex`, `agy`) are on PATH.
 2. **Find the profile.** The current host profile is `CLAUDE_CONFIG_DIR` (default
-   the user's `.claude` directory) or `CODEX_HOME` (default `.codex`). Install
+   the user's `.claude` directory) or `CODEX_HOME` (default `.codex`). Antigravity
+   CLI has no profile variable: its configuration is `.gemini/config` in the home
+   directory, and jstack installs into `.gemini/config/plugins/jstack`. Install
    into the current profile only. List other profile directories you find and ask
    before repeating the steps there, passing the variable explicitly each time.
 3. **Inventory before changing anything.** For each selected profile and host, run
    `claude plugin list --json` and `claude plugin marketplace list`, or
-   `codex plugin list --json` and `codex plugin marketplace list`. Also run
+   `codex plugin list --json` and `codex plugin marketplace list`, or
+   `agy plugin list --json`. Also run
    `command -v jst` and `jst status` if a `jst` CLI exists. Classify what you find
    with the cleanup table below and show it to the user before step 7.
 4. **Download and verify.** Download `jstack-marketplace-<version>.zip` and `SHA256SUMS`
@@ -122,7 +126,7 @@ published release.
 5. **Audit the host setup.** Read `skills/host-audit/SKILL.md` inside the extracted
    `jstack-marketplace/plugins/jstack/payload` folder and follow it. For each selected
    profile, with its `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set, run `skills/host-audit/scripts/main.js` with Node and
-   `--package <extracted>/jstack-marketplace/plugins/jstack --verify-docs --measure`
+   `--host claude|codex|agy --package <extracted>/jstack-marketplace/plugins/jstack --verify-docs --measure`
    (add `--project <dir>` when installing for a repository). It reads the existing
    plugins, skills, commands, subagents, MCP servers and hooks, projects the
    model-facing description listing with jstack added against the hosts' documented
@@ -135,7 +139,8 @@ published release.
    there is one; otherwise use a `jstack` folder under a `marketplaces` folder in the
    user's jstack state directory (`.jstack` in the home directory). Move the old
    contents aside, move the extracted `jstack-marketplace` contents in, and keep the
-   old copy until step 9 succeeds.
+   old copy until step 9 succeeds. Antigravity CLI does not register a
+   marketplace; it installs from the `plugins/jstack` directory inside this folder.
 7. **Install or update.**
    - Claude Code, first install: `claude plugin marketplace add <folder>`, then
      `claude plugin install jstack@jstack --scope user`.
@@ -143,9 +148,14 @@ published release.
      (this also updates the installed plugin).
    - Codex, first install: `codex plugin marketplace add <folder>`; install and
      update with `codex plugin add jstack@jstack`.
+   - Antigravity CLI, first install: `jst install --host agy --source <folder>/plugins/jstack`.
+     This can run while AGY is open when no jstack plugin path or registration
+     exists yet. Update with `jst update --host agy --source <folder>/plugins/jstack`.
+     `agy plugin install <folder>/plugins/jstack` registers the plugin natively,
+     but `jst` then does not manage it (no `jst` update, rollback, or uninstall).
    - If the profile uses the jstack-managed route instead (`jst status` reports it, and
-     the plugin id is `jstack@jstack`), keep that route: run
-     `jst update --source <folder>/plugins/jstack --host claude|codex` with the
+     the plugin id is `jstack@jstack`, or `jstack` for AGY), keep that route: run
+     `jst update --source <folder>/plugins/jstack --host claude|codex|agy` with the
      profile's variable set, rather than adding a second jstack.
 8. **Clean up remnants the user approved** (table below), one item at a time with
    the host's own commands.
@@ -157,15 +167,16 @@ published release.
    `node <marketplace folder>/plugins/jstack/payload/skills/host-audit/scripts/main.js --verify-docs --measure [--project <dir>]`
    with the folder from step 6. Then remove the old marketplace copy from step 6 and the
    temporary download. Tell the user to restart open sessions, and in Codex to
-   review and trust the jstack hooks in `/hooks`. Report what was installed, cleaned
+   review and trust the jstack hooks in `/hooks`. In an open AGY conversation,
+   `/skills reload` refreshes skill metadata; a restart applies the full plugin. Report what was installed, cleaned
    up, and left in place.
 
 #### Cleaning up earlier versions
 
 | Found | Action |
 |---|---|
-| Another jstack plugin (a `jstack-dev` build, or `jstack@jstack` from a second marketplace) | Two enabled plugins that share hooks run every hook twice. Ask which one to keep and uninstall the other with `claude plugin uninstall <id> --scope <scope>` or `codex plugin remove <id>`. An unmanaged Claude installation can instead move to the managed route with `jst migrate --from <id> --host claude`. |
-| A marketplace no installed plugin uses | Offer to remove it with `claude plugin marketplace remove <name>` or `codex plugin marketplace remove <name>`, after the new registration works. |
+| Another jstack plugin (a `jstack-dev` build, or `jstack@jstack` from a second marketplace) | Two enabled plugins that share hooks run every hook twice. Ask which one to keep and uninstall the other with `claude plugin uninstall <id> --scope <scope>`, `codex plugin remove <id>`, or `agy plugin uninstall <name>`. An unmanaged Claude installation can instead move to the managed route with `jst migrate --from <id> --host claude`. |
+| A marketplace no installed plugin uses (Claude Code and Codex only) | Offer to remove it with `claude plugin marketplace remove <name>` or `codex plugin marketplace remove <name>`, after the new registration works. |
 | Skills the step 5 audit reports as listed by name only (`listing-over-budget`, `jstack-descriptions-dropped`) | Show the audit's figures and options. The user decides; plugin skills, jstack's included, cannot be demoted with `skillOverrides`, so the choices are the user's own large skills, plugins they do not use (`/plugin`), synced claude.ai skills they do not use, or a larger `skillListingBudgetFraction`. Change settings only with approval. |
 | `skillOverrides` entries that name plugin skills (`ineffective-override`) | They have no effect. Offer to remove them, with approval. |
 | `skillOverrides` entries under the bare name of a synced claude.ai skill when another command holds that name: the user's own skill or command, or a plugin skill or command whose frontmatter names it (`override-misses-synced-skill`) | The synced skill keeps its listing. Offer the `anthropic-skills:<name>` key, which always applies to it, with approval; offer to remove the bare entry too when only plugin entries hold the name. |
@@ -194,11 +205,12 @@ packaged CLI at `payload/bin/jst`, which skills that run `jst ...` commands use.
 In Claude Code, a jstack SessionStart hook adds that directory to the Bash tool's
 PATH for each session, after your own entries; restart the session after
 enabling. In Codex, a jstack SessionStart hook links `~/.local/bin/jst` to it after
-you trust that hook in `/hooks`; `~/.local/bin` must be on your PATH.
-`JSTACK_NO_PATH_LINK=1` turns both hooks off. Hooks and MCP servers do not get this
+you trust that hook in `/hooks`; `~/.local/bin` must be on your PATH. In
+Antigravity CLI, a jstack SessionStart hook uses the same `~/.local/bin/jst` link.
+`JSTACK_NO_PATH_LINK=1` turns these hooks off. Hooks and MCP servers do not get this
 command, and on claude.ai and in Cowork the plugin installs without a `jst`
 command. On Windows the launcher runs in Claude Code's Git Bash, while Codex gets
-no link and needs the CLI package. The CLI package from the next section (its
+no link and needs the CLI package, as does Antigravity CLI. The CLI package from the next section (its
 `npm install -g` step only) still works, takes precedence when it is on PATH (the
 Codex hook then removes a `~/.local/bin/jst` link into a jstack plugin cache), and is
 required for scheduled disk snapshots.
@@ -225,25 +237,6 @@ Choose **User** scope to use jstack across projects in the current profile. Open
 `/plugin` and check the **Installed** tab for jstack. Follow the installation summary
 if a reload or restart is required.
 
-**Antigravity CLI**
-
-Use `jst install --host agy --source CHECKED_BUNDLE` for a checked local bundle.
-For native-only registration, use `agy plugin install CHECKED_BUNDLE`, where
-`CHECKED_BUNDLE` is the built plugin directory (`plugins/jstack` in a local
-release). Native-only registration remains outside `jst` lifecycle ownership.
-Use `agy plugin list --json` to inspect registration and `/skills` to inspect
-the session's skill discovery. A first managed installation can run with AGY
-open when the jstack path and registry entry are absent. For an existing
-managed installation, use `jst update --host agy --source CHECKED_BUNDLE`.
-Updates verify the managed files and native registration. Run `/skills reload`
-to refresh skill metadata in an open conversation, and restart to apply the
-full plugin. Close AGY sessions before rollback, recovery, or uninstall.
-
-Use the installed `dashboard` skill to configure the AGY status line. The renderer
-reads the four AGY account quota buckets from stdin. `agy usage --json` is
-the on-demand account query. See [AGY capability boundaries](CAPABILITIES.md)
-for native features and verification limits.
-
 **Codex**
 
 Register the local marketplace once in your terminal, using the same `CODEX_HOME`
@@ -265,8 +258,28 @@ the hook definitions you intend to enable. Installation alone does not grant
 hook trust. If jstack is not listed, check that marketplace registration and the
 running session use the same profile.
 
+**Antigravity CLI**
+
+Use `jst install --host agy --source CHECKED_BUNDLE` for a checked local bundle.
+For native-only registration, use `agy plugin install CHECKED_BUNDLE`, where
+`CHECKED_BUNDLE` is the built plugin directory (`plugins/jstack` in a local
+release). Native-only registration remains outside `jst` lifecycle ownership.
+Use `agy plugin list --json` to inspect registration and `/skills` to inspect
+the session's skill discovery. A first managed installation can run with AGY
+open when the jstack path and registry entry are absent. For an existing
+managed installation, use `jst update --host agy --source CHECKED_BUNDLE`.
+Updates verify the managed files and native registration. Run `/skills reload`
+to refresh skill metadata in an open conversation, and restart to apply the
+full plugin. Close AGY sessions before rollback, recovery, or uninstall.
+
+Use the installed `dashboard` skill to configure the AGY status line. The renderer
+reads the four AGY account quota buckets from stdin. `agy usage --json` is
+the on-demand account query. See [AGY capability boundaries](CAPABILITIES.md)
+for native features and verification limits.
+
 See the official [Claude Code plugin guide](https://code.claude.com/docs/en/discover-plugins)
 and [Codex plugin browser guide](https://developers.openai.com/codex/cli/slash-commands#browse-plugins-with-plugins).
+For Antigravity CLI, `agy plugin --help` lists the native plugin commands.
 
 </details>
 
@@ -302,7 +315,9 @@ The bare `jst update` command selects the npm registry's `latest` version. Keep
 using `--source` for this GitHub-release route because `0.0.11` is not published
 to npm. Use `jst status --json` when you need machine-readable output.
 
-Use `--host claude` or `--host codex` when only one host is installed. Installing
+`--host all` is the default and includes Antigravity CLI when `agy` is available;
+a missing, unmanaged AGY is reported as skipped. Use `--host claude`,
+`--host codex`, or `--host agy` to select one host. Installing
 the npm CLI does not activate plugins or grant hook trust. jstack keeps managed
 versions under `~/.jstack` and reports host discovery and restart requirements.
 After choosing which app/plugin skills Codex should hide, save that choice as a
@@ -318,11 +333,16 @@ The first command stores plugin and skill names under `~/.jstack/preferences`
 without absolute paths or versions. Repeated initialization preserves explicit
 `enabled = true` overrides and unrelated `config.toml` content. It controls local
 skill discovery only; account and workspace app permissions remain separate.
-`jst rollback` restores the previous managed version. `jst uninstall` preserves
+These personal defaults apply to Codex only. `jst migrate --from <id>` moves an
+unmanaged Claude Code installation to the managed route and supports Claude Code
+only. `jst rollback` restores the previous managed version. `jst uninstall` preserves
 private profiles and user-authored skills and defers destructive removal when
 active sessions cannot be ruled out. On macOS and Linux, replacing or rolling
 back session-history files requires `lsof` to detect active writers; minimal
-Linux installations may need it installed separately. Optional Python features
+Linux installations may need it installed separately. Close Antigravity CLI
+sessions before `jst rollback`, `jst recover`, or `jst uninstall` for AGY; jstack
+refuses to change an AGY installation while AGY is running, except for a first
+install or an update. Optional Python features
 use `jst optional setup <feature>` and isolated, pinned environments.
 
 Contributors run the following from the repository root. `npm pack` writes the
@@ -359,7 +379,7 @@ runtime and installer tests. Optional integrations retain their own runtime requ
 
 ### Choose a host profile
 
-For native installation, start Claude Code or Codex with your usual profile
+For native installation, start Claude Code, Codex, or Antigravity CLI with your usual profile
 launcher, then follow the host instructions above. The examples and installer
 limitations below apply to the alternative jstack-managed route.
 
@@ -367,8 +387,10 @@ With no host-root environment overrides, jstack uses `~/.claude` for Claude Code
 and `~/.agents` for Codex. AGY installs under `~/.gemini/config/plugins/jstack`.
 `jst install` includes an available AGY CLI by default and reports a missing, unmanaged AGY as skipped.
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` override the respective roots for all
-installation lifecycle commands. `--home DIRECTORY` instead uses
-`DIRECTORY/.claude` and `DIRECTORY/.agents`, ignoring those overrides.
+installation lifecycle commands. AGY has no such variable; its root is always
+`.gemini/config` under the selected home. `--home DIRECTORY` instead uses
+`DIRECTORY/.claude`, `DIRECTORY/.agents`, and `DIRECTORY/.gemini/config`, ignoring
+those overrides.
 jstack passes the selected roots to its host subprocesses; to launch Codex against
 jstack's default installation yourself, use `CODEX_HOME="$HOME/.agents" codex`.
 This does not change Codex's own default configuration directory.
@@ -392,6 +414,12 @@ CLAUDE_CONFIG_DIR="$HOME/.claude-work" claude
 CODEX_HOME="$HOME/.codex-work" jst install --host codex
 CODEX_HOME="$HOME/.codex-work" jst status --host codex
 CODEX_HOME="$HOME/.codex-work" codex
+```
+
+```bash
+# Antigravity CLI: no profile variable; the root is ~/.gemini/config
+jst install --host agy
+jst status --host agy
 ```
 
 In PowerShell, set the corresponding variable for the terminal session first:
@@ -426,8 +454,8 @@ profiles. Do not switch profiles as a way to create a second managed installatio
 
 `--home` selects an entire alternate user home and overrides both host-directory
 variables; it is not a host-profile selector. jstack organization profiles under
-`~/.jstack/profiles/` hold organization settings and do not select a Claude or Codex
-installation. Native Windows feature feedback is planned after canonical release;
+`~/.jstack/profiles/` hold organization settings and do not select a Claude, Codex,
+or AGY installation. Native Windows feature feedback is planned after canonical release;
 the CI Node matrix does not validate every Windows installation behavior.
 
 ### Hosts and personal settings
@@ -439,6 +467,15 @@ dependencies and installation status; `/jstack:validate <file>` validates artifa
 Use jstack's native skill entries in Codex and review its hooks in `/hooks`.
 Claude Code also provides jstack slash commands and agent registrations. To
 check whether a skill works on a real task, exercise it in the target host.
+
+Antigravity CLI discovers jstack's namespaced skills; inspect them with `/skills`
+and `agy plugin list --json`. jstack registers PreToolUse and SessionStart hooks
+for AGY; confirm their execution in a live session separately from plugin
+discovery. jstack's slash commands and agent registrations are Claude Code
+features, and AGY has no viewer
+mod, asynchronous Stop hook, or post-edit diagnostics. The `dashboard` skill
+configures the AGY status line from AGY's quota data; cost and transcript widgets
+have no verified AGY data source. See [CAPABILITIES.md](CAPABILITIES.md).
 
 Organization configuration is stored in `~/.jstack/profiles/<name>/` after reading
 and confirming candidates from the selected account. Use `/jstack:init` in Claude
