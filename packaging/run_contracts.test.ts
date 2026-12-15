@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { parseContractArgs, selectionFromPlan, suiteEnvironments, type EnvironmentInstaller } from './run_contracts.js';
+import { copyFrozenBlob, parseContractArgs, selectionFromPlan, suiteEnvironments, type EnvironmentInstaller } from './run_contracts.js';
 
 /** Records calls instead of downloading; a feature listed in `fail` rejects like a failed install. */
 function fakeInstaller(fail: string[] = [], options: { node?: string; java?: boolean } = {}) {
@@ -105,4 +107,27 @@ test('quick contracts do not prepare statechart, whose upstream tests they omit'
   assert.equal(await environments.prepare('skills/statechart'), undefined);
   await environments.cleanup();
   assert.deepEqual(calls, [`diagram-fonts@${environments.home}`]);
+});
+
+test('a frozen blob is copied into the snapshot, and a stuck git fails the run instead of stalling it', t => {
+  const box = mkdtempSync(join(tmpdir(), 'jstack-frozen-blob-test-'));
+  t.after(() => rmSync(box, { recursive: true, force: true }));
+  const source = join(box, 'source'), runtime = join(box, 'runtime'), env = { ...process.env };
+  for (const key of Object.keys(env)) if (key.startsWith('GIT_')) delete env[key];
+  for (const dir of [source, runtime]) { mkdirSync(dir); assert.equal(spawnSync('git', ['init', '-q', dir], { env }).status, 0); }
+  writeFileSync(join(source, 'file.txt'), 'frozen body\n');
+  const blob = spawnSync('git', ['hash-object', '-w', 'file.txt'], { cwd: source, env, encoding: 'utf8' }).stdout.trim();
+  const has = (repo: string, id: string) => spawnSync('git', ['cat-file', '-e', id], { cwd: repo, env }).status === 0;
+  assert.equal(has(runtime, blob), false);
+  copyFrozenBlob(blob, source, runtime, env);
+  assert.equal(has(runtime, blob), true);
+  assert.equal(spawnSync('git', ['cat-file', 'blob', blob], { cwd: runtime, env, encoding: 'utf8' }).stdout, 'frozen body\n');
+  copyFrozenBlob(blob, source, runtime, env); // already present: nothing to do
+  assert.throws(() => copyFrozenBlob('0'.repeat(40), source, runtime, env), /unavailable/);
+  // A git that never answers (it waits for input that does not come) is cut off at the deadline.
+  const shim = join(box, 'shim'); mkdirSync(shim);
+  writeFileSync(join(shim, 'git'), '#!/bin/sh\nsleep 30\n'); chmodSync(join(shim, 'git'), 0o755);
+  const started = Date.now();
+  assert.throws(() => copyFrozenBlob(blob, source, runtime, { ...env, PATH: `${shim}:${env.PATH}` }, 300), /timed out after 300 ms/);
+  assert.ok(Date.now() - started < 10_000, 'the stuck git is cut off at the deadline, not waited for');
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Build and validate a disposable Git snapshot, preserving the user's index. */
 import { createHash } from 'node:crypto';
-import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -160,6 +160,32 @@ export function parseContractArgs(argv: string[]): Omit<ContractOptions, 'source
   if (result.deletion && result.quick) throw new Error('--deletion cannot be combined with --quick; quick contracts omit deletion controls');
   return result;
 }
+/** A git call that waits for nothing it cannot get: a hung child fails the run with its name instead of stalling it. */
+export const GIT_BLOB_TIMEOUT_MS = 60_000;
+/**
+ * Copy one immutable blob from the source repository into the disposable snapshot. The blob goes through a
+ * temporary file, so no child waits for standard input to close, and every git call has a deadline. Once a run
+ * stopped here for 54 minutes with `git hash-object --stdin` waiting for input that never ended; it did not
+ * repeat in later runs, so the cause is unknown and the hang is bounded rather than explained.
+ */
+export function copyFrozenBlob(blob: string, source: string, runtime: string, env: NodeJS.ProcessEnv, timeout = GIT_BLOB_TIMEOUT_MS): void {
+  const git = (args: string[], cwd: string, extra: { maxBuffer?: number } = {}) => {
+    const result = spawnSync('git', args, { cwd, env, encoding: 'buffer', stdio: ['ignore', 'pipe', 'pipe'], timeout, windowsHide: true, ...extra });
+    if (result.error && (result.error as NodeJS.ErrnoException).code === 'ETIMEDOUT') throw new Error(`git ${args[0]} timed out after ${timeout} ms while copying frozen reference blob ${blob}`);
+    return result;
+  };
+  if (git(['cat-file', '-e', blob], runtime).status === 0) return;
+  const original = git(['cat-file', 'blob', blob], source, { maxBuffer: 64 * 1024 * 1024 });
+  if (original.status !== 0) throw new Error(`Frozen reference blob is unavailable: ${blob}`);
+  const directory = mkdtempSync(join(tmpdir(), 'frozen-blob-'));
+  try {
+    const file = join(directory, 'blob');
+    writeFileSync(file, original.stdout);
+    const copied = git(['hash-object', '-w', file], runtime);
+    if (copied.status !== 0 || !copied.stdout.toString('utf8').trim().startsWith(blob)) throw new Error(`Frozen reference blob copy failed: ${blob}`);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+}
+
 export async function runContracts(options: ContractOptions): Promise<number> {
   const source = resolve(options.source);
   let selected = options.selected ?? [], selectionPlan: unknown, selectionReason = selected.length ? 'Explicit suites' : 'Full coverage';
@@ -221,13 +247,7 @@ export async function runContracts(options: ContractOptions): Promise<number> {
     const frozenBlobs = new Set<string>();
     const scanReferences = (directory: string) => { for (const entry of readdirSync(directory, {withFileTypes:true})) { const path=join(directory,entry.name); if(entry.isDirectory()&&!['.git','node_modules','repos'].includes(entry.name))scanReferences(path); else if(entry.isFile()&&entry.name.endsWith('.lines')) { const match=/^# blob:\s*([0-9a-f]{7,40})\b/m.exec(readFileSync(path,'utf8')); if(match)frozenBlobs.add(match[1]); } } };
     scanReferences(runtime);
-    for(const blob of frozenBlobs){
-      if(spawnSync('git',['cat-file','-e',blob],{cwd:runtime,env}).status===0)continue;
-      const original=spawnSync('git',['cat-file','blob',blob],{cwd:source,env,maxBuffer:64*1024*1024});
-      if(original.status!==0)throw new Error(`Frozen reference blob is unavailable: ${blob}`);
-      const copied=spawnSync('git',['hash-object','-w','--stdin'],{cwd:runtime,env,input:original.stdout,encoding:'utf8'});
-      if(copied.status!==0||!copied.stdout.trim().startsWith(blob))throw new Error(`Frozen reference blob copy failed: ${blob}`);
-    }
+    for(const blob of frozenBlobs)copyFrozenBlob(blob,source,runtime,env);
     // Start the optional checkers first so their downloads overlap the locked npm installs below.
     environments = suiteEnvironments(selected, env, defaultInstaller(runtime, root), options.quick);
     if (!selected.length || selected.includes('dashboard')) {
