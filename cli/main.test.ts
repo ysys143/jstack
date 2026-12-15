@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { copyFileSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseArguments } from './main.js';
+import { HELP, parseArguments } from './main.js';
 import { verifyIntegrity } from './download.js';
-import { defaultRunner } from './hosts.js';
+import { defaultRunner, locations } from './hosts.js';
 
 test('CLI validates arguments before any mutation or remote request', () => {
   assert.equal(parseArguments(['install']).options.hosts, undefined);
@@ -17,6 +17,16 @@ test('CLI validates arguments before any mutation or remote request', () => {
   const child = spawnSync(process.execPath, [fileURLToPath(new URL('./main.js', import.meta.url)), '--help'], { encoding: 'utf8' });
   assert.equal(child.status, 0); assert.match(child.stdout, /Node 20\+/);
 });
+test('help names every host root and every host the catalog command accepts', () => {
+  // The help text is one string, so a host added to the code but not to the text would go unnoticed.
+  const roots = HELP.split('\n').find(line => line.startsWith('Host roots:')) ?? '';
+  const hosts = Object.keys(locations({ home: '/home/u' })).filter(key => key !== 'home' && key !== 'root');
+  assert.deepEqual(hosts.sort(), ['agy', 'claude', 'codex']);
+  assert.match(roots, /Claude ~\/\.claude/); assert.match(roots, /Codex ~\/\.agents/); assert.match(roots, /AGY ~\/\.gemini\/config/);
+  const catalog = HELP.split('\n').find(line => line.includes('catalog list|resolve')) ?? '';
+  for (const host of hosts) assert.ok(catalog.includes(host), `catalog help names ${host}`);
+});
+
 test('registry download requires strong integrity and rejects changed bytes', () => {
   const bytes = Buffer.from('synthetic archive'), integrity = `sha512-${createHash('sha512').update(bytes).digest('base64')}`;
   verifyIntegrity(bytes, integrity);
