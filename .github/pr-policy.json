@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generated_by": "hooks/validate_pr_label.js",
-  "fingerprint": "b43a437a3ece2ee386685312e263f903",
-  "observed_prs": 30,
+  "fingerprint": "36363cb4f41dd6cd35160afea27c7525",
+  "observed_prs": 50,
   "declared_sources": [
     "AGENTS.md"
   ],

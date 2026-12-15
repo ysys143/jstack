@@ -70,9 +70,9 @@ const typescriptNode = (candidate: string | undefined) => {
 // Upstream's own tests run only where the whole run can afford them: not in quick contracts, not in a body-deletion copy.
 if (process.env.JSTACK_QUICK_CONTRACTS !== '1' && !in_deleted_run()) {
   const node = [process.env.JSTACK_STATECHART_NODE, process.execPath].find(typescriptNode);
-  check('a Node that runs TypeScript directly is available (JSTACK_STATECHART_NODE or this Node)', node);
+  check('a Node that runs TypeScript directly is available (JSTACK_STATECHART_NODE or this Node)', node, node ? String(node) : 'set JSTACK_STATECHART_NODE to a Node 22.18+ binary (see AGENTS.md)');
   const jar = process.env.TLA2TOOLS ?? '', java = process.env.JAVA || 'java';
-  check('TLA2TOOLS names tla2tools.jar 1.7.4 with the pinned sha256', existsSync(jar) && createHash('sha256').update(readFileSync(jar)).digest('hex') === TLC_SHA256, jar || 'TLA2TOOLS is unset');
+  check('TLA2TOOLS names tla2tools.jar 1.7.4 with the pinned sha256', existsSync(jar) && createHash('sha256').update(readFileSync(jar)).digest('hex') === TLC_SHA256, jar || 'TLA2TOOLS is unset; set it to tla2tools.jar 1.7.4 (see AGENTS.md)');
   check('Java runs for TLC', spawnSync(java, ['-version'], { encoding: 'utf8' }).status === 0, java);
   const dependencies = process.env.JSTACK_STATECHART_DEPENDENCIES ?? '';
   check('the disposable locked test environment is installed', existsSync(join(dependencies, 'fast-check', 'package.json')), dependencies || 'JSTACK_STATECHART_DEPENDENCIES is unset');

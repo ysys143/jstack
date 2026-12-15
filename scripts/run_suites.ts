@@ -27,6 +27,11 @@ export interface SuiteOptions {
    * this runner as a fixture do not inherit the caller's mode.
    */
   deferFloorParity?: boolean;
+  /**
+   * Waits for a suite's optional checkers. Its environment reaches only that
+   * suite; an `unmeasured` reason fails the suite without running it.
+   */
+  prepare?: (label: string) => Promise<{ env?: NodeJS.ProcessEnv; unmeasured?: string } | undefined>;
 }
 
 interface RunEnvironment { nodeVersion: string; platform: string; architecture: string }
@@ -183,6 +188,18 @@ function runMetaChecks(root: string, evidence: string, env: NodeJS.ProcessEnv, s
   return { checks, exitCode };
 }
 
+/**
+ * A run file that exits non-zero without printing a `[FAIL]` line (an uncaught throw, a missing
+ * optional environment) fails the suite while its own checks all pass. Without a line naming that
+ * run file, the suite verdict reads "N/N passed" next to FAIL and hides why it failed.
+ */
+export function crashNote(suite: string, status: number | null, text: string): string {
+  if (status === 0 || /^\[FAIL\]/m.test(text)) return '';
+  const lines = text.split('\n').map(line => line.trim()).filter(Boolean);
+  const reason = lines.find(line => /^(?:[A-Za-z]*Error|\[unmeasured\])/.test(line)) ?? lines.at(-1) ?? 'no output';
+  return `${text.endsWith('\n') || !text ? '' : '\n'}[FAIL] ${basename(suite)} exited ${status === null ? 'without a status (signal or timeout)' : `with code ${status}`} — ${reason}\n`;
+}
+
 function suiteVerdict(name: string, output: string, failed: boolean): string {
   const verdicts = output.trimEnd().split('\n').filter(line => !line.startsWith('@@jstack-suite-'));
   const failedVerdict = verdicts.filter(line => {
@@ -235,7 +252,8 @@ export function runSuites(options: SuiteOptions): number {
           runMs += elapsed(runStarted);
           const text = (result.stdout ?? '') + (result.stderr ?? '') + (result.error ? `\n[FAIL] suite process: ${result.error.message}\n` : '');
           const reserved = /^@@jstack-suite-/m.test(text);
-          const body = reserved ? text.replace(/^@@jstack-suite-/gm, '[invalid frame] ') : text;
+          const framed = reserved ? text.replace(/^@@jstack-suite-/gm, '[invalid frame] ') : text;
+          const body = framed + crashNote(suite, result.status, framed);
           output += `@@jstack-suite-begin\n${body}${body.endsWith('\n') ? '' : '\n'}@@jstack-suite-end ${reserved ? 2 : result.status ?? 2}\n`;
           if (reserved || result.status !== 0 || !parseMeasurement(text).green) failed = true;
         }
@@ -354,6 +372,8 @@ export async function runSuitesConcurrent(options: SuiteOptions, concurrency = 4
         let box = '';
         let output = '', failed = false, copyMs = 0, runMs = 0, cleanupMs = 0, status: number | null = 2;
         try {
+          const preparation = await options.prepare?.(label);
+          if (preparation?.unmeasured) throw new Error(`not measured: ${preparation.unmeasured}`);
           box = mkdtempSync(join(tmpdir(), 'jstack-suite-worker-'));
           const copy = join(box, 'jstack'), logs = join(box, 'evidence');
           mkdirSync(logs, { recursive: true });
@@ -364,7 +384,7 @@ export async function runSuitesConcurrent(options: SuiteOptions, concurrency = 4
           const result = await new Promise<{ status: number | null; output: string }>(resolveResult => {
             const selector = label.startsWith('skills/') ? basename(label) : label;
             const args = [join(copy, 'scripts/run_suites.js'), CHILD_FLAG, selector];
-            const child = spawn(process.execPath, args, { cwd: copy, env: { ...childIdentityEnv, JSTACK_RUNTIME_ROOT: copy, JSTACK_SUITE_EVIDENCE_DIR: logs, JSTACK_DELETION_TIMING_DIR: deletionTimingDir }, windowsHide: true });
+            const child = spawn(process.execPath, args, { cwd: copy, env: { ...childIdentityEnv, ...preparation?.env, JSTACK_RUNTIME_ROOT: copy, JSTACK_SUITE_EVIDENCE_DIR: logs, JSTACK_DELETION_TIMING_DIR: deletionTimingDir }, windowsHide: true });
             let text = '', bytes = 0, overflow = false;
             const receive = (data: Buffer) => {
               bytes += data.length;

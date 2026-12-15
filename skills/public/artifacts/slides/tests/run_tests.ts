@@ -85,7 +85,7 @@ import { spawnSync } from 'node:child_process';
 import { specialistStatus } from '../../../../../runtime/specialists.js';
 const environment = specialistStatus('deck', { home: process.env.JSTACK_SPECIALIST_HOME, root: dirname(SKILLS) });
 if (environment.state !== 'ready')
-    throw new Error('Set up the manifest-locked deck optional environment before running specialist contracts');
+    throw new Error('The manifest-locked deck optional environment is not ready (' + environment.state + '). Install it into a temporary home with `node dist/runtime/specialists.js setup deck --home <home>` and run with JSTACK_SPECIALIST_HOME=<home>; see AGENTS.md');
 const python = environment.python;
 function read(path: string): string { return readFileSync(path, 'utf8'); }
 function stripChars(text: string, chars: string): string { let a = 0, b = text.length; while (a < b && chars.includes(text[a]))

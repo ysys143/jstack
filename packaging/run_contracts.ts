@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /** Build and validate a disposable Git snapshot, preserving the user's index. */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { buildPackage } from './build.js';
 import { runSuitesConcurrent } from '../scripts/run_suites.js';
 import { isMain } from '../runtime/entry.js';
@@ -26,6 +28,98 @@ export function initializeSnapshot(runtime: string, env: NodeJS.ProcessEnv, hook
   git(['add', '.']);
   git(['-c', 'user.name=jstack validation', '-c', 'user.email=validation@example.invalid', 'commit', '-qm', 'test: bind disposable runtime snapshot']);
   return git(['rev-parse', 'HEAD']);
+}
+
+/** Optional checkers these suites need, provided in a disposable home unless the caller supplies them. */
+export const SPECIALIST_SUITES: Readonly<Record<string, string>> = { deck: 'deck', diagram: 'diagram-fonts', hwpx: 'hwpx' };
+export const TLC_URL = 'https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar';
+export const TLC_SHA256 = '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88';
+export interface SuitePreparation { env?: NodeJS.ProcessEnv; unmeasured?: string }
+export interface EnvironmentInstaller {
+  specialist(feature: string, home: string): Promise<void>;
+  tlc(destination: string): Promise<void>;
+  statechartNode(env: NodeJS.ProcessEnv): string | undefined;
+  java(env: NodeJS.ProcessEnv): boolean;
+}
+export interface SuiteEnvironments { owners: string[]; home?: string; prepare(label: string): Promise<SuitePreparation | undefined>; cleanup(): Promise<void> }
+
+const typescriptNode = (candidate: string): boolean => {
+  const run = spawnSync(candidate, ['--version'], { encoding: 'utf8', windowsHide: true });
+  const [major = 0, minor = 0] = (/^v(\d+)\.(\d+)/.exec(run.stdout ?? '') ?? []).slice(1).map(Number);
+  return run.status === 0 && ((major === 22 && minor >= 18) || (major === 23 && minor >= 6) || major > 23);
+};
+
+/**
+ * Installs into the given disposable home only; reads, never changes, Node versions already on this machine.
+ * The oldest qualifying nvm Node is preferred because CI runs statechart on Node 22.
+ */
+export function defaultInstaller(runtime: string, logs: string): EnvironmentInstaller {
+  return {
+    specialist: (feature, home) => new Promise((resolveSetup, rejectSetup) => {
+      const log = openSync(join(logs, `specialist-${feature}.log`), 'w');
+      const child = spawn(process.execPath, [join(runtime, 'runtime/specialists.js'), 'setup', feature, '--home', home], { stdio: ['ignore', log, log], windowsHide: true });
+      child.on('error', error => { closeSync(log); rejectSetup(error); });
+      child.on('close', status => { closeSync(log); if (status === 0) resolveSetup(); else rejectSetup(new Error(`specialists.js setup ${feature} exited ${status}; see specialist-${feature}.log in the evidence folder`)); });
+    }),
+    tlc: async destination => {
+      const response = await fetch(TLC_URL, { signal: AbortSignal.timeout(600_000) });
+      if (!response.ok) throw new Error(`download failed with HTTP ${response.status}`);
+      const bytes = Buffer.from(await response.arrayBuffer()), actual = createHash('sha256').update(bytes).digest('hex');
+      if (actual !== TLC_SHA256) throw new Error(`sha256 ${actual} differs from the pinned ${TLC_SHA256}`);
+      writeFileSync(destination, bytes);
+    },
+    statechartNode: env => {
+      const versions = join(env.NVM_DIR ?? join(homedir(), '.nvm'), 'versions/node');
+      const installed = existsSync(versions) ? readdirSync(versions).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(version => join(versions, version, 'bin/node')) : [];
+      return [process.execPath, ...installed, 'node'].find(candidate => (candidate === 'node' || existsSync(candidate)) && typescriptNode(candidate));
+    },
+    java: env => spawnSync(env.JAVA || 'java', ['-version'], { windowsHide: true }).status === 0,
+  };
+}
+
+/**
+ * Starts installing the selected suites' optional checkers into one disposable home, once per run.
+ * A caller's JSTACK_SPECIALIST_HOME, JSTACK_STATECHART_NODE or TLA2TOOLS is used as given.
+ * A failed install makes the suite unmeasured, which fails it; it never skips or passes.
+ */
+export function suiteEnvironments(selected: string[], env: NodeJS.ProcessEnv, installer: EnvironmentInstaller, quick = false): SuiteEnvironments {
+  const owners = (selected.length ? selected : [...Object.keys(SPECIALIST_SUITES), 'statechart'])
+    .filter(owner => owner in SPECIALIST_SUITES || (owner === 'statechart' && !quick));
+  const features = env.JSTACK_SPECIALIST_HOME ? [] : owners.filter(owner => owner in SPECIALIST_SUITES).map(owner => SPECIALIST_SUITES[owner]!);
+  const needsTlc = owners.includes('statechart') && !env.TLA2TOOLS;
+  const home = features.length || needsTlc ? mkdtempSync(join(tmpdir(), 'jstack-suite-home-')) : undefined;
+  const settle = (name: string, work: () => Promise<void>, started = performance.now()) => Promise.resolve().then(work).then(() => { console.log(`[environment] ${name} ready in ${((performance.now() - started) / 1000).toFixed(1)}s`); return undefined; }, (error: unknown) => error instanceof Error ? error.message : String(error));
+  // uv shares one Python and cache directory per home, so specialist setups run one after another.
+  const installs = new Map<string, Promise<string | undefined>>();
+  let chain: Promise<unknown> = Promise.resolve();
+  for (const feature of features) {
+    const result = chain.then(() => settle(feature, () => installer.specialist(feature, home!)));
+    installs.set(feature, result); chain = result;
+  }
+  const jar = needsTlc ? join(home!, 'tla2tools.jar') : env.TLA2TOOLS;
+  const tlc = needsTlc ? settle('tla2tools.jar', () => installer.tlc(jar!)) : Promise.resolve(undefined);
+  return {
+    owners, home,
+    async prepare(label) {
+      const owner = label.replace(/^skills\//, '');
+      if (!owners.includes(owner)) return undefined;
+      if (owner !== 'statechart') {
+        if (env.JSTACK_SPECIALIST_HOME) return {};
+        const feature = SPECIALIST_SUITES[owner]!, failure = await installs.get(feature);
+        return failure ? { unmeasured: `the ${feature} optional environment is missing; installing it into the disposable home failed: ${failure}` } : { env: { JSTACK_SPECIALIST_HOME: home } };
+      }
+      const node = env.JSTACK_STATECHART_NODE || installer.statechartNode(env);
+      if (!node) return { unmeasured: `no Node 22.18+ was found to run TypeScript directly (this Node is ${process.version}); set JSTACK_STATECHART_NODE` };
+      if (!installer.java(env)) return { unmeasured: `java does not run (${env.JAVA || 'java'}); TLC needs Java 11 or later` };
+      const failure = await tlc;
+      if (failure) return { unmeasured: `tla2tools.jar 1.7.4 is missing; downloading it into the disposable home failed: ${failure}` };
+      return { env: { JSTACK_STATECHART_NODE: node, TLA2TOOLS: jar } };
+    },
+    async cleanup() {
+      await Promise.all([...installs.values(), tlc]);
+      if (home) await rm(home, { recursive: true, force: true });
+    },
+  };
 }
 
 export interface ContractOptions { source: string; selected?: string[]; output?: string; planFile?: string; timingHistory?: string; quick?: boolean; followup?: boolean; deletion?: boolean }
@@ -119,6 +213,7 @@ export async function runContracts(options: ContractOptions): Promise<number> {
   // Inherited Git overrides must not redirect disposable operations to the source index.
   for (const key of Object.keys(env)) if (key.startsWith('GIT_')) delete env[key];
   let code = 2, head: string | null = null, failure: string | undefined;
+  let environments: SuiteEnvironments | undefined;
   try {
     head = initializeSnapshot(runtime, env, join(root, 'empty-hooks'));
     // Frozen reference headers can point to older blobs outside the current tree.
@@ -133,6 +228,8 @@ export async function runContracts(options: ContractOptions): Promise<number> {
       const copied=spawnSync('git',['hash-object','-w','--stdin'],{cwd:runtime,env,input:original.stdout,encoding:'utf8'});
       if(copied.status!==0||!copied.stdout.trim().startsWith(blob))throw new Error(`Frozen reference blob copy failed: ${blob}`);
     }
+    // Start the optional checkers first so their downloads overlap the locked npm installs below.
+    environments = suiteEnvironments(selected, env, defaultInstaller(runtime, root), options.quick);
     if (!selected.length || selected.includes('dashboard')) {
       const dependencyRoot = join(root, 'dashboard-build-environment'); mkdirSync(dependencyRoot);
       for (const file of ['package.json', 'package-lock.json']) cpSync(join(runtime, 'skills/dashboard', file), join(dependencyRoot, file));
@@ -158,9 +255,12 @@ export async function runContracts(options: ContractOptions): Promise<number> {
       if (result.status !== 0) throw new Error('Disposable contributor dependency installation failed');
       env.JSTACK_BUILD_DEPENDENCIES = join(dependencyRoot, 'node_modules');
     }
-    code = await runSuitesConcurrent({ root: runtime, selected, evidence: env.JSTACK_SUITE_EVIDENCE_DIR, env, inputFingerprint: built.sourceSha256, timingHistory: options.timingHistory, deferFloorParity: !options.deletion });
+    code = await runSuitesConcurrent({ root: runtime, selected, evidence: env.JSTACK_SUITE_EVIDENCE_DIR, env, inputFingerprint: built.sourceSha256, timingHistory: options.timingHistory, deferFloorParity: !options.deletion, prepare: environments.prepare });
   } catch (error) { failure = String(error); console.error(failure); }
   finally {
+    // The disposable home holds only downloaded checkers; evidence and logs stay under the output folder.
+    try { await environments?.cleanup(); }
+    catch (error) { code = 2; failure = `Disposable suite home cleanup failed: ${String(error)}`; console.error(failure); }
     const preserved = before === indexHash();
     if (!preserved) code = 2;
     writeFileSync(join(root, 'summary.json'), JSON.stringify({ schemaVersion: 2, package: built, skills: selected, selectionReason, validationMode: options.quick ? options.followup ? 'quick-followup' : 'quick' : options.deletion ? 'full' : 'full-no-deletion', exitCode: code, sourceIndexPreserved: preserved, deletionSkipped: env.JSTACK_SKIP_DELETION === '1', nodeVersion: process.version, platform: process.platform, architecture: process.arch, runtimeGitHead: head, failure }, null, 2) + '\n');
