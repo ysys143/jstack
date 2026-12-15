@@ -27,7 +27,7 @@ function packageHosts(value: unknown): readonly PackageHost[] {
   return ALL_HOSTS;
 }
 const COMPONENTS = ['cli', 'skills', 'runtime', 'scripts', 'tests', 'evals', 'contracts', 'packaging'];
-const TOP_ASSETS = ['README.md', 'CAPABILITIES.md', 'CHANGELOG.md', 'NOTICE.md', 'LICENSE'];
+const TOP_ASSETS = ['README.md', 'README.ko.md', 'CAPABILITIES.md', 'CHANGELOG.md', 'NOTICE.md', 'LICENSE'];
 const HOST_KINDS = ['bin', 'commands', 'agents', 'hooks', 'mods', 'output-styles'];
 // Codex reads these hook files through its manifest; Claude discovers hooks/hooks.json itself.
 const CODEX_HOOK_FILES = ['hooks/hooks.json', 'hooks/codex-hooks.json'];

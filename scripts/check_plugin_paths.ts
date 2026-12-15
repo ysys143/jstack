@@ -33,7 +33,7 @@ export const IGNORE: Rule[] = [
   ["^/\\.system_generated/logs/transcript\\.jsonl$", "Native AGY conversation logs belong to the selected profile", "^skills/recall/SKILL\\.agy\\.md$"],
   ["^agents/openai\\.yaml$", "Explicit invocation policy is generated beneath each native entry, outside the runtime payload", "^(?:contracts/skill-catalog\\.md|skills/host-audit/scripts/(?:analyze|inventory)\\.(?:js|ts))$"],
   ["^app\\.cjs$", "The SDLC release fixture creates this application in its temporary Git repository", "^runtime/fixtures/sdlc_release\\.(?:js|ts)$"],
-  ["^\\.(?:agents/plugins|claude-plugin)/marketplace\\.json$|^/\\.jstack/installation\\.json$|^ysys143-jstack-[0-9.]+(?:-staging)?\\.tgz$", "Installer-generated user registry, installation receipt and GitHub release npm archive", "^README\\.md$"],
+  ["^\\.(?:agents/plugins|claude-plugin)/marketplace\\.json$|^/\\.jstack/installation\\.json$|^ysys143-jstack-[0-9.]+(?:-staging)?\\.tgz$", "Installer-generated user registry, installation receipt and GitHub release npm archive", "^README(?:\\.ko)?\\.md$"],
   ["^/?\\.disk_cache/(?:disk_history\\.db|refresh\\.sh)$|^/?\\.jstack/state/disk-manager/memory\\.json$|^(?:profiles/disk-manager\\.json|state/disk-manager/(?:history\\.sqlite3|memory\\.json|collection\\.lock/owner\\.json)|logs/disk-manager/collector\\.log)$|^/absolute/backup/disk_history\\.db$|^Library/Containers/com\\.docker\\.docker$", "Disk-manager reads or creates these user state, legacy cache, backup and Docker paths", "^skills/disk-manager/(?:SKILL\\.md|references/installation\\.md|scripts/(?:memory|scheduler|storage)\\.js)$"],
   ["^/private/new-migration-plan\\.json$", "Private migration plan written to the explicit destination outside the package", "^skills/agent-maintenance/references/(?:claude|codex)-migration\\.md$"],
   ["^CODEX_HOME/config\\.toml$", "Selected Codex profile configuration, not a shipped file", "^skills/dashboard/SKILL\\.codex\\.md$"],
@@ -63,8 +63,8 @@ export const IGNORE: Rule[] = [
   ["^\\.cargo/config\\.toml$", "The lint recommendation reads the Cargo configuration of the user's project", "^runtime/project-hooks/advice\\.(?:js|ts)$"],
   ["^STYLE_GUIDE\\.md$|^subagents\\.yaml$", "DeepAgents examples explicitly author these user-project inputs", "^skills/deepagents/references/(?:tools-and-skills|api|subagents)\\.md$"],
   ["^/missing-fixture/file\\.json$|^hooks/validation-hook-template/validate_template\\.js$", "Validation template examples exercise a missing input and its copied installation path", "^skills/author/references/templates/validation-hook-template/(?:README\\.md|hooks\\.json)$"],
-  ["^/absolute/path/", "Installation example points to the user's supplied candidate tarball", "^README\\.md$"],
-  ["^docs/images/skill-map\\.svg$|^scripts/render_skill_map\\.ts$|^dist/scripts/render_skill_map\\.js$", "The README skill map and its generator live in the source repository and are not part of the payload", "^(?:README\\.md|CHANGELOG\\.md|scripts/render_skill_map\\.js)$"],
+  ["^/absolute/path/", "Installation example points to the user's supplied candidate tarball", "^README(?:\\.ko)?\\.md$"],
+  ["^docs/images/skill-map(?:\\.ko)?\\.svg$|^scripts/render_skill_map\\.ts$|^dist/scripts/render_skill_map\\.js$", "The README skill map and its generator live in the source repository and are not part of the payload", "^(?:README(?:\\.ko)?\\.md|CHANGELOG\\.md|scripts/render_skill_map\\.js)$"],
   ["^renderers/shared/(?:utils|text-fit)\\.mjs$", "Pinned archify source attribution, not embedded local source", "^skills/diagram/scripts/verify-text-width\\.(?:js|ts)$"],
   ["^scripts/(?:prescan|reconcile)\\.py$", "Immutable upstream taxonomy fixture retains the upstream script names", "^skills/humanize/tests/upstream-0\\.6\\.0/ai-tell-taxonomy\\.md$"],
   [".", "Canonical-library validators deliberately name source files and synthetic deletion fixtures", "^scripts/check_suite_lib_(?:behaviour|parity)\\.(?:js|ts)$"],
@@ -457,7 +457,7 @@ export const CMD_IGNORE: Rule[] = [
   ["^(?:stack|context|statechart)$", "Slash commands of the optional stack-viewer mod and of a skill, not package commands", "^(?:(?:CAPABILITIES|CHANGELOG)\\.md|mods/stack-viewer/README\\.md|skills/create-formal-verification-skill/SKILL\\.md)$"],
   ["^(?:context|plugin|name)$", "Built-in host commands and an explicit command-name placeholder", "^skills/host-audit/SKILL\\.md$"],
   ["^sdlc$", "Explicit SDLC activation token documented by its owning procedure and contract", "^(?:contracts/sdlc\\.md|skills/sdlc/(?:SKILL\\.md|references/run-protocol\\.md))$"],
-  ["^(?:plugin|plugins|hooks)$", "Built-in host management commands", "^(?:README\\.md|CHANGELOG\\.md|runtime/CLI-PATH\\.md|skills/disk-manager/references/installation\\.md)$"],
+  ["^(?:plugin|plugins|hooks)$", "Built-in host management commands", "^(?:README(?:\\.ko)?\\.md|CHANGELOG\\.md|runtime/CLI-PATH\\.md|skills/disk-manager/references/installation\\.md)$"],
   ["^resume$", "Built-in host session continuation command", "^skills/agent-maintenance/references/project-rename\\.md$"],
   ["^(?:status|statusline)$", "Built-in host status commands", "^(?:CAPABILITIES\\.md|skills/dashboard/SKILL(?:\\.(?:codex|agy))?\\.md|commands/dashboard-repair\\.md)$"],
   ["^tmp$", "Absolute temporary directory used in the disk-manager example", "^skills/disk-manager/SKILL\\.md$"],
@@ -544,7 +544,7 @@ export function checkPluginPaths(root:string,contributorRoot?:string,packageRoot
       const hostRules=/^skills\/host-audit\/references\/host-rules\.(?:md|json)$/.test(src);
       const contributorReference=!!contributorRoot&&(
         /^(?:contracts\/|packaging\/source-package(?:-lock)?\.json$)/.test(src)||
-        /^(?:AGENTS\.md|README\.md|packaging\/AGENTS\.package\.md)$/.test(src)&&ref.startsWith('dist/')||
+        /^(?:AGENTS\.md|README(?:\.ko)?\.md|packaging\/AGENTS\.package\.md)$/.test(src)&&ref.startsWith('dist/')||
         /UPSTREAM\.json$/.test(src)&&ref.endsWith('.ts')||
         /^scripts\/test_budget\.(?:js|ts)$/.test(src)&&ref==='dist/scripts/test_budget.js'||
         hostRules&&ref.startsWith('dist/')||
@@ -552,7 +552,7 @@ export function checkPluginPaths(root:string,contributorRoot?:string,packageRoot
       );
       let scopedBases:string[]=[];
       if(contributorRoot&&hostRules&&/^scripts\/(?:analyze|rules|types)\.ts$/.test(ref))scopedBases.push(sourcePath(contributorRoot,'skills/host-audit'));
-      if(packageRoot&&/^(?:README\.md|skills\/host-audit\/SKILL\.md)$/.test(src)) {
+      if(packageRoot&&/^(?:README(?:\.ko)?\.md|skills\/host-audit\/SKILL\.md)$/.test(src)) {
         const mounted=/^\/(?:jstack-marketplace\/)?plugins\/jstack\/(payload\/.+)$/.exec(ref);
         if(mounted&&fs.existsSync(path.join(packageRoot,mounted[1]!)))continue;
       }

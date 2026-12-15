@@ -22,6 +22,10 @@
       "target": "NOTICE.md"
     },
     {
+      "source": "README.ko.md",
+      "target": "README.ko.md"
+    },
+    {
       "source": "README.md",
       "target": "README.md"
     },
@@ -1564,6 +1568,10 @@
     {
       "source": "scripts/profile_measurements.test.ts",
       "target": "scripts/profile_measurements.test.ts"
+    },
+    {
+      "source": "scripts/readme_ko.test.ts",
+      "target": "scripts/readme_ko.test.ts"
     },
     {
       "source": "scripts/render_skill_map.test.ts",
