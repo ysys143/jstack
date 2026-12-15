@@ -14,6 +14,12 @@
 
 ### Changed
 
+- `dag-manager` ranks startable cards by the longest remaining chain of unfinished cards each one
+  releases, then by the earlier wave (stored `plan_wave`, else the computed display wave), then by
+  the previous topological and WBS order; cards with a recorded wait stay last. `ready`, `status`,
+  `WBS.md` and "지금 착수할 일" use this order. Only the order changes: `ready` still prints one ID
+  per line; the chain length is in `ready --chain`, `ready --json` (`ready_chain`), `status` and the
+  views. Waves stay a display plan and do not gate dispatch (#68).
 - `dag-manager`'s `WBS.html` DAG panel is a lane board: one horizontal lane per top-level WBS
   group (top-level tasks outside a group share one lane), columns from finished prerequisites
   through every wave (empty waves included). A chain of work runs along one row on straight
