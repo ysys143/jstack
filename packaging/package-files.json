@@ -3086,6 +3086,10 @@
       "target": "skills/dag-manager/guide/wave-plan/screenshots/after-dag.png"
     },
     {
+      "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/after-top.png",
+      "target": "skills/dag-manager/guide/wave-plan/screenshots/after-top.png"
+    },
+    {
       "source": "skills/public/workflow/dag-manager/guide/wave-plan/screenshots/after-wbs.png",
       "target": "skills/dag-manager/guide/wave-plan/screenshots/after-wbs.png"
     },

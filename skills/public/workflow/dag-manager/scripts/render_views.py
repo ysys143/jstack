@@ -87,22 +87,23 @@ STATUS_STYLE: dict[str, tuple[str, str, str, str]] = {
     "open": ("#ffffff", "#64748b", "열림", ""),
     "ready": ("#f0fdf4", "#15803d", "즉시 가능", "5,3"),
     "ready_gate": ("#fff6e6", "#b86214", "게이트 상정 가능", ""),
-    "waiting_gate": ("#fff6e6", "#b86214", "결정 대기", ""),
-    "blocked": ("#fef9c3", "#ca8a04", "차단/보류", ""),
+    "waiting_gate": ("#fff6e6", "#b86214", "승인 대기", ""),
+    "blocked": ("#fef9c3", "#ca8a04", "막힘", ""),
     "failed": ("#fef2f2", "#dc2626", "실패", ""),
     "cancelled": ("#f8fafc", "#94a3b8", "취소", "4,4"),
 }
 
-# Accents that are not a status: stale lane, current-wave column, hold band.
+# Accents that are not a status: current-wave column, held work, selection.
 ACCENT: dict[str, str] = {
-    "stale": "#dc2626",
-    "stale_badge_fill": "#fee2e2",
-    "stale_badge_text": "#991b1b",
     "current_fill": "#eff6ff",
     "current_group_fill": "#dbeafe",
-    "current_border": "#93c5fd",
     "current_text": "#1d4ed8",
     "current_header": "#2454a3",
+    "selected": "#4f46e5",
+    "selected_fill": "#eef2ff",
+    "header_from": "#102b2a",
+    "header_to": "#17453a",
+    "header_mark": "#a8e5ba",
     "hold_fill": "#fffbeb",
     "hold_border": "#fcd34d",
     "hold_label": "#ca8a04",
@@ -119,6 +120,8 @@ ACCENT: dict[str, str] = {
     "box_none_fill": "#f1f5f9",
     "box_none_border": "#cbd5e1",
     "box_none_text": "#475569",
+    "stale_badge_fill": "#fee2e2",
+    "stale_badge_text": "#991b1b",
 }
 
 # Every static label of the views. `{k}` wave number, `{n}` count, `{h}` idle hours, `{label}` hold kind.
@@ -126,24 +129,111 @@ UI_TEXT: dict[str, str] = {
     "wave_ok": "현재 Wave {k} · 불변식 통과",
     "wave_bad": "현재 Wave {k} · 불변식 위반 {n}건:",
     "wave_none": "계획 미저장 · 화면용 배치(폭 {w})",
+    "dag_wbs_col": "WBS",
     "dag_done_col": "완료된 선행",
     "dag_wave": "Wave {k}",
     "dag_wave_current": "Wave {k} · 현재",
     "dag_wave_past": "Wave {k} (지남)",
-    "dag_hold_band": "보류: {label} ({n}장)",
-    "dag_grid_title": "독립 활성 노드 ({n}개 · 열린 선행 간선 없음)",
+    "dag_wave_after": "이후",
     "dag_scope_active": "DAG: 활성 노드만 (전체 보기)",
     "dag_scope_all": "DAG: 전체 보기 (활성만 보기)",
+    "dag_hint": "카드를 누르면 앞 줄기는 주황, 뒤 줄기는 파랑",
+    "dag_hint_keys": "화살표 키로 열·레인 이동",
+    "dag_legend_open": "남은 선행",
+    "dag_legend_block": "멈춘 일이 막는 일",
+    "dag_count_ready": "즉시 {n}",
+    "dag_count_wip": "진행 {n}",
+    "dag_count_stuck": "막힘 {n}",
+    "dag_count_hold": "보류 {n}",
+    "dag_count_waiting": "대기 {n}",
+    "dag_lane_all_done": "전체 완료 {n}",
+    "dag_lane_loose": "그룹 없는 작업",
+    "dag_wave_before": "Wave {k} 전",
+    "dag_standalone": "단독 완료",
+    "state_done": "✓ 끝난 일이에요",
+    "state_failed": "✕ 실패했어요",
+    "state_blocked": "⏸ 막혀 있어요",
+    "state_decision": "⏸ 결정을 기다려요",
+    "state_schedule": "⏸ 일정을 기다려요",
+    "state_code": "⏸ 다른 코드가 반영되길 기다려요",
+    "state_hold": "⏸ 일부러 멈춰 두었어요",
+    "state_wip": "● 진행 중이에요",
+    "state_ready": "▶ 지금 시작할 수 있어요",
+    "state_ready_gate": "◆ 승인을 올릴 수 있어요",
+    "state_waits": "앞선 일 {n}개가 끝나야 시작할 수 있어요",
+    "state_idle": "대기 중이에요",
+    "detail_close": "닫기",
+    "detail_waits_for": "기다리는 것",
+    "detail_open_before": "앞선 일",
+    "detail_frees": "끝내면 바로 시작할 수 있는 일",
+    "detail_from": "앞에서 오는 일",
+    "detail_to": "뒤로 이어지는 일",
+    "detail_none": "없음",
+    "detail_only_this": "이것만 남음",
+    "detail_acceptance": "완료 기준",
+    "detail_notes": "메모",
+    "detail_evidence": "증거",
+    "detail_risk": "위험",
+    "detail_facts": "정보",
+    "fact_verifier": "검증자",
+    "fact_pr": "PR",
+    "fact_branch": "브랜치",
+    "fact_workspace": "작업 공간",
+    "fact_resources": "배타 자원",
+    "fact_area": "영역",
+    "fact_artifact": "산출물",
+    "fact_commit": "커밋",
+    "fact_approved": "승인",
+    "kind_verify": "검증",
+    "kind_gate": "게이트",
+    "kind_merge": "병합",
+    "kind_decision": "결정",
+    "wait_decision": "결정 대기",
+    "wait_schedule": "일정 대기",
+    "wait_code": "코드 반영 대기",
+    "wait_stuck": "막힘",
+    "wait_hold": "보류",
+    "kpi_failed": "실패",
+    "queue_title": "지금 착수할 일",
+    "queue_empty": "지금 바로 시작할 수 있는 일이 없어요",
+    "queue_current": "현재 Wave",
+    "queue_gate": "◆ 승인 올리기",
+    "queue_overlap": "앞 일과 겹쳐 착수",
+    "queue_clash": "같이 하면 자원 겹침: {r}",
     "stale_tag": "정체 {h}h",
+    "kpi_progress": "전체 진척률 (잎 기준)",
+    "kpi_ready": "즉시 착수 가능",
+    "kpi_wip": "진행 중",
+    "kpi_stale": "정체 의심",
+    "kpi_clash": "영역 겹침",
+    "kpi_gate": "승인 대기",
+    "kpi_blocked": "막힌 일",
+    "kpi_star": "별 모양 대기",
+    "kpi_decision": "결정",
+    "kpi_schedule": "일정",
+    "kpi_code": "코드 반영",
+    "kpi_stuck": "막힘",
+    "kpi_hold": "보류",
     "stale_unknown": "활동 시각 없음",
     "gantt_title": "WBS",
     "gantt_done": "완료",
     "gantt_wave": "W{k}",
     "gantt_wave_current": "W{k} · 현재",
-    "gantt_hold": "보류",
+    "gantt_hold": "Wave 미배정",
     "gantt_hide_done": "완료 항목 숨기기",
+    "hero_title": "WBS 진행 보드",
+    "hero_snapshot": "계획 기준",
+    "nav_label": "보기",
+    "nav_board": "진행 보드",
+    "nav_dag": "DAG·상세",
 }
 GANTT_FIXED_HEAD = ("WBS", "항목", "담당", "상태 · 진척")
+# Why a `blocked` card waits. `hold` wins; otherwise `waits_on.kind` picks the reason, and no record means "stuck".
+# Order is the display order of the KPI cards and the lane-head counts.
+WAIT_REASON_OF_KIND: dict[str, str] = {
+    "decision": "decision", "bundle": "decision", "schedule": "schedule", "embargo": "schedule", "code": "code",
+}
+WAIT_REASON_ORDER = ("decision", "schedule", "code", "stuck", "hold")
 # Order inside a wave column: running, startable, gate, waiting on predecessors, failed, blocked.
 CARD_RANK_ORDER = ("wip", "ready", "waiting_gate", "open", "failed", "blocked")
 # Longest allowed static UI string, in characters (see references/view-design.md).
@@ -163,16 +253,6 @@ def _fill_accent(css: str) -> str:
     return css
 
 
-def _legend_html() -> str:
-    swatches = (
-        ("#d97706", "■", "선행(upstream)"), ("#0284c7", "■", "후속(downstream)"),
-        (STATUS_STYLE["done"][1], "■", "완료"), (STATUS_STYLE["wip"][1], "■", "진행 중"),
-        (ACCENT["stale"], "■", "정체 의심(wip)"), (STATUS_STYLE["ready"][1], "┄", "즉시 가능(ready)"),
-        (STATUS_STYLE["waiting_gate"][1], "⬡", "게이트"),
-    )
-    return "\n".join(f'      <span><b style="color:{color}">{mark}</b> {label}</span>' for color, mark, label in swatches)
-
-
 def _dag_state(st: str, kind: str, is_ready: bool, is_ready_gate: bool) -> str:
     """Colour key of a DAG card (a gate-kind card uses the gate colours even while `open`)."""
     if st in ("done", "failed", "blocked", "wip"):
@@ -182,6 +262,42 @@ def _dag_state(st: str, kind: str, is_ready: bool, is_ready_gate: bool) -> str:
     if is_ready:
         return "ready"
     return st if st == "cancelled" else "open"
+
+
+def _wait_reason(node: dict[str, Any]) -> str:
+    """Why a `blocked` card waits (`wait_<reason>` label): held on purpose, a decision, a schedule, code, or unrecorded."""
+    if node.get("hold"):
+        return "hold"
+    return WAIT_REASON_OF_KIND.get((node.get("waits_on") or {}).get("kind") or "", "stuck")
+
+
+def _blocked_by_reason(by_id: dict[str, dict[str, Any]], info: dict[str, Any]) -> dict[str, list[str]]:
+    """Blocked leaves grouped by wait reason, in `WAIT_REASON_ORDER`, reasons with no card left out."""
+    groups: dict[str, list[str]] = {r: [] for r in WAIT_REASON_ORDER}
+    for t in info["troubled"]:
+        if t["status"] == "blocked":
+            groups[_wait_reason(by_id[t["id"]])].append(t["id"])
+    return {r: ids for r, ids in groups.items() if ids}
+
+
+def _status_word(node: dict[str, Any], status: str, ready: bool) -> str:
+    """The status label a leaf shows in the Gantt and the Markdown: the wait reason for `blocked` cards."""
+    if status == "blocked":
+        return _t("wait_" + _wait_reason(node))
+    return STATUS_STYLE["ready" if ready else status][2] if (ready or status in STATUS_STYLE) else status
+
+
+def _snapshot_time(value: str) -> str:
+    """Plan time in the header, in KST like the project boards: 2026.12.08 19:56 KST."""
+    try:
+        return wbs.parse_timestamp(value).astimezone(wbs.KST).strftime("%Y.%m.%d %H:%M") + " KST"
+    except ValueError:
+        return value
+
+
+def _text(value: Any) -> str:
+    """A display string for a free-text field that the file may hold as a number or leave out."""
+    return "" if value is None else str(value)
 
 
 def _stale_by_id(info: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -209,12 +325,6 @@ def _plan_summary(info: dict[str, Any]) -> tuple[str, bool | None]:
     if bad:
         return _t("wave_bad", k=plan["current"], n=len(bad)), False
     return _t("wave_ok", k=plan["current"]), True
-
-
-def _hold_label(data: dict[str, Any], info: dict[str, Any]) -> str:
-    by_id = {n["id"]: n for n in data.get("nodes") or []}
-    failed = any(wbs.normalize_status(by_id[x].get("status")) == "failed" for x in info["plan"]["hold"])
-    return "blocked·failed" if failed else "blocked"
 
 
 _MERMAID_CLASSES = (
@@ -288,6 +398,7 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
             rows.append({
                 "id": nid, "title": n.get("title", ""), "depth": depth, "group": False,
                 "owner": n.get("owner") or "", "status": st, "bar": key,
+                "word": _status_word(n, st, key == "ready"),
                 "col": cols.index(col_of(nid)), "closed": st in wbs.FINISHED_STATUSES,
                 "stale": stale.get(nid),
             })
@@ -304,6 +415,69 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
                 "span": (min(idx), max(idx)) if idx else None, "closed": closed and bool(lv),
             })
     return {"cols": cols, "current": cur, "rows": rows}
+
+
+def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], info: dict[str, Any]) -> str:
+    """"지금 착수할 일" (R1): startable cards and gates that can be raised, free ones first, then by wave and WBS order."""
+    by_id = {n["id"]: n for n in nodes}
+    lids = set(info["leaf_ids"])
+    if all(wbs.normalize_status(by_id[x].get("status") or "open") in wbs.FINISHED_STATUSES for x in lids if x in by_id):
+        return ""
+    plan = info["plan"]
+    order = {n["id"]: i for i, n in enumerate(nodes)}
+    gates = set(info["ready_gates"])
+    clash: dict[str, list[str]] = defaultdict(list)
+    for mc in info["ready_mutual_conflicts"]:
+        for x in mc["nodes"]:
+            clash[x].append(mc["resource"])
+
+    def top_title(nid: str) -> str:
+        root = nid
+        while pmap.get(root) and pmap[root] in by_id:
+            root = pmap[root]
+        return _t("dag_lane_loose") if root == nid else _text(by_id[root].get("title")) or root
+
+    def sort_key(nid: str) -> tuple[int, int, int]:
+        wave = plan["wave_of"].get(nid)
+        return (1 if by_id[nid].get("waits_on") else 0, 10**6 if wave is None else wave, order.get(nid, 0))
+
+    items: list[str] = []
+    for nid in sorted([*info["ready_tasks"], *info["ready_gates"]], key=sort_key):
+        n = by_id[nid]
+        wave = plan["wave_of"].get(nid)
+        is_cur = plan["stored"] and wave is not None and wave == plan["current"]
+        if nid in gates:
+            tag = _t("queue_gate")
+        elif is_cur:
+            tag = _t("queue_current")
+        else:
+            tag = _t("dag_wave", k=wave) if wave is not None else ""
+        notes: list[str] = []
+        w = n.get("waits_on") or {}
+        if w:
+            reason = WAIT_REASON_OF_KIND.get(w.get("kind") or "", "stuck")
+            notes.append(_t("wait_" + reason) + (f" · {_text(w.get('what'))}" if w.get("what") else ""))
+        piped = info["pipelined_ready"].get(nid)
+        if piped:
+            notes.append(_t("queue_overlap") + " · " + ", ".join(x.split("(")[0] for x in piped))
+        for r in clash.get(nid, []):
+            notes.append(_t("queue_clash", r=r))
+        note_html = "".join(f'<span class="rq-note">{_esc(x)}</span>' for x in notes)
+        owner = _text(n.get("owner"))
+        items.append(
+            f'<li><a class="rq-item{" wait" if w else ""}" href="#dagPanel" data-go="{_esc(nid)}">'
+            f'<span class="rq-meta"><b>{_esc(top_title(nid))}</b>'
+            f'<span class="rq-tag{" cur" if is_cur and nid not in gates else ""}">{_esc(tag)}</span></span>'
+            f'<span class="rq-title"><code>{_esc(nid)}</code> {_esc(_text(n.get("title")))}</span>'
+            + (f'<span class="rq-owner">{_esc(owner)}</span>' if owner else "")
+            + f"{note_html}</a></li>"
+        )
+    body = f'<ul class="rq-grid">{"".join(items)}</ul>' if items else f'<p class="rq-empty">{_esc(_t("queue_empty"))}</p>'
+    count = f' <span class="rq-n">{len(items)}</span>' if items else ""
+    return (
+        f'<section class="rq" id="readyQueue" aria-labelledby="rqTitle">'
+        f'<h2 id="rqTitle">{_esc(_t("queue_title"))}{count}</h2>{body}</section>'
+    )
 
 
 def _gantt_col_title(col: Any, cur: int | None) -> str:
@@ -333,7 +507,8 @@ def _gantt_markdown(data: dict[str, Any], info: dict[str, Any]) -> list[str]:
             row = [f"`{r['id']}`", f"{indent}**{_md_cell(r['title'])}**", _md_cell(r["owner"]), f"**{r['done']}/{r['total']}**"]
         else:
             cells[r["col"]] = "██"
-            status = f"`{r['status']}`" + (f" ({_stale_text(r['stale'])})" if r["stale"] else "")
+            status = f"`{r['status']}`" + (f" ({r['word']})" if r["status"] == "blocked" else "")
+            status += f" ({_stale_text(r['stale'])})" if r["stale"] else ""
             row = [f"`{r['id']}`", f"{indent}{_md_cell(r['title'])}", _md_cell(r["owner"]), status]
         lines.append("| " + " | ".join(row + cells) + " |")
     if hidden_leaves or hidden_groups:
@@ -374,24 +549,23 @@ def _gantt_html(data: dict[str, Any], info: dict[str, Any]) -> str:
                 f"{cells}</tr>"
             )
         else:
-            fill, border, word, dash_spec = STATUS_STYLE.get(r["bar"], STATUS_STYLE["open"])
+            fill, border, _label, dash_spec = STATUS_STYLE.get(r["bar"], STATUS_STYLE["open"])
+            word = r["word"]
             stale = r["stale"]
-            bar_cls = "g-bar" + (" g-stale" if stale else "")
             tip = _esc(f"{r['id']} {r['title']} · {word}" + (f" · {_stale_text(stale)}" if stale else ""))
             dash = "border-style:dashed;" if dash_spec else ""
             cells = "".join(
                 f'<td class="{cell_cls(i)}">'
-                + (f'<div class="{bar_cls}" title="{tip}" style="background:{fill};border-color:{border};{dash}"></div>' if i == r["col"] else "")
+                + (f'<div class="g-bar" title="{tip}" style="background:{fill};border-color:{border};{dash}"></div>' if i == r["col"] else "")
                 + "</td>"
                 for i in range(len(cols))
             )
-            tag = f' <span class="g-stale-tag">{_esc(_stale_text(stale))}</span>' if stale else ""
             rows.append(
                 f'<tr class="g-row g-leaf" data-done="{1 if r["closed"] else 0}" data-focus="{_esc(r["id"])}">'
                 f'<td class="g-id">{_esc(r["id"])}</td>'
                 f'<td class="g-t" style="padding-left:{pad_left}px">{title}</td>'
                 f'<td class="g-o">{_esc(r["owner"])}</td>'
-                f'<td class="g-p">{_esc(word)}{tag}</td>'
+                f'<td class="g-p">{_esc(word)}</td>'
                 f"{cells}</tr>"
             )
     return (
@@ -425,13 +599,31 @@ def _card_rank(st: str, nid: str, ready: set[str], ready_gates: set[str]) -> int
 
 
 _EXTRA_CSS = """
+/* "지금 착수할 일" (R1) */
+.rq { margin: 0 0 16px; }
+.rq h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 18px; }
+.rq-n { font-size: 13px; font-weight: 700; color: #fff; background: @border_ready@; border-radius: 999px; padding: 1px 9px; }
+.rq-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.rq-item { display: block; height: 100%; box-sizing: border-box; padding: 11px 14px 12px; background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid @border_ready@; border-radius: 10px; color: inherit; text-decoration: none; }
+.rq-item:hover, .rq-item:focus-visible { border-color: @border_ready@; background: @fill_ready@; outline: none; }
+.rq-item.wait { border-left-color: @border_blocked@; }
+.rq-item.wait:hover, .rq-item.wait:focus-visible { border-color: @border_blocked@; background: @fill_blocked@; }
+.rq-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: @muted@; }
+.rq-meta b { color: #334155; font-weight: 700; }
+.rq-tag { white-space: nowrap; }
+.rq-tag.cur { color: @current_text@; font-weight: 700; }
+.rq-title { display: block; margin: 5px 0 3px; font-weight: 700; font-size: 15px; line-height: 1.4; color: #0f172a; }
+.rq-title code { font-size: 13px; color: @muted@; margin-right: 2px; }
+.rq-owner { display: block; font-size: 13px; color: @muted@; }
+.rq-note { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.4; color: #92400e; }
+.rq-empty { margin: 0; color: @muted@; font-size: 14px; }
 details.panel > summary { cursor: pointer; list-style: none; }
 details.panel > summary::-webkit-details-marker { display: none; }
-details.panel > summary h2 { display: inline; margin: 0; font-size: 16px; }
+details.panel > summary h2 { display: inline; margin: 0; font-size: 17px; }
 details.panel > summary::before { content: "▾ "; color: var(--muted); }
 details.panel:not([open]) > summary::before { content: "▸ "; }
 .dag-controls { margin: 8px 0; }
-.wave-box { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; border: 1px solid; }
+.wave-box { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 14px; border: 1px solid; }
 .wave-box ul { margin: 6px 0 0; padding-left: 18px; }
 .wb-ok { background: @box_ok_fill@; border-color: @box_ok_border@; color: @box_ok_text@; }
 .wb-bad { background: @box_bad_fill@; border-color: @box_bad_border@; color: @box_bad_text@; }
@@ -442,8 +634,8 @@ details.panel:not([open]) > summary::before { content: "▸ "; }
 .dag-wrap::-webkit-scrollbar-track, .dag-topscroll::-webkit-scrollbar-track, .wc-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
 .dag-topscroll { margin-bottom: 4px; }
 .dag-topscroll > div { height: 1px; }
-.g-toggle { display: inline-block; margin: 8px 0; font-size: 12px; color: #475569; }
-.g-table { border-collapse: collapse; font-size: 12.5px; min-width: 100%; }
+.g-toggle { display: inline-block; margin: 8px 0; font-size: 13px; color: #475569; }
+.g-table { border-collapse: collapse; font-size: 13.5px; min-width: 100%; }
 .g-table th { background: #e2e8f0; color: #1e293b; font-weight: 700; padding: 6px 8px; border: 1px solid #cbd5e1; white-space: nowrap; position: static; }
 .g-table th.g-cur { background: @current_header@; color: #fff; }
 .g-table td { border: 1px solid #e2e8f0; padding: 3px 8px; white-space: nowrap; height: 26px; vertical-align: middle; }
@@ -456,21 +648,101 @@ details.panel:not([open]) > summary::before { content: "▸ "; }
 .g-leaf { cursor: pointer; }
 .g-leaf:hover td { background: @row_hover@; }
 .g-bar { height: 16px; margin: 0 3px; border: 1.5px solid; border-radius: 4px; }
-.g-bar.g-stale { outline: 2px solid @stale@; outline-offset: 1px; }
 .g-bar.g-grp { background: @edge@; border-color: @muted@; height: 8px; margin: 0; border-radius: 0; }
 .g-bar.g-grp.g-l { margin-left: 3px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
 .g-bar.g-grp.g-r { margin-right: 3px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
 .g-p { color: #475569; }
 .g-pb { display: inline-block; width: 46px; height: 6px; background: #e2e8f0; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 .g-pb > span { display: block; height: 100%; background: @border_done@; border-radius: 3px; }
-.g-stale-tag, .b-stale { display: inline-block; font-size: 11px; font-weight: 700; color: @stale_badge_text@; background: @stale_badge_fill@; border: 1px solid @stale@; border-radius: 99px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
 .wbs-chart:not(.g-showdone) tr[data-done="1"] { display: none; }
 tr.leaf.flash td { background: #fef08a; }
 .mb-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; }
-.mb-grid h3 { font-size: 13px; margin: 0 0 6px; }
+.mb-grid h3 { font-size: 14px; margin: 0 0 6px; }
 .mb-grid ul { margin: 0; padding-left: 18px; }
-.mb-grid li { margin: 4px 0; line-height: 1.5; font-size: 13px; }
+.mb-grid li { margin: 4px 0; line-height: 1.5; font-size: 14px; }
 @media (max-width: 900px) { .mb-grid { grid-template-columns: 1fr; } }
+.lane-head { position: sticky; top: 0; z-index: 6; background: #fbfdff; overflow: hidden; border: 1px solid #eef2f6; border-bottom: 0; border-radius: 8px 8px 0 0; box-shadow: 0 6px 8px -8px rgba(15,23,42,.18); }
+.lane-head + .dag-wrap { border-top: 0; border-radius: 0 0 8px 8px; }
+.lane-head .lh-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 16px 0; font-size: 12px; color: @edge@; }
+.lane-head .lh-legend { display: inline-flex; gap: 16px; white-space: nowrap; }
+.lane-head .lh-legend span { display: inline-flex; align-items: center; gap: 7px; color: @subtext@; }
+.lane-head .lh-legend b { display: inline-block; width: 18px; border-radius: 2px; }
+.lane-head .lh-cols { overflow: hidden; }
+svg.lanes .card-body { filter: drop-shadow(0 1px 2px rgba(15,23,42,.07)); transition: stroke .12s; }
+svg.lanes .node-g:hover .card-body { stroke: #cbd5e1; }
+svg.lanes .node-g:hover rect.done-card { stroke: #7fbf9a; }
+svg.lanes .edge-halo { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+svg.lanes .edge-p { fill: none; stroke: @muted@; stroke-width: 2; marker-end: url(#laOpen); stroke-linecap: round; stroke-linejoin: round; }
+svg.lanes .edge-p.sat { stroke: #7fbf9a; stroke-width: 1.75; marker-end: url(#laDone); }
+svg.lanes .edge-p.block { stroke: @border_blocked@; stroke-width: 2.5; marker-end: url(#laBlock); }
+svg.lanes .edge-p.xlane { opacity: .3; }
+svg.lanes .edge-p.block.xlane { opacity: .5; }
+svg.lanes .edge-p.up { stroke: #d97706; stroke-width: 3; opacity: 1; marker-end: url(#laUp); }
+svg.lanes .edge-p.down { stroke: #0284c7; stroke-width: 3; opacity: 1; marker-end: url(#laDown); }
+svg.lanes .edge-p.dim, svg.lanes .edge-p.xlane.dim { opacity: .08; }
+svg.lanes .done-stub { fill: none; stroke: #7fbf9a; stroke-width: 1.75; stroke-linecap: round; transition: opacity .15s; }
+svg.lanes .done-stub.up { stroke: #d97706; stroke-width: 3; }
+svg.lanes .done-stub.down { stroke: #0284c7; stroke-width: 3; }
+svg.lanes .done-stub.dim { opacity: .08; }
+svg.lanes .node-g.dim { opacity: .2; }
+svg.lanes .node-g.sel rect.card-body, svg.lanes .node-g.sel rect.done-card { stroke: @selected@ !important; stroke-width: 2.5px !important; filter: drop-shadow(0 0 1px @selected@) drop-shadow(0 0 8px @selected@73); }
+svg.lanes .node-g.sel rect.card-body { fill: @selected_fill@; }
+svg.lanes .node-g.up rect.card-body, svg.lanes .node-g.up rect.done-card { stroke: #d97706 !important; stroke-width: 1.5px !important; }
+svg.lanes .node-g.down rect.card-body, svg.lanes .node-g.down rect.done-card { stroke: #0284c7 !important; stroke-width: 1.5px !important; }
+svg.lanes .node-g rect.stripe, svg.lanes .node-g rect.badge, svg.lanes .node-g rect.wait-mark { stroke-width: 0 !important; }
+#laneFrozen .fz-edge, #laneFrozenHead .fz-edge { opacity: 0; transition: opacity .15s; }
+.dag-wrap.scrolled #laneFrozen .fz-edge, .lane-head.scrolled #laneFrozenHead .fz-edge { opacity: 1; }
+.dag-wrap.scrolled #laneFrozen > rect:first-child, .lane-head.scrolled #laneFrozenHead > rect:first-child { filter: drop-shadow(6px 0 6px rgba(15,23,42,.07)); }
+.dag-wrap.can-pan { cursor: grab; }
+.dag-wrap.grabbing { cursor: grabbing; user-select: none; }
+body.lane-detail-open { padding-right: 360px; }
+.lane-detail { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; overflow-y: auto; background: #fff; border-left: 1px solid #e2e8f0; box-shadow: -12px 0 32px rgba(15,23,42,.08); z-index: 40; padding: 18px 20px 28px; font-size: 14px; line-height: 1.55; color: #0f172a; }
+.lane-detail[hidden] { display: none; }
+.lane-detail i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.lane-detail .ld-top { display: flex; align-items: center; gap: 8px; }
+.lane-detail .ld-id { font-weight: 700; color: @muted@; font-variant-numeric: tabular-nums; }
+.lane-detail .ld-st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: @subtext@; background: @row_hover@; border: 1px solid #e2e8f0; border-radius: 999px; padding: 1px 9px; }
+.lane-detail .ld-x { margin-left: auto; border: 0; background: transparent; font-size: 22px; line-height: 1; color: @edge@; cursor: pointer; padding: 0 2px; }
+.lane-detail .ld-x:hover { color: #0f172a; }
+.lane-detail .ld-title { font-size: 17px; font-weight: 700; margin: 8px 0 12px; line-height: 1.4; }
+.lane-detail .ld-meta { color: @muted@; font-size: 13.5px; margin: -6px 0 14px; }
+.lane-detail .ld-dot { margin: 0 6px; color: #cbd5e1; }
+.lane-detail .ld-state { border: 1px solid #e2e8f0; background: @row_hover@; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+.lane-detail .ld-head { font-weight: 700; font-size: 14.5px; color: #334155; }
+.lane-detail .ld-state.stuck { background: @hold_fill@; border-color: @hold_border@; }
+.lane-detail .ld-state.stuck .ld-head { color: #92400e; }
+.lane-detail .ld-state.ready, .lane-detail .ld-state.done { background: @fill_ready@; border-color: #bbf7d0; }
+.lane-detail .ld-state.ready .ld-head, .lane-detail .ld-state.done .ld-head { color: @box_ok_text@; }
+.lane-detail .ld-state.wip { background: @fill_wip@; border-color: #bfdbfe; }
+.lane-detail .ld-state.wip .ld-head { color: #1e40af; }
+.lane-detail .ld-body { margin-top: 6px; color: @subtext@; }
+.lane-detail .ld-lbl { display: block; font-size: 12.5px; color: @edge@; font-weight: 600; margin-bottom: 1px; }
+.lane-detail .ld-free { margin-top: 9px; padding-top: 9px; border-top: 1px dashed rgba(15,23,42,.14); }
+.lane-detail .ld-chip { display: inline-block; border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 1px 10px; margin: 4px 6px 0 0; font: 600 13px system-ui, -apple-system, sans-serif; color: #334155; cursor: pointer; font-variant-numeric: tabular-nums; }
+.lane-detail .ld-chip:hover { border-color: @muted@; color: #0f172a; }
+.lane-detail .ld-flow { background: @row_hover@; border: 1px solid #eef2f6; border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+.lane-detail .ld-sec { font-size: 13px; font-weight: 700; color: @muted@; margin: 2px 2px 6px; }
+.lane-detail .ld-sec span { color: @edge@; font-weight: 600; margin-left: 4px; }
+.lane-detail .ld-item { display: grid; grid-template-columns: 10px auto 1fr auto; gap: 8px; align-items: baseline; width: 100%; text-align: left; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; padding: 7px 10px; margin: 0 0 6px; cursor: pointer; font: inherit; color: #334155; }
+.lane-detail .ld-item:hover { border-color: @edge@; }
+.lane-detail .ld-item.done { background: #f6fbf8; border-color: #e3f1e8; color: @muted@; }
+.lane-detail .ld-ck { color: @border_done@; font-size: 13px; line-height: 1; }
+.lane-detail .ld-iid { font-weight: 700; color: @muted@; font-variant-numeric: tabular-nums; }
+.lane-detail .ld-it { min-width: 0; }
+.lane-detail .ld-it em { display: inline-block; margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 700; color: @box_ok_text@; background: #dcfce7; border-radius: 999px; padding: 0 7px; }
+.lane-detail .ld-is { font-size: 12.5px; color: @edge@; white-space: nowrap; }
+.lane-detail .ld-arrow { text-align: center; color: @edge@; font-size: 14px; line-height: 1; margin: 2px 0 6px; }
+.lane-detail .ld-self { display: grid; grid-template-columns: 8px auto 1fr; gap: 8px; align-items: baseline; background: #0f172a; color: #fff; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-weight: 600; }
+.lane-detail .ld-self .ld-iid { color: #cbd5e1; }
+.lane-detail .ld-none { color: @edge@; font-size: 13px; padding: 2px 2px 8px; }
+.lane-detail .ld-sec2 { padding: 12px 0; border-top: 1px solid #f1f5f9; }
+.lane-detail .ld-sec2 h4 { margin: 0 0 6px; font-size: 13px; color: @edge@; font-weight: 700; }
+.lane-detail .ld-sec2 p { margin: 0; color: #334155; white-space: pre-wrap; }
+.lane-detail .ld-sec2 ul { margin: 0; padding-left: 18px; color: #334155; }
+.lane-detail .ld-sec2 li { margin: 3px 0; }
+.lane-detail .ld-sec2 dl { display: grid; grid-template-columns: 78px 1fr; gap: 6px 10px; margin: 0; }
+.lane-detail .ld-sec2 dt { color: @edge@; font-size: 13px; }
+.lane-detail .ld-sec2 dd { margin: 0; color: #334155; word-break: break-all; }
 """
 
 _ROOT_STATUS_VARS = _fill_accent(
@@ -482,147 +754,851 @@ _ROOT_STATUS_VARS = _fill_accent(
 _JS_RENDER_DAG = r"""
 const UI = DATA.ui, STYLE = DATA.style, ACCENT = DATA.accent;
 const T = (key, vars = {}) => UI[key].replace(/\{(\w+)\}/g, (_, name) => vars[name]);
+// A blocked card says why it waits (W1); other cards use the status table label.
+const stateLabel = n => n.state === "blocked" && n.reason ? T("wait_" + n.reason) : (STYLE[n.state] || STYLE.open).label;
+
+// Lane board. One lane per top-level WBS group; columns run 완료된 선행 → Wave 0 → Wave 1 …
+// Status colours come from the status table (STYLE); the rest are neutral inks and the finished-work greens below.
+const INK = { strong: "#0f172a", body: ACCENT.subtext, soft: ACCENT.muted, faint: ACCENT.edge, hair: "#e2e8f0", hairSoft: "#eef2f6", board: "#fbfdff", chip: "#f1f5f9" };
+const EDGE = { open: ACCENT.muted, done: "#7fbf9a", block: STYLE.blocked.border, up: "#d97706", down: "#0284c7" };
+const DONE_INK = { line: "#a9d6bb", ink: "#1f3b2d", fill2: "#f2f9f5", line2: "#d2eadb", id2: "#5c9c78", ink2: "#4b6355" };
+const LANE_FONT = 'system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+const laneIsWide = ch => /[\u1100-\u11FF\u2E80-\u303F\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uA960-\uA97F\uAC00-\uD7AF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(ch);
+const laneGuessW = (ch, fs) => /[\u200D\uFE0E\uFE0F]/.test(ch) ? 0 : laneIsWide(ch) ? fs * 0.98 : /\p{Extended_Pictographic}/u.test(ch) ? fs * 1.25
+  : /[WM@%&]/.test(ch) ? fs * 0.95 : /[A-Z#]/.test(ch) ? fs * 0.7 : /[\s.,·:]/.test(ch) ? fs * 0.32 : fs * 0.58;
+// In a browser every character is measured once (bold, the widest weight used) so any script fits; elsewhere the guess above.
+const laneCtx = (() => { try { const c = document.createElement("canvas").getContext("2d"); return c && c.measureText ? c : null; } catch (_) { return null; } })();
+const laneWidths = new Map();
+const laneCharW = (ch, fs) => {
+  if (!laneCtx) return laneGuessW(ch, fs);
+  const key = fs + "|" + ch;
+  let w = laneWidths.get(key);
+  if (w === undefined) { laneCtx.font = `700 ${fs}px ${LANE_FONT}`; w = laneCtx.measureText(ch).width; laneWidths.set(key, w); }
+  return w;
+};
+const textW = (s, fs) => [...String(s ?? "")].reduce((w, ch) => w + laneCharW(ch, fs), 0);
+function fitText(s, maxPx, fs) {
+  let w = 0;
+  s = String(s ?? "");
+  const chars = [...s];
+  for (let i = 0; i < chars.length; i++) {
+    w += laneCharW(chars[i], fs);
+    if (w > maxPx) return [chars.slice(0, i).join(""), chars.slice(i).join("")];
+  }
+  return [s, ""];
+}
+// Ids are the one thing shortened: a long id ends in "…" and the tooltip keeps it whole.
+const clipText = (s, maxPx, fs) => {
+  s = String(s ?? "");
+  return textW(s, fs) <= maxPx ? s : fitText(s, Math.max(0, maxPx - textW("…", fs)), fs)[0] + "…";
+};
+// Wrap without ever cutting text: break after a space or separator, never inside a Latin word or number when a break exists.
+function wrapLines(text, firstMax, restMax, fs) {
+  const out = [];
+  let rest = String(text ?? ""), max = firstMax;
+  while (rest) {
+    let [line, r] = fitText(rest, max, fs);
+    if (!line) { line = [...rest][0]; r = rest.slice(line.length); }
+    if (r) {
+      let cut = -1;
+      for (let i = line.length - 1; i > 0; i--) if (/[\s·\/,\-]/.test(line[i - 1])) { cut = i; break; }
+      const midWord = /[A-Za-z0-9]/.test(line[line.length - 1]) && /[A-Za-z0-9]/.test(r[0]);
+      if (cut > 0 && (cut > line.length * 0.4 || midWord)) { r = line.slice(cut) + r; line = line.slice(0, cut).trimEnd(); }
+    }
+    out.push(line);
+    rest = r.trimStart();
+    max = restMax;
+  }
+  return out.length ? out : [""];
+}
+const waitWhat = n => String((n.waitsOn && typeof n.waitsOn === "object" && n.waitsOn.what) || "");
+const laneTop = id => { let top = id, p = BY_ID[id].parent; while (p) { top = p; p = BY_ID[p] ? BY_ID[p].parent : ""; } return top; };
+// Lane of a card: its top-level group; top-level tasks outside any group share the lane "".
+const laneKey = id => { const t = laneTop(id); return BY_ID[t] && BY_ID[t].isGroup ? t : ""; };
+const laneName = g => (g === "" ? T("dag_lane_loose") : BY_ID[g] && BY_ID[g].isGroup ? BY_ID[g].title : g);
+const detailOpen = () => !!(document.body && document.body.classList && document.body.classList.contains("lane-detail-open"));
 
 function renderDag() {
   const btn = document.getElementById("btnDagScope");
   btn.textContent = T(dagActiveOnly ? "dag_scope_active" : "dag_scope_all");
+  const PLAN = DATA.plan;
+  const wrap = document.getElementById("dagWrap");
+  const FS = { title: 13, tlh: 17, id: 11, owner: 11, lane: 15, head: 13, row: 12.5 };
 
-  let visible = LEAVES;
-  if (dagActiveOnly) {
-    const keep = new Set();
-    for (const n of LEAVES) {
-      if (n.status !== "done" && n.status !== "cancelled") {
-        keep.add(n.id);
-        for (const e of n.after) keep.add(e.id);
+  const laneIds = [], laneOf = {};
+  for (const n of LEAVES.slice().sort((a, b) => a.order - b.order)) {
+    const g = laneKey(n.id);
+    laneOf[n.id] = g;
+    if (!laneIds.includes(g)) laneIds.push(g);
+  }
+
+  // Columns: every wave from the first to the last (the current one included). A blocked card sits one column after
+  // its latest unfinished predecessor; when that is not before the earliest card waiting on it, it gets a column of
+  // its own just before that card's wave ("Wave k 전"). Positions are wave indexes, fractional for those columns.
+  const waveSet = new Set(LEAVES.filter(n => n.col === "wave").map(n => n.wave));
+  if (PLAN.stored && Number.isInteger(PLAN.current)) waveSet.add(PLAN.current);
+  const wk = [...waveSet].sort((a, b) => a - b);
+  const waveKeys = wk.length ? Array.from({ length: wk[wk.length - 1] - wk[0] + 1 }, (_, i) => wk[0] + i) : [];
+  const at = {}, waitAt = {};
+  for (const n of LEAVES) if (n.col === "wave") at[n.id] = waveKeys.indexOf(n.wave);
+  const firstWaiter = id => {
+    if (waitAt[id] !== undefined) return waitAt[id];
+    waitAt[id] = Infinity;
+    let m = Infinity;
+    for (const sid of DOWN[id] || []) {
+      const q = BY_ID[sid];
+      if (q && q.col === "wave") m = Math.min(m, at[sid]);
+      else if (q && q.col === "hold") m = Math.min(m, firstWaiter(sid));
+    }
+    return (waitAt[id] = m);
+  };
+  const holdAt = id => {
+    if (at[id] !== undefined) return at[id];
+    at[id] = 0;
+    let lo = -1;
+    for (const e of BY_ID[id].after) {
+      const q = BY_ID[e.id];
+      if (q && !q.isGroup && q.col !== "done") lo = Math.max(lo, holdAt(e.id));
+    }
+    const next = Math.floor(lo) + 1, hi = firstWaiter(id);
+    return (at[id] = next < hi || hi <= lo ? next : (lo + hi) / 2);
+  };
+  const posSet = new Set(waveKeys.map((_, i) => i));
+  for (const n of LEAVES) if (n.col === "hold") posSet.add(holdAt(n.id));
+  const colPos = [...posSet].sort((a, b) => a - b);
+  const colIdx = {};
+  for (const n of LEAVES) if (n.col !== "done") colIdx[n.id] = colPos.indexOf(at[n.id]);
+  const nCols = Math.max(1, colPos.length);
+
+  // With the detail panel open the board uses a tighter grid so every column stays on screen.
+  const NARROW = detailOpen();
+  const pad = 16, headW = NARROW ? 132 : 176, doneW = NARROW ? 212 : 236, colGap = NARROW ? 32 : 40, rowGap = 16, lanePadY = 24;
+  const avail = Math.max(900, (wrap.clientWidth || 1400) - 28);
+  const fixed = pad * 2 + headW + doneW + colGap + 8;
+  // Cards fill the view when every wave fits at 160px or more; otherwise they keep a readable width and the board scrolls.
+  const fit = Math.floor((avail - fixed + colGap) / nCols) - colGap;
+  const cardW = Math.min(244, fit >= 160 ? fit : NARROW ? 168 : 190);
+  const doneX = pad + headW;
+  const colX = i => doneX + doneW + colGap + i * (cardW + colGap);
+  // A board narrower than the view still spans it, so lane rules run to the edge.
+  const svgW = Math.max(colX(nCols) - colGap + pad + 8, wrap.clientWidth || 0);
+  // Only the WBS column stays put; the finished column scrolls with the waves.
+  const FROZEN_W = doneX;
+
+  // Card layout: id and status, title, what it waits for, cards in other groups, owner. Nothing is cut.
+  // Card measurements: side padding, header row, first title baseline, wait note, links, owner.
+  const CM = { px: 12, idY: 20, badgeY: 7, badgeH: 18, badgeFs: 11, titleY: 42, waitFs: 11.5, waitLh: 15.5, refFs: 11, refLh: 15, ownerLh: 14.5, minH: 66 };
+  const info = {};
+  for (const n of LEAVES) {
+    if (n.col === "done") continue;
+    const st = STYLE[n.state] || STYLE.open;
+    const inner = cardW - 2 * CM.px;
+    const titleLines = wrapLines(n.title, inner, inner, FS.title);
+    let bottom = CM.titleY + (titleLines.length - 1) * FS.tlh;
+    let wait = null;
+    if (waitWhat(n)) {
+      const whatLines = wrapLines(waitWhat(n), inner - 8, inner - 8, CM.waitFs);
+      wait = { whatLines, top: bottom + 6 };
+      bottom = wait.top + 7 + (whatLines.length - 1) * CM.waitLh;
+    }
+    const other = id => BY_ID[id] && !BY_ID[id].isGroup && laneOf[id] !== laneOf[n.id];
+    const refs = [
+      ...n.after.map(e => e.id).filter(other).map(id => ({ id, dir: "in", block: BY_ID[id].col === "hold", done: BY_ID[id].col === "done" })),
+      ...(DOWN[n.id] || []).filter(id => other(id) && BY_ID[id].col !== "done").map(id => ({ id, dir: "out", block: n.col === "hold" })),
+    ];
+    const refLines = [];
+    if (refs.length) bottom += 4;
+    for (const r of refs) {
+      const lead = (r.dir === "in" ? "← " : "→ ") + r.id + "  ", leadW = textW(lead, CM.refFs), name = laneName(laneOf[r.id]);
+      if (inner - leadW >= 56) {
+        wrapLines(name, inner - leadW, inner - leadW, CM.refFs).forEach((line, i) => {
+          bottom += CM.refLh; refLines.push({ r, lead: i ? "" : lead, indent: i ? leadW : 0, line, y: bottom });
+        });
+      } else {
+        bottom += CM.refLh; refLines.push({ r, lead: clipText(lead.trimEnd(), inner, CM.refFs) + "  ", indent: 0, line: "", y: bottom });
+        wrapLines(name, inner - 12, inner - 12, CM.refFs).forEach(line => { bottom += CM.refLh; refLines.push({ r, lead: "", indent: 12, line, y: bottom }); });
       }
     }
-    visible = LEAVES.filter(n => keep.has(n.id));
-    if (!visible.length) visible = LEAVES.slice(0, 30);
+    const ownerLines = n.owner ? wrapLines(n.owner, inner, inner, FS.owner) : [];
+    const h = Math.max(CM.minH, bottom + 10 + ownerLines.length * CM.ownerLh + 6);
+    info[n.id] = { st, titleLines, wait, refLines, ownerLines, h };
   }
 
-  const visSet = new Set(visible.map(n => n.id));
-  const hasVisibleEdges = visible.some(n => n.after.some(e => visSet.has(e.id)));
-  const boxW = 204, boxH = 54, gapX = 44, gapY = 14, pad = 22;
-  const PLAN = DATA.plan;
-  const byRank = (a, b) => (a.rank - b.rank) || (a.order - b.order);
-  const pos = {};
-  let svgW = 680, svgH = 180;
-  let waveHeaders = "";
-
-  if (!PLAN.stored && !hasVisibleEdges && visible.length > 6) {
-    // Compact grid when no plan is stored and nothing is connected (avoids one very tall column).
-    const perRow = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(visible.length))));
-    const rowsN = Math.ceil(visible.length / perRow);
-    svgW = Math.max(680, pad * 2 + perRow * (boxW + 18));
-    svgH = Math.max(160, pad * 2 + 24 + rowsN * (boxH + gapY));
-    waveHeaders = `<text x="${pad}" y="${pad + 10}" font-size="11" font-weight="700" fill="${ACCENT.muted}">${T("dag_grid_title", { n: visible.length })}</text>`;
-    visible.slice().sort(byRank).forEach((n, idx) => {
-      const col = idx % perRow, row = Math.floor(idx / perRow);
-      pos[n.id] = { x: pad + col * (boxW + 18), y: pad + 24 + row * (boxH + gapY) };
-    });
-  } else {
-    const cols = new Map();
-    const holdCards = [];
-    for (const n of visible) {
-      if (n.col === "hold") { holdCards.push(n); continue; }
-      const key = n.col === "wave" ? n.wave : n.col;
-      if (!cols.has(key)) cols.set(key, []);
-      cols.get(key).push(n);
+  // Lane geometry: rows inside each lane, so a chain of work reads along one row.
+  const ANCHOR = 32, GROUP_ANCHOR = 20;
+  const lanes = [];
+  let y = 8;
+  for (const g of laneIds) {
+    const members = LEAVES.filter(n => laneOf[n.id] === g);
+    const done = members.filter(n => n.col === "done").sort((a, b) => a.order - b.order);
+    const live = members.filter(n => n.col !== "done");
+    const crossTargets = d => (DOWN[d.id] || []).filter(t => BY_ID[t] && !BY_ID[t].isGroup && BY_ID[t].col !== "done" && laneOf[t] !== g)
+      .sort((a, b) => BY_ID[a].order - BY_ID[b].order);
+    if (dagActiveOnly && !live.length && !done.some(d => crossTargets(d).length)) continue;
+    const counts = { ready: 0, wip: 0, stuck: 0, hold: 0, waiting: 0 };
+    for (const n of live) {
+      if (n.state === "blocked" && n.reason === "hold") counts.hold++;
+      else if (n.state === "blocked" || n.state === "failed") counts.stuck++;
+      else if (n.state === "wip") counts.wip++;
+      else if (n.ready || n.readyGate) counts.ready++;
+      else counts.waiting++;
     }
-    const waveKeys = [...cols.keys()].filter(k => typeof k === "number").sort((a, b) => a - b);
-    const colKeys = [...(cols.has("done") ? ["done"] : []), ...waveKeys];
-    for (const list of cols.values()) list.sort(byRank);
-    holdCards.sort(byRank);
-    const nCols = Math.max(1, colKeys.length);
-    // The finished-predecessor column may run longer than the wave columns without pushing the hold band down.
-    const waveRows = Math.max(1, ...colKeys.filter(k => k !== "done").map(k => cols.get(k).length));
-    const doneRows = cols.has("done") ? cols.get("done").length : 0;
-    const bodyTop = pad + 26;
-    const bodyBottom = bodyTop + waveRows * (boxH + gapY);
-    const c0 = colKeys[0] === "done" ? 1 : 0;
-    const per = Math.max(1, nCols - c0);
-    const holdRows = Math.ceil(holdCards.length / per);
-    const holdTop = bodyBottom + 12;
-    const holdBottom = holdCards.length ? holdTop + 26 + holdRows * (boxH + gapY) + 6 : bodyBottom;
-    svgW = Math.max(680, pad * 2 + nCols * (boxW + gapX));
-    svgH = Math.max(180, holdBottom, bodyTop + doneRows * (boxH + gapY)) + pad;
-    colKeys.forEach((key, ci) => {
-      const x = pad + ci * (boxW + gapX);
-      const isCur = PLAN.stored && key === PLAN.current;
-      let label;
-      if (key === "done") label = T("dag_done_col");
-      else if (isCur) label = T("dag_wave_current", { k: key });
-      else if (PLAN.stored && key < PLAN.current) label = T("dag_wave_past", { k: key });
-      else label = T("dag_wave", { k: key });
-      if (isCur) waveHeaders += `<rect class="cur-col" x="${x - 8}" y="${pad - 4}" width="${boxW + 16}" height="${bodyBottom - pad + 4}" rx="10" fill="${ACCENT.current_fill}" stroke="${ACCENT.current_border}"/>`;
-      waveHeaders += `<text class="col-head" x="${x + 4}" y="${pad + 12}" font-size="11" font-weight="700" fill="${isCur ? ACCENT.current_text : ACCENT.muted}">${label}</text>`;
-      cols.get(key).forEach((n, ri) => { pos[n.id] = { x, y: bodyTop + ri * (boxH + gapY) }; });
+    const countParts = [["ready", STYLE.ready.border], ["wip", STYLE.wip.border], ["stuck", STYLE.blocked.border], ["hold", INK.soft], ["waiting", INK.faint]]
+      .filter(([k]) => counts[k]).map(([k, color]) => ({ txt: T("dag_count_" + k, { n: counts[k] }), color }));
+    { let cx = 0, line = 0; for (const c of countParts) { const w = 12 + textW(c.txt, 12.5); if (cx && cx + w > headW - 26) { cx = 0; line++; } c.dx = cx; c.line = line; cx += w + 10; } }
+    const countLines = countParts.length ? countParts[countParts.length - 1].line + 1 : 0;
+    const headMax = headW - 24, gW = g ? textW(g + "  ", FS.lane) : 0;
+    const headLines = gW > headMax / 2 ? ["", ...wrapLines(laneName(g), headMax, headMax, FS.lane)] : wrapLines(laneName(g), headMax - gW, headMax, FS.lane);
+
+    const rows = [], rowObj = {};
+    const free = (row, c0, c1) => { for (let c = c0 + 1; c < c1; c++) if (row.cards[c]) return false; return true; };
+    const byCol = {};
+    for (const n of live) (byCol[colIdx[n.id]] ||= []).push(n);
+    for (let c = 0; c < nCols; c++) {
+      for (const n of (byCol[c] || []).sort((a, b) => (a.rank - b.rank) || (a.order - b.order))) {
+        // Continue the row of the latest predecessor in this lane when the path to it is clear.
+        const preds = n.after.map(e => BY_ID[e.id]).filter(q => q && rowObj[q.id] && laneOf[q.id] === g)
+          .sort((a, b) => colIdx[b.id] - colIdx[a.id]);
+        let row = null;
+        for (const q of preds) {
+          const r = rowObj[q.id];
+          if (!r.cards[c] && free(r, colIdx[q.id], c)) { row = r; break; }
+        }
+        if (!row) row = rows.find(r => !r.cards[c] && !r.cards[c - 1]) || null;
+        if (!row) { row = { cards: {}, groups: [] }; rows.push(row); }
+        row.cards[c] = n;
+        rowObj[n.id] = row;
+      }
+    }
+    // Finished prerequisites: items that unlock the same set of cards share one box beside the first of them.
+    const used = new Set(), feeders = new Map(), byKey = new Map();
+    const place = t => [colIdx[t], rows.indexOf(rowObj[t])];
+    for (const d of done) {
+      const near = (DOWN[d.id] || []).filter(t => BY_ID[t] && BY_ID[t].col !== "done" && laneOf[t] === g && rowObj[t])
+        .sort((a, b) => (place(a)[0] - place(b)[0]) || (place(a)[1] - place(b)[1]));
+      const targets = [...near, ...crossTargets(d)];
+      if (!targets.length) continue;
+      used.add(d.id);
+      const key = targets.join(",");
+      if (!byKey.has(key)) byKey.set(key, { targets, items: [] });
+      byKey.get(key).items.push(d);
+    }
+    let crossRow = null;
+    for (const grp of [...byKey.values()].sort((a, b) => (place(a.targets[0])[1] - place(b.targets[0])[1]) || (a.items[0].order - b.items[0].order))) {
+      const t = grp.targets[0], r = rowObj[t];
+      if (!r) (crossRow ||= { cards: {}, groups: [] }).groups.push(grp);  // only cards in other groups
+      else if (free(r, -1, colIdx[t])) r.groups.push(grp);
+      else {
+        const k = "f" + t;
+        if (!feeders.has(k)) feeders.set(k, { cards: {}, groups: [], after: r });
+        feeders.get(k).groups.push(grp);
+      }
+    }
+    const rowList = [];
+    for (const r of rows) { rowList.push(r); for (const f of feeders.values()) if (f.after === r) rowList.push(f); }
+    if (crossRow) rowList.push(crossRow);
+    // Indirect prerequisites: each finished ancestor once per lane, indented under the first box that reaches it.
+    const shownAnc = new Set();
+    const ancOf = (node, depth, out) => {
+      const pre = node.after.map(e => BY_ID[e.id]).filter(q => q && q.col === "done" && laneOf[q.id] === g).sort((a, b) => a.order - b.order);
+      for (const q of pre) {
+        if (used.has(q.id) || shownAnc.has(q.id)) continue;
+        shownAnc.add(q.id);
+        out.push({ n: q, depth });
+        ancOf(q, depth + 1, out);
+      }
+    };
+    for (const r of rowList) for (const grp of r.groups) {
+      grp.entries = [];
+      for (const d of grp.items) { grp.entries.push({ n: d, depth: 0 }); if (!dagActiveOnly) ancOf(d, 1, grp.entries); }
+    }
+    const rest = done.filter(d => !used.has(d.id) && !shownAnc.has(d.id));
+    if (rest.length && !dagActiveOnly) {
+      rowList.push({ cards: {}, groups: [{ targets: [], items: rest, entries: rest.map(n => ({ n, depth: 0 })), rest: true }], rest: true });
+    }
+    const miniW = doneW - 40;
+    for (const r of rowList) {
+      let gy = 0;
+      r.groups.forEach((grp, gi) => {
+        let iy = grp.rest ? 24 : 0;
+        grp.rows = grp.entries.map(({ n: d, depth }) => {
+          const ind = depth * 18, w = miniW - ind - 22, fs = depth ? 12 : FS.row;
+          const idW = textW(d.id + "  ", 12), lines = idW > w / 2 ? ["", ...wrapLines(d.title, w, w, fs)] : wrapLines(d.title, w - idW, w, fs);
+          const rh = (depth ? 12 : 14) + lines.length * (depth ? 16 : 17);
+          const row = { n: d, depth, ind, lines, fs, rh, y: iy, w: miniW - ind };
+          iy += rh + (depth ? 4 : 6);
+          return row;
+        });
+        grp.h = iy - (grp.rows.length ? (grp.rows[grp.rows.length - 1].depth ? 4 : 6) : 0);
+        grp.first = !gi && !grp.rest && Object.keys(r.cards).length > 0;
+        if (grp.first) gy = Math.max(0, ANCHOR + 4 - Math.min(GROUP_ANCHOR, grp.h / 2));
+        grp.y = gy;
+        gy += grp.h + 12;
+      });
+      const cardsH = Math.max(0, ...Object.values(r.cards).map(n => info[n.id].h));
+      r.h = Math.max(cardsH, gy ? gy - 12 : 0);
+    }
+    let ry = 0;
+    for (const r of rowList) { r.y = ry; ry += r.h + rowGap; }
+    const laneHeadH = 15 + (headLines.length - 1) * 19.5 + 26 + countLines * 17.5;
+    const padY = live.length ? lanePadY : 14;
+    const h = Math.max(rowList.length ? ry - rowGap : 0, laneHeadH, 24) + 2 * padY;
+    lanes.push({ g, done, live, rows: rowList, headLines, countParts, top: y, h, padY });
+    y += h;
+  }
+  const svgH = y + pad;
+  const headH = 44;
+
+  const pos = {};
+  for (const L of lanes) for (const r of L.rows) {
+    r.top = L.top + L.padY + r.y;
+    for (const c in r.cards) { const n = r.cards[c]; pos[n.id] = { x: colX(+c), y: r.top, h: info[n.id].h, row: r }; }
+    for (const grp of r.groups) grp.pos = { x: doneX, y: r.top + grp.y, h: grp.h, w: doneW - 22, row: r, group: true, first: grp.first };
+  }
+
+  let hsvg = `<svg class="lanes-head" xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${headH}" viewBox="0 0 ${svgW} ${headH}" style="font-family:${LANE_FONT};display:block">`;
+  let svg = `<svg class="dag lanes" xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" style="font-family:${LANE_FONT}">`;
+  const arrow = (id, color) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1,1.5 L9,5 L1,8.5 Q2.6,5 1,1.5 z" fill="${color}"/></marker>`;
+  svg += `<defs>${arrow("laOpen", EDGE.open)}${arrow("laDone", EDGE.done)}${arrow("laBlock", EDGE.block)}${arrow("laUp", EDGE.up)}${arrow("laDown", EDGE.down)}</defs>`;
+
+  // Current wave: a wash without a frame, in the header and the body.
+  const curIdx = PLAN.stored && waveKeys.includes(PLAN.current) ? colPos.indexOf(waveKeys.indexOf(PLAN.current)) : -1;
+  if (curIdx >= 0) {
+    hsvg += `<rect class="cur-col" x="${colX(curIdx) - 16}" y="6" width="${cardW + 32}" height="${headH}" rx="12" fill="${ACCENT.current_fill}"/>`;
+    svg += `<rect class="cur-col" x="${colX(curIdx) - 16}" y="0" width="${cardW + 32}" height="${svgH - pad + 4}" rx="12" fill="${ACCENT.current_fill}"/>`;
+  }
+
+  // Header: wave names scroll with the board; the two left labels stay put (frozen group).
+  const hy = 28;
+  const head = (x, label) => `<text class="col-head" x="${x}" y="${hy}" font-size="${FS.head}" font-weight="700" fill="#334155" letter-spacing=".3">${esc(label)}</text>`;
+  for (let i = 0; i < nCols; i++) {
+    const cp = colPos[i], k = waveKeys[cp];
+    if (!Number.isInteger(cp)) {
+      // A column of blocked work before a wave; a run of them is labelled once.
+      const prev = colPos[i - 1];
+      if (!(i && !Number.isInteger(prev) && Math.ceil(prev) === Math.ceil(cp))) hsvg += head(colX(i), T("dag_wave_before", { k: waveKeys[Math.ceil(cp)] }));
+    } else if (i === curIdx) {
+      const label = T("dag_wave_current", { k }), w = Math.round(22 + textW(label, 13));
+      hsvg += `<rect x="${colX(i) - 2}" y="${hy - 16}" width="${w}" height="22" rx="11" fill="${ACCENT.current_text}"/>`;
+      hsvg += `<text class="col-head" x="${colX(i) - 2 + w / 2}" y="${hy}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${esc(label)}</text>`;
+    } else if (k === undefined) hsvg += head(colX(i), T("dag_wave_after"));
+    else if (PLAN.stored && k < PLAN.current) hsvg += head(colX(i), T("dag_wave_past", { k }));
+    else hsvg += head(colX(i), T("dag_wave", { k }));
+  }
+  hsvg += head(doneX, T("dag_done_col"));
+  hsvg += `<g id="laneFrozenHead"><rect x="0" y="0" width="${FROZEN_W}" height="${headH}" fill="${INK.board}"/>`;
+  hsvg += head(pad + 4, T("dag_wbs_col"));
+  hsvg += `<line class="fz-edge" x1="${FROZEN_W}" y1="0" x2="${FROZEN_W}" y2="${headH}" stroke="${INK.hair}"/></g>`;
+  hsvg += `<line x1="${pad}" y1="${headH - 0.5}" x2="${svgW - pad}" y2="${headH - 0.5}" stroke="${INK.hair}"/></svg>`;
+  const legendHtml = [["dag_done_col", EDGE.done, 1.75], ["dag_legend_open", EDGE.open, 2], ["dag_legend_block", EDGE.block, 2.5]]
+    .map(([key, color, w]) => `<span><b style="background:${color};height:${w}px"></b>${esc(T(key))}</span>`).join("");
+
+  // Lane headers (frozen layer) and separators (both layers).
+  let fz = "";
+  for (const L of lanes) {
+    const total = L.done.length + L.live.length;
+    const ty = L.top + L.padY;
+    L.headLines.forEach((line, i) => {
+      const lead = i || !L.g ? "" : `<tspan fill="${INK.faint}" font-weight="600">${esc(clipText(L.g, headW - 24, FS.lane))}</tspan>  `;
+      fz += `<text class="lane-title"${i ? "" : ` data-lane="${esc(L.g)}"`} x="${pad + 4}" y="${ty + 15 + i * 19.5}" font-size="${FS.lane}" font-weight="700" fill="${INK.strong}">${lead}${esc(line)}</text>`;
     });
-    if (holdCards.length) {
-      const bx = pad + c0 * (boxW + gapX) - 10;
-      const bw = per * (boxW + gapX) - gapX + 20;
-      const bh = 26 + holdRows * (boxH + gapY) + 6;
-      waveHeaders += `<rect class="hold-band" x="${bx}" y="${holdTop - 6}" width="${bw}" height="${bh}" rx="10" fill="${ACCENT.hold_fill}" stroke="${ACCENT.hold_border}" stroke-dasharray="6,4"/>`;
-      waveHeaders += `<text class="hold-head" x="${bx + 12}" y="${holdTop + 12}" font-size="11" font-weight="700" fill="${ACCENT.hold_label}">${T("dag_hold_band", { label: PLAN.holdLabel, n: holdCards.length })}</text>`;
-      holdCards.forEach((n, i) => {
-        pos[n.id] = { x: pad + (c0 + i % per) * (boxW + gapX), y: holdTop + 26 + Math.floor(i / per) * (boxH + gapY) };
+    const by = ty + 15 + (L.headLines.length - 1) * 19.5 + 14;
+    if (L.live.length) {
+      fz += `<rect x="${pad + 4}" y="${by}" width="72" height="4" rx="2" fill="${INK.hair}"/>`;
+      fz += `<rect x="${pad + 4}" y="${by}" width="${Math.round(72 * L.done.length / total)}" height="4" rx="2" fill="${STYLE.done.border}"/>`;
+      fz += `<text x="${pad + 84}" y="${by + 5}" font-size="13" font-weight="600" fill="${INK.body}" style="font-variant-numeric:tabular-nums">${L.done.length}/${total}</text>`;
+      for (const c of L.countParts) {
+        const cx = pad + 4 + c.dx, cy = by + 24 + c.line * 17.5;
+        fz += `<circle cx="${cx + 3.5}" cy="${cy - 4.5}" r="3.5" fill="${c.color}"/>`;
+        fz += `<text x="${cx + 11}" y="${cy}" font-size="12.5" fill="${INK.body}">${esc(c.txt)}</text>`;
+      }
+    } else {
+      fz += `<text x="${pad + 4}" y="${by + 4}" font-size="12" fill="${INK.body}">${esc(T("dag_lane_all_done", { n: total }))}</text>`;
+    }
+    svg += `<line x1="${pad}" y1="${L.top + L.h - 0.5}" x2="${svgW - pad}" y2="${L.top + L.h - 0.5}" stroke="${INK.hairSoft}"/>`;
+    fz += `<line x1="${pad}" y1="${L.top + L.h - 0.5}" x2="${FROZEN_W}" y2="${L.top + L.h - 0.5}" stroke="${INK.hairSoft}"/>`;
+  }
+
+  // Edges: straight along a row; when the row changes, one rounded bend in a column gap on its own track.
+  const anchorY = q => q.group ? q.y + Math.min(GROUP_ANCHOR, q.h / 2) : q.y + ANCHOR;
+  const freeRow = (row, c0, c1) => { for (let c = c0 + 1; c < c1; c++) if (row.cards[c]) return false; return true; };
+  const colOf = id => (BY_ID[id].col === "done" ? -1 : colIdx[id]);
+  const gapAfter = c => (c < 0 ? [doneX + doneW, colX(0)] : [colX(c) + cardW, colX(c + 1)]);
+  const gapBefore = c => (c === 0 ? [doneX + doneW, colX(0)] : [colX(c - 1) + cardW, colX(c)]);
+  const edges = [];
+  for (const n of LEAVES) {
+    if (n.col === "done" || !pos[n.id]) continue;
+    for (const e of n.after) {
+      const A = pos[e.id], B = pos[n.id];
+      if (!A) continue;
+      const cls = [BY_ID[e.id].col === "hold" ? "block" : "", laneOf[e.id] !== laneOf[n.id] ? "xlane" : ""].filter(Boolean).join(" ");
+      edges.push({ from: e.id, to: n.id, type: e.type, A, B, ca: colOf(e.id), cb: colIdx[n.id], cls });
+    }
+  }
+  for (const L of lanes) for (const r of L.rows) for (const grp of r.groups) {
+    for (const t of grp.targets) {
+      if (!pos[t]) continue;
+      edges.push({ from: t, to: t, type: "requires-done", A: grp.pos, B: pos[t], ca: -1, cb: colIdx[t], cls: laneOf[t] === L.g ? "sat" : "sat xlane", grp,
+                   items: grp.entries.map(e => e.n.id).join(" ") });
+    }
+  }
+  // Ports: a card's incoming (and outgoing) edges meet it at different heights, ordered by the other end.
+  const PORT = 9;
+  const ins = {}, outs = {};
+  for (const ed of edges) { (ins[ed.to] ||= []).push(ed); if (!ed.A.group) (outs[ed.from] ||= []).push(ed); }
+  const level = ed => ed.cb > ed.ca && ed.A.row === ed.B.row && (!ed.A.group || ed.A.first) && freeRow(ed.B.row, ed.ca, ed.cb);
+  const spread = (list, self, other, set) => {
+    list.sort((a, b) => (anchorY(other(a)) - anchorY(other(b))) || (other(a).x - other(b).x));
+    const mid = list.find(level);
+    if (!mid) { list.forEach((ed, i) => set(ed, (i - (list.length - 1) / 2) * PORT)); return; }
+    const above = list.filter(ed => ed !== mid && anchorY(other(ed)) < anchorY(self)), below = list.filter(ed => ed !== mid && !above.includes(ed));
+    set(mid, 0);
+    above.forEach((ed, i) => set(ed, (i - above.length) * PORT));
+    below.forEach((ed, i) => set(ed, (i + 1) * PORT));
+  };
+  for (const id in ins) spread(ins[id], ins[id][0].B, ed => ed.A, (ed, o) => { ed.bo = o; });
+  for (const id in outs) spread(outs[id], outs[id][0].A, ed => ed.B, (ed, o) => { ed.ao = o; });
+  const portY = (q, o) => q.group ? anchorY(q) : Math.min(q.y + q.h - 11, Math.max(q.y + 11, anchorY(q) + 4 + (o || 0)));
+
+  const bends = {};
+  const addBend = (ed, gap, y0, y1) => {
+    const b = { ed, g0: gap[0], g1: gap[1], y0, y1 };
+    (bends[Math.round(gap[0])] ||= []).push(b);
+    ed.bends.push(b);
+  };
+  for (const ed of edges) {
+    const { A, B, ca, cb } = ed;
+    ed.sy = portY(A, ed.ao); ed.ey = portY(B, ed.bo);
+    ed.sx = A.group ? A.x + A.w : A.x + cardW;
+    ed.ex = B.x - 1;
+    ed.bends = [];
+    if (cb <= ca) { ed.back = true; continue; }
+    if (Math.abs(ed.sy - ed.ey) < 0.5 && freeRow(B.row, ca, cb)) continue;
+    if (freeRow(B.row, ca, cb)) addBend(ed, gapAfter(ca), ed.sy, ed.ey);
+    else if (freeRow(A.row, ca, cb)) addBend(ed, gapBefore(cb), ed.sy, ed.ey);
+    else {
+      const cy = A.row.top + A.row.h + rowGap / 2;
+      addBend(ed, gapAfter(ca), ed.sy, cy);
+      addBend(ed, gapBefore(cb), cy, ed.ey);
+    }
+  }
+  // Tracks: every bend in a gap gets its own vertical line, ordered so neighbours do not cross.
+  for (const key in bends) {
+    const list = bends[key];
+    const tall = list.filter(b => Math.abs(b.y1 - b.y0) >= 16);
+    const upward = tall.filter(b => b.y1 < b.y0).sort((a, b) => b.y0 - a.y0 || b.y1 - a.y1);
+    const downward = tall.filter(b => b.y1 > b.y0).sort((a, b) => a.y0 - b.y0 || a.y1 - b.y1);
+    const n = tall.length, g0 = list[0].g0, g1 = list[0].g1, step = (g1 - g0) / (n + 1);
+    upward.forEach((b, i) => { b.x = g0 + (upward.length - i) * step; });
+    downward.forEach((b, i) => { b.x = g0 + (n - i) * step; });
+  }
+  const pathOf = ed => {
+    if (ed.back) {
+      const { A, B } = ed;
+      return `M${A.x},${ed.sy} C${A.x - 70},${ed.sy} ${B.x + cardW + 70},${ed.ey} ${B.x + cardW + 1},${ed.ey}`;
+    }
+    let d = `M${ed.sx},${ed.sy}`;
+    for (const b of ed.bends) {
+      const dy = b.y1 - b.y0, dir = Math.sign(dy);
+      if (b.x === undefined) {
+        const m = (b.g1 - b.g0) * 0.5;
+        d += ` L${b.g0},${b.y0} C${b.g0 + m},${b.y0} ${b.g1 - m},${b.y1} ${b.g1},${b.y1}`;
+        continue;
+      }
+      const r = Math.max(4, Math.min(12, Math.abs(dy) / 2, b.x - b.g0, b.g1 - b.x));
+      d += ` L${b.x - r},${b.y0} Q${b.x},${b.y0} ${b.x},${b.y0 + dir * r} L${b.x},${b.y1 - dir * r} Q${b.x},${b.y1} ${b.x + r},${b.y1}`;
+    }
+    return d + ` L${ed.ex},${ed.ey}`;
+  };
+  // Quiet lines first, blocking lines on top; every line sits on a white casing so crossings stay legible.
+  const layer = ed => (ed.cls === "sat" ? 0 : ed.cls.includes("block") ? 2 : 1);
+  for (const ed of edges.sort((a, b) => layer(a) - layer(b))) {
+    const d = pathOf(ed);
+    const dash = ed.type !== "requires-done" ? ' stroke-dasharray="6,4"' : "";
+    const grpAttr = ed.items !== undefined ? ` data-group="1" data-items="${esc(ed.items)}"` : "";
+    svg += `<path class="edge-halo" d="${d}"/>`;
+    svg += `<path class="edge-p${ed.cls ? " " + ed.cls : ""}" data-from="${esc(ed.from)}" data-to="${esc(ed.to)}"${grpAttr} d="${d}"${dash}/>`;
+  }
+
+  // Finished prerequisites: green mini cards; direct ones join a spine that leads to the cards they unlock.
+  for (const L of lanes) for (const r of L.rows) for (const grp of r.groups) {
+    const P = grp.pos, rest = !!grp.rest, spineX = P.x + P.w;
+    if (rest) svg += `<text class="standalone" x="${P.x + 4}" y="${P.y + 15}" font-size="12" font-weight="600" fill="${DONE_INK.id2}">${esc(T("dag_standalone"))}</text>`;
+    const stubs = [];
+    for (const it of grp.rows) {
+      const x = P.x + 4 + it.ind, yy = P.y + it.y, light = rest || it.depth;
+      const fill = light ? DONE_INK.fill2 : STYLE.done.fill, line = light ? DONE_INK.line2 : DONE_INK.line;
+      const idc = light ? DONE_INK.id2 : STYLE.done.border, ink = light ? DONE_INK.ink2 : DONE_INK.ink;
+      if (it.depth) svg += `<path d="M${x - 10},${yy - 4} v${it.rh / 2 + 4} h8" fill="none" stroke="${DONE_INK.line2}" stroke-width="1.5" stroke-linecap="round"/>`;
+      svg += `<g class="node-g" data-id="${esc(it.n.id)}" data-state="done" data-col="done" transform="translate(${x},${yy})"><title>${esc(it.n.id + " " + it.n.title)}</title>`;
+      svg += `<rect class="done-card" width="${it.w}" height="${it.rh}" rx="${it.depth ? 6 : 8}" fill="${fill}" stroke="${line}"/>`;
+      svg += `<path d="M9,${it.depth ? 12.5 : 14} l2.6,2.6 l5,-5.6" fill="none" stroke="${idc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const base = it.depth ? 17 : 19, lh = it.depth ? 16 : 17;
+      it.lines.forEach((t, i) => {
+        const lead = i ? "" : `<tspan font-size="12" font-weight="700" fill="${idc}" style="font-variant-numeric:tabular-nums">${esc(clipText(it.n.id, it.w - 30, 12))}</tspan>  `;
+        svg += `<text x="23" y="${base + i * lh}" font-size="${it.fs}" fill="${ink}">${lead}${esc(t)}</text>`;
+      });
+      svg += `</g>`;
+      if (!rest && !it.depth) stubs.push({ x0: x + it.w, y: yy + Math.min(it.rh / 2, 15) });
+    }
+    if (stubs.length) {
+      const sy = P.y + Math.min(GROUP_ANCHOR, P.h / 2);
+      const attrs = `data-group="1" data-to="${esc(grp.targets.join(" "))}" data-items="${esc(grp.entries.map(e => e.n.id).join(" "))}"`;
+      for (const sb of stubs) svg += `<path class="done-stub" ${attrs} d="M${sb.x0},${sb.y} H${spineX}"/>`;
+      const ys = [...stubs.map(sb => sb.y), sy];
+      if (Math.max(...ys) - Math.min(...ys) > 0.5) svg += `<path class="done-stub" ${attrs} d="M${spineX},${Math.min(...ys)} V${Math.max(...ys)}"/>`;
+    }
+  }
+
+  // Cards: white body, a status stripe and badge, title, what it waits for, cards in other groups, owner.
+  let cardIdx = 0;
+  for (const L of lanes) for (const n of L.live) {
+    const at = pos[n.id];
+    if (!at) continue;
+    const { st, titleLines, wait, refLines, ownerLines, h } = info[n.id];
+    svg += `<g class="node-g" data-id="${esc(n.id)}" data-state="${esc(n.state)}" data-col="${esc(n.col)}" transform="translate(${at.x},${at.y})"><title>${esc(n.id + " " + n.title + (n.stale ? " · " + n.stale : ""))}</title>`;
+    const { px } = CM;
+    svg += `<rect class="card-body" width="${cardW}" height="${h}" rx="7" fill="#fff" stroke="${INK.hair}" stroke-width="1"/>`;
+    const cid = `lc${cardIdx++}`;
+    svg += `<clipPath id="${cid}"><rect width="${cardW}" height="${h}" rx="7"/></clipPath>`;
+    svg += `<rect class="stripe" x="0" y="0" width="3" height="${h}" fill="${n.state === "open" ? INK.hair : st.border}" clip-path="url(#${cid})"/>`;
+    // One status badge at the right of the id row; a stalled wip card adds its idle hours just left of it (D8).
+    const badge = (cls, x, w, fill, stroke, ink, label) =>
+      `<rect class="${cls}" x="${x}" y="${CM.badgeY}" width="${w}" height="${CM.badgeH}" rx="${CM.badgeH / 2}" fill="${fill}"${stroke ? ` stroke="${stroke}"` : ""}/>` +
+      `<text class="${cls}-text" x="${x + w / 2}" y="${CM.badgeY + CM.badgeH - 4.5}" font-size="${CM.badgeFs}" font-weight="700" fill="${ink}" text-anchor="middle">${esc(label)}</text>`;
+    const plain = n.state === "open" || n.state === "cancelled";
+    const label = stateLabel(n), bw = Math.round(16 + textW(label, CM.badgeFs)), bx = cardW - 9 - bw;
+    svg += badge("badge", bx, bw, plain ? INK.chip : st.border, plain ? INK.hair : "", plain ? INK.body : "#fff", label);
+    let tagX = bx;
+    if (n.stale) {
+      const sw = Math.round(16 + textW(n.stale, CM.badgeFs));
+      tagX = bx - 5 - sw;
+      svg += badge("stale-tag", tagX, sw, ACCENT.stale_badge_fill, STYLE.failed.border, ACCENT.stale_badge_text, n.stale);
+    }
+    const gate = n.kind === "gate", idLead = n.kind === "gate" ? `<tspan fill="${STYLE.waiting_gate.border}">◆ </tspan>` : "";
+    const idRoom = tagX - 6 - px - (gate ? textW("◆ ", FS.id) : 0);
+    svg += `<text x="${px}" y="${CM.idY}" font-size="${FS.id}" font-weight="700" fill="${INK.soft}" style="font-variant-numeric:tabular-nums">${idLead}${esc(clipText(n.id, idRoom, FS.id))}</text>`;
+    titleLines.forEach((t, i) => {
+      svg += `<text x="${px}" y="${CM.titleY + i * FS.tlh}" font-size="${FS.title}" font-weight="700" fill="${INK.strong}">${esc(t)}</text>`;
+    });
+    if (wait) {
+      svg += `<rect class="wait-mark" x="${px}" y="${wait.top}" width="2" height="${(wait.whatLines.length - 1) * CM.waitLh + 13}" rx="1" fill="${ACCENT.hold_label}"/>`;
+      wait.whatLines.forEach((t, i) => {
+        svg += `<text x="${px + 7}" y="${wait.top + 11 + i * CM.waitLh}" font-size="${CM.waitFs}" fill="${INK.body}">${esc(t)}</text>`;
       });
     }
-  }
-
-  const styleOf = (n) => {
-    const st = STYLE[n.state] || STYLE.open;
-    return { f: st.fill, s: n.stale ? ACCENT.stale : st.border, d: st.dash };
-  };
-
-  let svg = `<svg class="dag" xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`;
-  svg += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${ACCENT.edge}"/></marker></defs>`;
-  svg += waveHeaders;
-
-  for (const n of visible) {
-    const to = pos[n.id];
-    for (const e of n.after) {
-      if (!visSet.has(e.id)) continue;
-      const fr = pos[e.id];
-      const x1 = fr.x + boxW, y1 = fr.y + boxH / 2;
-      const x2 = to.x, y2 = to.y + boxH / 2;
-      const cx = (x1 + x2) / 2;
-      const dash = e.type !== "requires-done" ? ' stroke-dasharray="5,3"' : '';
-      svg += `<path class="edge-p" data-from="${esc(e.id)}" data-to="${esc(n.id)}" d="M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}"${dash} marker-end="url(#arr)"/>`;
+    for (const rl of refLines) {
+      if (rl.lead) {
+        const [mark, ...restLead] = rl.lead.split(" ");
+        svg += `<text class="xref" x="${px}" y="${rl.y}" font-size="${CM.refFs}" fill="${INK.body}"><tspan fill="${rl.r.block ? EDGE.block : rl.r.done ? EDGE.done : INK.faint}" font-weight="700">${mark}</tspan> <tspan font-weight="600">${esc(restLead.join(" ").trim())}</tspan>  <tspan fill="${INK.faint}">${esc(rl.line)}</tspan></text>`;
+      } else {
+        svg += `<text class="xref" x="${px + rl.indent}" y="${rl.y}" font-size="${CM.refFs}" fill="${INK.faint}">${esc(rl.line)}</text>`;
+      }
     }
-  }
-
-  for (const n of visible) {
-    const p = pos[n.id];
-    const st = styleOf(n);
-    const shortTitle = n.title.length > 22 ? n.title.slice(0, 21) + "…" : n.title;
-    const sub = [n.owner || "", n.area ? "area:" + n.area : "", n.resources.length ? "res:" + n.resources.join(",") : ""].filter(Boolean).join(" · ").slice(0, 28);
-    svg += `<g class="node-g" data-id="${esc(n.id)}" data-state="${esc(n.state)}" data-col="${esc(n.col)}" transform="translate(${p.x},${p.y})"><title>${esc(n.id + " " + n.title + (n.stale ? " · " + n.stale : ""))}</title>`;
-    if (n.kind === "gate") {
-      const pts = `12,0 ${boxW - 12},0 ${boxW},${boxH / 2} ${boxW - 12},${boxH} 12,${boxH} 0,${boxH / 2}`;
-      svg += `<polygon points="${pts}" fill="${st.f}" stroke="${st.s}" stroke-width="1.8"/>`;
-    } else {
-      svg += `<rect width="${boxW}" height="${boxH}" rx="8" fill="${st.f}" stroke="${st.s}" stroke-width="1.8"${st.d ? ` stroke-dasharray="${st.d}"` : ""}/>`;
-    }
-    svg += `<text x="14" y="20" font-size="11.5" font-weight="700" fill="#0f172a">${esc(n.id)} · ${esc(shortTitle)}</text>`;
-    svg += `<text x="14" y="39" font-size="10.5" fill="${ACCENT.subtext}">${esc(sub || statusLabel(n)[0])}</text>`;
-    if (n.stale) {
-      svg += `<rect class="stale-tag" x="${boxW - 88}" y="-8" width="84" height="15" rx="7.5" fill="${ACCENT.stale_badge_fill}" stroke="${ACCENT.stale}"/>`;
-      svg += `<text x="${boxW - 46}" y="3" font-size="9.5" font-weight="700" fill="${ACCENT.stale_badge_text}" text-anchor="middle">${esc(n.stale)}</text>`;
-    }
+    ownerLines.forEach((o, i) => {
+      svg += `<text x="${px}" y="${h - 10 - (ownerLines.length - 1 - i) * CM.ownerLh}" font-size="${FS.owner}" fill="${INK.soft}">${esc(o)}</text>`;
+    });
     svg += `</g>`;
   }
+  svg += `<g id="laneFrozen"><rect x="0" y="0" width="${FROZEN_W}" height="${svgH}" fill="${INK.board}"/>${fz}`;
+  svg += `<line class="fz-edge" x1="${FROZEN_W}" y1="0" x2="${FROZEN_W}" y2="${svgH}" stroke="${INK.hair}"/></g>`;
   svg += `</svg>`;
-  const wrap = document.getElementById("dagWrap");
+
+  // Mount: header strip with hint and legend, the board, scroll sync, drag to pan, selection.
+  const strip = document.getElementById("dagHead");
+  strip.innerHTML = `<div class="lh-bar"><span class="lh-hint">${esc(T("dag_hint"))} · ${esc(T("dag_hint_keys"))}</span><span class="lh-legend">${legendHtml}</span></div><div class="lh-cols">${hsvg}</div>`;
+  const keepLeft = wrap.scrollLeft || 0;
   wrap.innerHTML = svg;
+  wrap.dataset.frozen = FROZEN_W;
+  laneCols = [doneX, ...Array.from({ length: nCols }, (_, i) => colX(i))];
+  laneTops = lanes.map(L => L.top);
+  const cols = strip.querySelector(".lh-cols");
   const topBar = document.getElementById("dagTopScroll");
   topBar.firstElementChild.style.width = svgW + "px";
-  topBar.onscroll = () => { wrap.scrollLeft = topBar.scrollLeft; };
-  wrap.onscroll = () => { topBar.scrollLeft = wrap.scrollLeft; };
+  const fzBody = wrap.querySelector("#laneFrozen"), fzHead = strip.querySelector("#laneFrozenHead");
+  // The board and the top bar mirror each other. Each ignores, once, the echo of a position it was given,
+  // so neither pulls back a smooth scroll the other is still running.
+  let echoTop = null, echoWrap = null;
+  const mirror = (to, left) => {
+    const before = to.scrollLeft;
+    if (before === left) return null;
+    to.scrollLeft = left;
+    return to.scrollLeft !== before ? to.scrollLeft : null;
+  };
+  const place = () => {
+    const left = wrap.scrollLeft || 0;
+    if (cols) cols.scrollLeft = left;
+    const t = `translate(${left},0)`;
+    for (const g of [fzBody, fzHead]) if (g) g.setAttribute("transform", t);
+    wrap.classList.toggle("scrolled", left > 0);
+    strip.classList.toggle("scrolled", left > 0);
+  };
+  wrap.onscroll = () => {
+    const left = wrap.scrollLeft || 0;
+    if (left === echoWrap) echoWrap = null;
+    else echoTop = mirror(topBar, left);
+    place();
+  };
+  topBar.onscroll = () => {
+    const left = topBar.scrollLeft;
+    if (left === echoTop) { echoTop = null; return; }
+    echoWrap = mirror(wrap, left);
+  };
+  wrap.scrollLeft = keepLeft;
+  topBar.scrollLeft = wrap.scrollLeft || 0;
+  place();
+  const canPan = wrap.scrollWidth > wrap.clientWidth + 1;
+  wrap.classList.toggle("can-pan", canPan);
+  // Drag the empty board sideways. The board captures the pointer, so a release anywhere ends the drag;
+  // touch keeps the browser's own scrolling.
+  const endDrag = () => {
+    if (!laneDrag) return;
+    laneDragMoved = laneDrag.moved;
+    laneDrag = null;
+    wrap.classList.remove("grabbing");
+    setTimeout(() => { laneDragMoved = false; }, 0);
+  };
+  wrap.onpointerdown = ev => {
+    if (ev.pointerType === "touch" || ev.button !== 0 || ev.target.closest(".node-g")) return;
+    if (wrap.scrollWidth <= wrap.clientWidth + 1) return;
+    laneDrag = { id: ev.pointerId, x: ev.clientX, left: wrap.scrollLeft, moved: false };
+    try { wrap.setPointerCapture(ev.pointerId); } catch (_) { /* a synthetic pointer cannot be captured */ }
+    wrap.classList.add("grabbing");
+    if (!selectedId) laneMark(null);
+    ev.preventDefault();
+  };
+  wrap.onpointermove = ev => {
+    if (!laneDrag || ev.pointerId !== laneDrag.id) return;
+    if (!(ev.buttons & 1)) { endDrag(); return; }
+    const dx = ev.clientX - laneDrag.x;
+    if (Math.abs(dx) > 3) laneDrag.moved = true;
+    wrap.scrollLeft = laneDrag.left - dx;
+  };
+  wrap.onpointerup = endDrag;
+  wrap.onpointercancel = endDrag;
+  wrap.onlostpointercapture = endDrag;
   wrap.querySelectorAll(".node-g").forEach(el => {
-    el.addEventListener("click", () => selectNode(el.dataset.id));
+    el.addEventListener("click", ev => { ev.stopPropagation(); if (!laneDragMoved) selectNode(el.dataset.id); });
+    el.addEventListener("mouseenter", () => { if (!selectedId && !laneDrag) laneMark(el.dataset.id); });
+    el.addEventListener("mouseleave", () => { if (!selectedId && !laneDrag) laneMark(null); });
   });
+  wrap.onclick = ev => {
+    if (laneDragMoved || !selectedId) return;
+    if (!(ev.target.closest && ev.target.closest(".node-g"))) clearSelection();
+  };
+  laneLaidW = wrap.clientWidth || 0;
+  // 12. A selected card that this scope no longer draws (e.g. "active only" hid it) is deselected.
+  if (selectedId && BY_ID[selectedId] && !BY_ID[selectedId].isGroup && wrap.querySelector
+      && !wrap.querySelector(`.node-g[data-id="${CSS.escape(selectedId)}"]`) && wrap.querySelector(".node-g")) {
+    clearSelection();
+    return;
+  }
   applySelectionHighlight();
+  // The panel shows only while it is open; a selection alone (tree row, other view) keeps it shut.
+  laneDetailFill(detailOpen() ? selectedId : null);
+}
+
+// Drag state of the board (see renderDag); where each column and each lane starts.
+let laneDrag = null, laneDragMoved = false, laneCols = [], laneTops = [];
+// Keys: Escape closes the selection. Arrow keys move the view, a column or a lane at a time, only after the DAG or its
+// detail panel was last clicked and while the board is on screen; the selection stays. The tree, the search box and
+// the rest of the page keep their own keys.
+let laneKeysOn = false, laneAim = { x: null, y: null, t: 0 };
+if (document.addEventListener) {
+  document.addEventListener("pointerdown", ev => { laneKeysOn = !!(ev.target && ev.target.closest && ev.target.closest("#dagPanel, #laneDetail")); }, true);
+  document.addEventListener("keydown", laneKeydown);
+}
+function laneKeydown(ev) {
+  if (ev.key === "Escape") { if (selectedId) clearSelection(); return; }
+  if (!laneKeysOn || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  const t = ev.target;
+  if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
+  if (document.getElementById("dagPanel").open === false) return;
+  const moved = ev.key === "ArrowRight" ? laneScrollCol(1) : ev.key === "ArrowLeft" ? laneScrollCol(-1)
+    : ev.key === "ArrowDown" ? laneScrollLane(1) : ev.key === "ArrowUp" ? laneScrollLane(-1) : false;
+  if (moved) ev.preventDefault();
+}
+// While a smooth scroll is still running, the next key steps on from where it is going, not from where it is.
+function laneFrom(axis, now) {
+  return Date.now() - laneAim.t < 700 && laneAim[axis] !== null ? laneAim[axis] : now;
+}
+function laneAimAt(axis, value) {
+  laneAim = { x: axis === "x" ? value : null, y: axis === "y" ? value : null, t: Date.now() };
+}
+// The board on screen: some of it between the sticky header and the bottom of the window.
+function laneOnScreen(wrap) {
+  if (!wrap.getBoundingClientRect || typeof window === "undefined") return false;
+  const r = wrap.getBoundingClientRect();
+  return r.bottom > 80 && r.top < (window.innerHeight || 0) - 80;
+}
+// Left and right: the next column start beside the frozen WBS column.
+function laneScrollCol(dir) {
+  const wrap = document.getElementById("dagWrap");
+  if (!wrap || !(wrap.scrollWidth > wrap.clientWidth + 1) || !laneOnScreen(wrap)) return false;
+  const frozen = +(wrap.dataset.frozen || 0), left = laneFrom("x", wrap.scrollLeft || 0), max = wrap.scrollWidth - wrap.clientWidth;
+  const stops = laneCols.map(x => Math.max(0, Math.min(max, x - frozen - 12)));
+  const next = dir > 0 ? stops.find(s => s > left + 2) : stops.slice().reverse().find(s => s < left - 2);
+  if (next === undefined) return false;
+  laneAimAt("x", next);
+  if (wrap.scrollTo) wrap.scrollTo({ left: next, behavior: "smooth" }); else wrap.scrollLeft = next;
+  return true;
+}
+// Up and down: the next lane top just under the sticky header. Past the first or last lane the page scrolls as usual.
+function laneScrollLane(dir) {
+  const wrap = document.getElementById("dagWrap");
+  if (!wrap || !laneTops.length || !laneOnScreen(wrap)) return false;
+  const head = document.getElementById("dagHead").offsetHeight || 0;
+  const base = wrap.getBoundingClientRect().top + window.scrollY - head - 4;
+  const y = laneFrom("y", window.scrollY);
+  const stops = laneTops.map(top => Math.max(0, Math.round(base + top)));
+  const next = dir > 0 ? stops.find(s => s > y + 2) : stops.slice().reverse().find(s => s < y - 2);
+  if (next === undefined) return false;
+  laneAimAt("y", next);
+  window.scrollTo({ top: next, behavior: "smooth" });
+  return true;
+}
+// Cards are sized for the width the board had when drawn; draw again once that width changes
+// (a window resize, or reopening a panel that was closed while something redrew the board).
+let laneLaidW = 0, laneRefitQueued = false;
+function laneRefit() {
+  if (laneRefitQueued) return;
+  laneRefitQueued = true;
+  const run = () => {
+    laneRefitQueued = false;
+    const wrap = document.getElementById("dagWrap");
+    if (wrap && wrap.clientWidth && wrap.clientWidth !== laneLaidW) renderDag();
+  };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(run); else run();
+}
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("resize", laneRefit);
+document.getElementById("dagPanel").addEventListener("toggle", laneRefit);
+
+function clearSelection() {
+  selectedId = null;
+  applySelectionHighlight();
+  laneDetail(null);
+}
+
+// A finished-work connector belongs to a chain when a card it unlocks is upstream, or one of its items is downstream.
+function laneFixGroups(id) {
+  const ups = id ? collectReach(id, UP) : new Set(), downs = id ? collectReach(id, DOWN) : new Set();
+  document.querySelectorAll('#dagWrap [data-group="1"]').forEach(el => {
+    el.classList.remove("up", "down", "dim");
+    if (!id) return;
+    const tos = (el.dataset.to || "").split(" "), items = (el.dataset.items || "").split(" ");
+    if (tos.some(t => t === id || ups.has(t))) el.classList.add("up");
+    else if (items.some(x => x === id || downs.has(x))) el.classList.add("down");
+    else el.classList.add("dim");
+  });
+}
+
+// Hover preview: the same marks as a selection, without opening the panel.
+function laneMark(id) {
+  const ups = id ? collectReach(id, UP) : new Set(), downs = id ? collectReach(id, DOWN) : new Set();
+  document.querySelectorAll("#dagWrap .node-g").forEach(el => {
+    const x = el.dataset.id;
+    el.classList.remove("sel", "up", "down", "dim");
+    if (id) el.classList.add(x === id ? "sel" : ups.has(x) ? "up" : downs.has(x) ? "down" : "dim");
+  });
+  document.querySelectorAll("#dagWrap .edge-p").forEach(el => {
+    const fr = el.dataset.from, to = el.dataset.to;
+    el.classList.remove("up", "down", "dim");
+    if (!id) return;
+    const isUp = (to === id || ups.has(to)) && (ups.has(fr) || fr === id);
+    const isDown = (fr === id || downs.has(fr)) && (downs.has(to) || to === id);
+    el.classList.add(isUp ? "up" : isDown ? "down" : "dim");
+  });
+  laneFixGroups(id);
+}
+
+// Detail panel docked on the right; the board narrows so nothing is covered.
+function laneDetail(id) {
+  const open = !!(id && BY_ID[id]);
+  const was = detailOpen();
+  if (document.body && document.body.classList) document.body.classList.toggle("lane-detail-open", open);
+  if (detailOpen() !== was) renderDag(); else laneDetailFill(open ? id : null);
+  if (open) laneCenter(id);
+}
+// Bring the selected card to the middle of what is visible below the sticky header.
+function laneCenter(id) {
+  const el = document.querySelector(`#dagWrap .node-g[data-id="${CSS.escape(id)}"]`);
+  if (!el || !el.getBoundingClientRect) return;
+  const wrap = document.getElementById("dagWrap"), r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+  const frozen = +(wrap.dataset.frozen || 0);
+  if (wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft += (r.left + r.width / 2) - (w.left + frozen + (w.width - frozen) / 2);
+  const top = document.getElementById("dagHead").offsetHeight || 0;
+  window.scrollTo({ top: Math.max(0, window.scrollY + (r.top + r.height / 2) - (top + (window.innerHeight - top) / 2)), behavior: "smooth" });
+}
+function laneDetailFill(id) {
+  const panel = document.getElementById("laneDetail");
+  if (!panel) return;
+  if (!id || !BY_ID[id]) { panel.hidden = true; panel.innerHTML = ""; panel.dataset.id = ""; return; }
+  const n = BY_ID[id];
+  const isDone = m => m.status === "done" || m.status === "cancelled";
+  const styleOf = m => isDone(m) ? STYLE.done : (STYLE[m.state] || STYLE.open);
+  const st = styleOf(n);
+  const where = isDone(n) ? T("gantt_done") : n.col === "hold" ? T("gantt_hold") : (n.wave !== null && n.wave !== undefined ? T("dag_wave", { k: n.wave }) : "");
+  const kind = UI["kind_" + n.kind] || "";
+  const meta = [BY_ID[laneTop(id)] && BY_ID[laneTop(id)].isGroup ? BY_ID[laneTop(id)].title : "", where, kind, n.owner].filter(Boolean);
+  const ups = UP[id] || [], downs = DOWN[id] || [];
+  const openUps = ups.filter(x => BY_ID[x] && !isDone(BY_ID[x]));
+  const doneUps = ups.filter(x => BY_ID[x] && isDone(BY_ID[x]));
+  // Successors that only wait for this card (the rule of `wbs.py unblocks`).
+  const frees = downs.filter(x => BY_ID[x] && !isDone(BY_ID[x]) && (UP[x] || []).every(p => p === id || (BY_ID[p] && isDone(BY_ID[p]))));
+  const chip = x => `<button class="ld-chip" type="button" data-go="${esc(x)}">${esc(x)}</button>`;
+  let tone = "wait", headTxt = "", body = "";
+  if (isDone(n)) { tone = "done"; headTxt = T("state_done"); }
+  else if (n.state === "blocked" || n.state === "failed") {
+    tone = "stuck"; headTxt = T(n.state === "failed" ? "state_failed" : n.reason && n.reason !== "stuck" ? "state_" + n.reason : "state_blocked");
+    if (waitWhat(n)) body = `<span class="ld-lbl">${esc(T("detail_waits_for"))}</span>${esc(waitWhat(n))}`;
+    else if (openUps.length) body = `<span class="ld-lbl">${esc(T("detail_open_before"))}</span>${openUps.map(chip).join("")}`;
+  } else if (n.state === "wip") { tone = "wip"; headTxt = T("state_wip"); }
+  else if (n.ready || n.readyGate) { tone = "ready"; headTxt = T(n.readyGate ? "state_ready_gate" : "state_ready"); }
+  else if (openUps.length) { headTxt = T("state_waits", { n: openUps.length }); body = openUps.map(chip).join(""); }
+  else headTxt = T("state_idle");
+  const freeLine = !isDone(n) && frees.length ? `<div class="ld-free"><span class="ld-lbl">${esc(T("detail_frees"))}</span>${frees.map(chip).join("")}</div>` : "";
+  const item = (x, note) => {
+    const m = BY_ID[x];
+    if (!m) return "";
+    const ms = styleOf(m), done = isDone(m);
+    const mark = done ? `<b class="ld-ck">✓</b>` : `<i style="background:${ms.border}"></i>`;
+    return `<button class="ld-item${done ? " done" : ""}" type="button" data-go="${esc(x)}">${mark}<span class="ld-iid">${esc(x)}</span><span class="ld-it">${esc(m.title)}${note ? `<em>${esc(note)}</em>` : ""}</span><span class="ld-is">${esc(done ? ms.label : stateLabel(m))}</span></button>`;
+  };
+  const section = (key, html) => html ? `<section class="ld-sec2"><h4>${esc(T(key))}</h4>${html}</section>` : "";
+  const text = v => v ? `<p>${esc(v)}</p>` : "";
+  const list = arr => (arr && arr.length) ? `<ul>${arr.map(v => `<li>${esc(v)}</li>`).join("")}</ul>` : "";
+  const facts = [["fact_verifier", n.verifier], ["fact_pr", n.pr], ["fact_branch", n.branch], ["fact_workspace", n.workspace],
+    ["fact_resources", (n.resources || []).join(", ")], ["fact_area", n.area], ["fact_artifact", n.artifact], ["fact_commit", n.commit],
+    ["fact_approved", n.approvedBy]].filter(([, v]) => v);
+  const none = `<div class="ld-none">${esc(T("detail_none"))}</div>`;
+  const html = `
+    <div class="ld-top"><span class="ld-id">${esc(id)}</span><span class="ld-st"><i style="background:${st.border}"></i>${esc(isDone(n) ? st.label : stateLabel(n))}</span><button class="ld-x" type="button" aria-label="${esc(T("detail_close"))}">×</button></div>
+    <div class="ld-title">${esc(n.title)}</div>
+    ${meta.length ? `<div class="ld-meta">${meta.map(esc).join('<span class="ld-dot">·</span>')}</div>` : ""}
+    <div class="ld-state ${tone}"><div class="ld-head">${esc(headTxt)}</div>${body ? `<div class="ld-body">${body}</div>` : ""}${freeLine}</div>
+    <div class="ld-flow">
+      <div class="ld-sec">${esc(T("detail_from"))} <span>${ups.length}</span></div>
+      ${ups.length ? openUps.map(x => item(x)).join("") + doneUps.map(x => item(x)).join("") : none}
+      <div class="ld-arrow">↓</div>
+      <div class="ld-self"><i style="background:${st.border}"></i><span class="ld-iid">${esc(id)}</span><span class="ld-it">${esc(n.title)}</span></div>
+      <div class="ld-arrow">↓</div>
+      <div class="ld-sec">${esc(T("detail_to"))} <span>${downs.length}</span></div>
+      ${downs.length ? downs.map(x => item(x, frees.includes(x) ? T("detail_only_this") : "")).join("") : none}
+    </div>
+    ${section("detail_acceptance", text(n.acceptance))}
+    ${section("detail_notes", text(n.notes))}
+    ${section("detail_evidence", list(n.evidence))}
+    ${section("detail_risk", text(n.risk))}
+    ${facts.length ? `<section class="ld-sec2"><h4>${esc(T("detail_facts"))}</h4><dl>${facts.map(([k, v]) => `<dt>${esc(T(k))}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section>` : ""}`;
+  const keep = panel.dataset.id === id ? panel.scrollTop : 0;
+  panel.dataset.id = id;
+  panel.innerHTML = html;
+  panel.hidden = false;
+  panel.scrollTop = keep;
+  const close = panel.querySelector(".ld-x");
+  if (close) close.onclick = clearSelection;
+  panel.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => selectNode(b.dataset.go); });
 }
 """
 
@@ -637,6 +1613,7 @@ function focusNode(id) {
   while (p) { collapsedGroups.delete(p); p = BY_ID[p]?.parent || ""; }
   selectedId = id;
   renderTable();
+  if (detailOpen()) laneDetailFill(id);
   const row = document.querySelector(`tr.leaf[data-id="${CSS.escape(id)}"]`);
   if (row) {
     row.scrollIntoView({ block: "center" });
@@ -649,8 +1626,43 @@ document.getElementById("gHideDone").addEventListener("change", (e) => {
   document.getElementById("wbsChart").classList.toggle("g-showdone", !e.target.checked);
 });
 document.querySelectorAll("tr.g-leaf").forEach(tr => {
-  tr.addEventListener("click", () => focusNode(tr.dataset.focus));
+  tr.addEventListener("click", () => { goView("dag"); focusNode(tr.dataset.focus); });
 });
+"""
+
+_JS_VIEWS = r"""
+// Two views (V1): 진행 보드 (summary, ready queue, Gantt) and DAG·상세 (board, detail panel, tree, alerts).
+let viewShown = "";
+// Inside another page's frame (a project board with its own menu), open DAG·상세 without this header.
+const viewEmbedded = (() => {
+  try { return typeof window !== "undefined" && window.top !== undefined && window.self !== window.top; } catch (e) { return true; }
+})();
+if (viewEmbedded) document.getElementById("pageHead").hidden = true;
+function hashView() { return viewEmbedded || (typeof location !== "undefined" && location.hash === "#dag") ? "dag" : "board"; }
+function showView(name) {
+  const dag = name === "dag", changed = viewShown !== name;
+  viewShown = name;
+  document.getElementById("boardView").hidden = dag;
+  document.getElementById("dagView").hidden = !dag;
+  document.getElementById("boardHero").hidden = dag;
+  document.querySelectorAll("#viewNav a").forEach(a => {
+    if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  if (!dag && detailOpen()) laneDetail(null);
+  // The board was drawn while hidden; fit it to the width it has now.
+  if (dag) laneRefit();
+  return changed;
+}
+// Switch without a hashchange round trip, so a caller can scroll to what it shows next.
+function goView(name) {
+  if (typeof history !== "undefined" && history.pushState && hashView() !== name) history.pushState(null, "", name === "dag" ? "#dag" : "#board");
+  showView(name);
+}
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("hashchange", () => { if (showView(hashView())) window.scrollTo(0, 0); });
+  window.addEventListener("popstate", () => showView(hashView()));
+}
+showView(hashView());
 """
 
 
@@ -722,7 +1734,7 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         stale_cell = ", ".join(f"`{x}`({_stale_text(r)})" for x, r in stale_map.items())
         lines.append(f"| 정체 의심 (`wip`, `>= {info['stale_hours']:g}h`) | {stale_cell} |")
     if qa["Q5_trust"] or info["waiting_gate"] or info["ready_gates"]:
-        lines.append(f"| 승인/결정 대기 (`waiting_gate` / `ready_gate`) | {gate_cell} |")
+        lines.append(f"| 승인 대기 (`waiting_gate` / `ready_gate`) | {gate_cell} |")
     if info["ready_waiting_resource"]:
         rw_cell = ", ".join(f"`{x['id']}`({', '.join(x['conflicts'])})" for x in info["ready_waiting_resource"])
         lines.append(f"| 배타 자원 점유 대기 | {rw_cell} |")
@@ -738,9 +1750,11 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
         if len(info["clashes"]) > 8:
             clash_cell += f" 외 {len(info['clashes']) - 8}쌍"
         lines.append(f"| 코드 영역 겹침 (`area` clash) | {clash_cell} |")
-    if info["troubled"]:
-        trouble_cell = ", ".join(f"`{t['id']}`[{t['status']}]" for t in info["troubled"])
-        lines.append(f"| 차단/실패 (`blocked` / `failed`) | {trouble_cell} |")
+    for reason, ids in _blocked_by_reason(by_id, info).items():
+        lines.append(f"| {_t('wait_' + reason)} (`blocked`) | " + ", ".join(f"`{x}`" for x in ids) + " |")
+    failed_ids = [t["id"] for t in info["troubled"] if t["status"] == "failed"]
+    if failed_ids:
+        lines.append(f"| {_t('kpi_failed')} (`failed`) | " + ", ".join(f"`{x}`" for x in failed_ids) + " |")
     lines.append("")
 
     if meta.get("axis"):
@@ -857,8 +1871,7 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
             lines.append(f"| {_wave_title(wave, plan['current'])} | " + ", ".join(f"`{x}`" for x in ids) + " |")
         if plan["hold"]:
             lines.append(
-                f"| 보류: {_hold_label(data, info)} ({len(plan['hold'])}장) | "
-                + ", ".join(f"`{x}`" for x in plan["hold"]) + " |"
+                f"| {_t('gantt_hold')} ({len(plan['hold'])}장) | " + ", ".join(f"`{x}`" for x in plan["hold"]) + " |"
             )
         lines.append("")
 
@@ -1010,7 +2023,6 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
     lids = set(info["leaf_ids"])
     ready_tasks_set = set(info["ready_tasks"])
     ready_gates_set = set(info["ready_gates"])
-    qa = info["active_questions"]
     c = info["counts"]
 
     has_people = any(n.get("owner") or n.get("verifier") or n.get("cross_verify") for n in nodes)
@@ -1041,7 +2053,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
         stale_row = stale_map.get(nid)
         payload_nodes.append({
             "id": nid,
-            "title": n.get("title", ""),
+            "title": _text(n.get("title")),
             "parent": pmap.get(nid) or "",
             "depth": _node_depth(nid, pmap),
             "isGroup": is_grp,
@@ -1057,9 +2069,10 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             ),
             "order": idx,
             "rank": 6 if is_grp else _card_rank(st, nid, ready_tasks_set, ready_gates_set),
+            "reason": _wait_reason(n) if st == "blocked" else "",
             "stale": None if stale_row is None else _stale_text(stale_row),
             "after": elist,
-            "owner": n.get("owner") or "",
+            "owner": _text(n.get("owner")),
             "verifier": n.get("verifier") or "",
             "crossVerify": bool(n.get("cross_verify")),
             "area": n.get("area") or "",
@@ -1097,7 +2110,6 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
         "plan": {
             "stored": plan["stored"],
             "current": plan["current"],
-            "holdLabel": _hold_label(data, info),
         },
     }
     safe_json = _safe_json_for_script(payload)
@@ -1134,30 +2146,38 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
         )
     alerts_html = "".join(alert_items)
 
-    # Question-driven KPI cards (only show Q3/Q4/Q5 KPIs when active!)
+    # At most five cards, each a big number with faint sub-lines; stalled wip is the red one (W2, D8).
+    def kpi(label: str, value: str, tone: str, subs: list[str], extra: str = "") -> str:
+        sub = "".join(f'<div class="sub">{x}</div>' for x in subs)
+        return (f'<div class="kpi"{extra}><div class="lbl">{_esc(label)}</div>'
+                f'<div class="val" style="color:{tone}">{value}</div>{sub}</div>')
+
     kpi_cards = [
-        f'<div class="kpi"><div class="lbl">전체 진척률 (잎 기준)</div><div class="val">{c["done"]}/{info["active_total"]} ({info["progress_pct"]}%)</div><div class="pbar"><span></span></div></div>',
-        f'<div class="kpi"><div class="lbl">진행 중 (wip)</div><div class="val" style="color:var(--wip)">{c["wip"]}</div></div>',
-        f'<div class="kpi"><div class="lbl">즉시 착수 가능 (ready)</div><div class="val" style="color:var(--ready)">{len(info["ready_tasks"])}</div></div>',
+        f'<div class="kpi kpi-progress"><div class="lbl">{_esc(_t("kpi_progress"))}</div><div class="val">{c["done"]}/{info["active_total"]} <span class="pct">({info["progress_pct"]}%)</span></div><div class="pbar"><span></span></div></div>',
+        kpi(_t("kpi_ready"), str(len(info["ready_tasks"])), "var(--ready)", []),
     ]
-    if c["wip"] and info.get("stale_hours") is not None:
-        stale_color = "var(--err)" if stale_map else "var(--done)"
-        kpi_cards.append(
-            f'<div class="kpi"><div class="lbl">정체 의심 (wip &ge;{info["stale_hours"]:g}h)</div>'
-            f'<div class="val" style="color:{stale_color}">{len(stale_map)}/{c["wip"]}</div></div>'
-        )
-    if qa["Q5_trust"] or info["waiting_gate"] or info["ready_gates"]:
-        kpi_cards.append(
-            f'<div class="kpi"><div class="lbl">승인/결정 대기</div><div class="val" style="color:var(--gate)">{len(info["waiting_gate"]) + len(info["ready_gates"])}</div></div>'
-        )
-    if qa["Q4_star_waits"]:
-        kpi_cards.append(
-            f'<div class="kpi"><div class="lbl">별 모양 대기 (&ge;{info["warn_hours"]:g}h)</div><div class="val" style="color:var(--warn)">{len(info["star_wait_warnings"])}</div></div>'
-        )
-    if qa["Q3_areas"]:
-        kpi_cards.append(
-            f'<div class="kpi"><div class="lbl">코드 영역 겹침 (clash)</div><div class="val" style="color:var(--err)">{len(info["clashes"])}</div></div>'
-        )
+
+    def pair(k: str, v: int) -> str:
+        return f'<span class="nw">{_esc(k)} {v}</span>'
+
+    wip_subs = [f'<span class="kpi-stale">{pair(_t("kpi_stale"), len(stale_map))}</span>'] if stale_map else []
+    if info["clashes"]:
+        wip_subs.append(pair(_t("kpi_clash"), len(info["clashes"])))
+    kpi_cards.append(kpi(_t("kpi_wip"), str(c["wip"]), "var(--wip)", wip_subs, ' data-kpi="wip"'))
+    gate_n = len(info["waiting_gate"]) + len(info["ready_gates"])
+    if gate_n:
+        kpi_cards.append(kpi(_t("kpi_gate"), str(gate_n), "var(--gate)", []))
+    by_id = {n["id"]: n for n in raw_nodes}
+    parts = [(_t("kpi_" + r), len(ids)) for r, ids in _blocked_by_reason(by_id, info).items()]
+    failed_n = sum(1 for t in info["troubled"] if t["status"] == "failed")
+    if failed_n:
+        parts.append((_t("kpi_failed"), failed_n))
+    if parts:
+        subs = [" · ".join(pair(k, v) for k, v in parts)]
+        if info["star_wait_warnings"]:
+            subs.append(pair(_t("kpi_star"), len(info["star_wait_warnings"])))
+        kpi_cards.append(kpi(_t("kpi_blocked"), str(sum(v for _, v in parts)), "var(--warn)", subs, ' data-kpi="blocked"'))
+    queue_html = _ready_queue_html(nodes, pmap, info)
 
     axis_html = ""
     if meta.get("axis") or meta.get("unknowns"):
@@ -1190,10 +2210,9 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
 
     wave_box = _wave_box_html(info)
     gantt_html = _gantt_html(data, info)
-    default_active_only = "true" if len(info["order"]) > 36 else "false"
     title_esc = _esc(meta.get("title") or "DAG Manager WBS")
     goal_esc = _esc(meta.get("goal") or "")
-    updated_esc = _esc(meta.get("updated_at") or meta.get("as_of") or wbs.now_iso())
+    updated_esc = _esc(_snapshot_time(meta.get("updated_at") or meta.get("as_of") or wbs.now_iso()))
 
     return f"""<!DOCTYPE html>
 <html lang="ko">
@@ -1209,30 +2228,53 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }}
 .wrap {{ max-width: 1480px; margin: 0 auto; padding: 20px 18px 40px; }}
-header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }}
-h1 {{ margin: 0; font-size: 22px; }}
-.sub {{ color: var(--muted); font-size: 13px; margin-top: 4px; }}
-.chips {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }}
-.chip-meta {{ font-size: 12px; background: #eef2f7; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; color: #334155; }}
-.kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }}
-.kpi {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }}
-.kpi .lbl {{ font-size: 12px; color: var(--muted); }}
-.kpi .val {{ font-size: 22px; font-weight: 700; margin-top: 2px; }}
+.hero {{ background: linear-gradient(112deg, {ACCENT["header_from"]}, {ACCENT["header_to"]}); color: #f3faf5; }}
+.hero-in {{ max-width: 1480px; margin: 0 auto; padding: 0 18px; box-sizing: border-box; }}
+.topline {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; border-bottom: 1px solid #ffffff29; }}
+#pageHead:has(.hero-content[hidden]) .topline {{ border-bottom-color: transparent; }}
+.product {{ display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; font-weight: 750; letter-spacing: .035em; }}
+.product-mark {{ flex: none; width: 9px; height: 9px; border-radius: 2px; background: {ACCENT["header_mark"]}; transform: rotate(45deg); }}
+.hero-content {{ display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 32px 0 36px; }}
+.hero-content[hidden] {{ display: none; }}
+h1 {{ margin: 0; font-size: clamp(36px, 4.6vw, 66px); font-weight: 820; line-height: 1.08; letter-spacing: -.068em; }}
+.scope {{ margin: 12px 0 0; color: #bfd9ca; font-size: 16px; }}
+.snapshot {{ flex: none; margin: 0 0 2px; color: #c6dfd1; text-align: right; }}
+.snapshot span {{ display: block; margin-bottom: 5px; font-size: 12px; }}
+.snapshot strong {{ display: block; color: #f1faf3; font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; }}
+.snapshot .src {{ margin: 8px 0 0; }}
+.snapshot code {{ color: #f1faf3; }}
+.chips {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }}
+.chip-meta {{ font-size: 13px; background: #ffffff14; border: 1px solid #ffffff29; border-radius: 6px; padding: 3px 8px; color: #e2f1ea; }}
+.chip-meta code {{ color: #f3faf5; }}
+.kpis {{ display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }}
+.kpi {{ flex: 1 1 170px; max-width: 260px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }}
+.kpi .lbl {{ font-size: 14px; font-weight: 600; color: #475569; word-break: keep-all; }}
+.kpi .val {{ font-size: 30px; font-weight: 700; line-height: 1.2; margin-top: 6px; font-variant-numeric: tabular-nums; }}
+.kpi .val .pct {{ font-size: 16px; font-weight: 600; color: var(--muted); }}
+.kpi .sub {{ font-size: 12.5px; color: #94a3b8; margin-top: 4px; word-break: keep-all; line-height: 1.45; }}
+.kpi .sub .nw {{ white-space: nowrap; }}
+.kpi .sub .kpi-stale {{ color: var(--err); font-weight: 600; }}
+.kpi.kpi-progress {{ flex: 2 1 300px; max-width: 400px; }}
+.view-nav {{ display: flex; gap: 6px; flex: none; }}
+.view-nav a {{ padding: 7px 14px; border: 1px solid transparent; border-radius: 8px; color: #cfebe0; font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }}
+.view-nav a:hover {{ background: #ffffff1f; }}
+.view-nav a[aria-current="page"] {{ border-color: #a6d8bd77; background: #ffffff1a; color: #f3faf5; }}
+@media print {{ .view[hidden] {{ display: block !important; }} .view-nav {{ display: none; }} }}
 .pbar {{ height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 8px; }}
 .pbar > span {{ display: block; height: 100%; background: {_fill_accent('@border_done@')}; width: {info['progress_pct']}%; }}
 .alerts {{ display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }}
-.alert {{ padding: 8px 12px; border-radius: 8px; font-size: 13px; border: 1px solid transparent; }}
+.alert {{ padding: 8px 12px; border-radius: 8px; font-size: 14px; border: 1px solid transparent; }}
 .alert.warn {{ background: var(--warn-bg); border-color: #eab308; color: #713f12; }}
 .alert.err {{ background: var(--err-bg); border-color: #f87171; color: var(--err); }}
-.meta-box {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 12.5px; color: #334155; margin-bottom: 14px; display: flex; flex-direction: column; gap: 4px; }}
+.meta-box {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; color: #334155; margin-bottom: 14px; display: flex; flex-direction: column; gap: 4px; }}
 .panel {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }}
 .panel-head {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }}
-.panel-head h2 {{ margin: 0; font-size: 16px; }}
+.panel-head h2 {{ margin: 0; font-size: 17px; }}
 .controls {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
-.btn {{ border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }}
+.btn {{ border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 5px 10px; font-size: 13.5px; cursor: pointer; }}
 .btn:hover {{ background: #f1f5f9; }}
 .btn.active {{ background: #1e3a5f; color: #fff; border-color: #1e3a5f; }}
-input.search {{ border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font-size: 12.5px; min-width: 190px; }}
+input.search {{ border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font-size: 13.5px; min-width: 200px; }}
 .dag-wrap {{ overflow-x: auto; border: 1px solid #eef2f6; border-radius: 8px; background: #fbfdff; min-height: 150px; }}
 svg.dag {{ display: block; }}
 .node-g {{ cursor: pointer; transition: opacity .15s; }}
@@ -1244,11 +2286,9 @@ svg.dag {{ display: block; }}
 .edge-p.dim {{ opacity: 0.14; }}
 .edge-p.up {{ stroke: #d97706; stroke-width: 2.3; }}
 .edge-p.down {{ stroke: #0284c7; stroke-width: 2.3; }}
-.inspector {{ margin-top: 10px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-size: 13px; display: none; }}
-.inspector.show {{ display: block; }}
 .table-wrap {{ overflow-x: auto; }}
-table {{ width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }}
-th {{ text-align: left; padding: 8px; border-bottom: 2px solid #cbd5e1; background: #f8fafc; font-size: 12px; color: #334155; position: sticky; top: 0; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }}
+th {{ text-align: left; padding: 8px; border-bottom: 2px solid #cbd5e1; background: #f8fafc; font-size: 13px; color: #334155; position: sticky; top: 0; }}
 td {{ padding: 7px 8px; border-bottom: 1px solid #eef2f6; vertical-align: top; }}
 tr.grp td {{ background: #f1f5f9; font-weight: 700; cursor: pointer; }}
 tr.leaf {{ cursor: pointer; }}
@@ -1257,7 +2297,7 @@ tr.leaf.sel td {{ background: #eef4ff; }}
 tr.leaf.up td {{ background: #fffbeb; }}
 tr.leaf.down td {{ background: #f0f9ff; }}
 tr.hidden {{ display: none; }}
-.badge {{ display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; white-space: nowrap; }}
+.badge {{ display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 7px; white-space: nowrap; }}
 .b-done {{ background: var(--done-bg); color: var(--done); }}
 .b-wip {{ background: var(--wip-bg); color: var(--wip); }}
 .b-open {{ background: #f1f5f9; color: #475569; }}
@@ -1266,30 +2306,52 @@ tr.hidden {{ display: none; }}
 .b-blocked {{ background: var(--warn-bg); color: var(--warn); }}
 .b-failed {{ background: var(--err-bg); color: var(--err); }}
 .b-cancelled {{ background: #f8fafc; color: #94a3b8; text-decoration: line-through; }}
-.tag {{ display: inline-block; font-size: 11px; background: #eef2f7; color: #334155; border-radius: 4px; padding: 0 5px; margin-right: 4px; }}
+.tag {{ display: inline-block; font-size: 12px; background: #eef2f7; color: #334155; border-radius: 4px; padding: 0 5px; margin-right: 4px; }}
 .tag.clash {{ background: var(--err-bg); color: var(--err); }}
-code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }}
-.legend {{ font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }}
+code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }}
+.legend {{ font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }}
 {_fill_accent(_EXTRA_CSS)}
 @media (max-width: 640px) {{
   .wrap {{ padding: 12px 10px 28px; }}
-  h1 {{ font-size: 18px; }}
-  .kpi .val {{ font-size: 18px; }}
+  .hero-in {{ padding: 0 10px; }}
+  .topline {{ flex-wrap: wrap; padding: 10px 0; }}
+  .hero-content {{ display: block; padding: 22px 0 24px; }}
+  .snapshot {{ margin-top: 12px; text-align: left; }}
+  h1 {{ font-size: 32px; }}
+  .kpi .val {{ font-size: 24px; }}
 }}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>{title_esc}</h1>
-      <div class="sub">{goal_esc + " · " if goal_esc else ""}갱신 {updated_esc} · 정본 <code>{_esc(source_label)}</code></div>
-      <div class="chips">{base_chip}{cp_chip}</div>
+<header class="hero" id="pageHead">
+  <div class="hero-in">
+    <div class="topline">
+      <div class="product"><span class="product-mark" aria-hidden="true"></span><span class="product-name">{title_esc}</span></div>
+      <nav class="view-nav" id="viewNav" aria-label="{_esc(_t("nav_label"))}">
+        <a href="#board" data-view="board" aria-current="page">{_esc(_t("nav_board"))}</a>
+        <a href="#dag" data-view="dag">{_esc(_t("nav_dag"))}</a>
+      </nav>
     </div>
-  </header>
+    <div class="hero-content" id="boardHero">
+      <div>
+        <h1>{_esc(_t("hero_title"))}</h1>
+        {f'<p class="scope">{goal_esc}</p>' if goal_esc else ''}
+        {f'<div class="chips">{base_chip}{cp_chip}</div>' if base_chip or cp_chip else ''}
+      </div>
+      <p class="snapshot"><span>{_esc(_t("hero_snapshot"))}</span><strong>{updated_esc}</strong><span class="src">정본 <code>{_esc(source_label)}</code></span></p>
+    </div>
+  </div>
+</header>
+<div class="wrap">
 
+  <div class="view" id="boardView">
   <section class="kpis" id="kpis">{''.join(kpi_cards)}</section>
+  {queue_html}
 
+  {gantt_html}
+  </div>
+
+  <div class="view" id="dagView">
   <details class="panel" id="dagPanel" open>
     <summary><h2>선결조건 DAG (노드 클릭 시 선행·후속 체인 강조)</h2></summary>
     {wave_box}
@@ -1297,15 +2359,10 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
       <button class="btn" id="btnDagScope" type="button"></button>
       <button class="btn" id="btnClearSel" type="button">선택 해제</button>
     </div>
-    <div class="legend" style="margin-bottom:8px">
-{_legend_html()}
-    </div>
     <div class="dag-topscroll" id="dagTopScroll"><div></div></div>
+    <div class="lane-head" id="dagHead"></div>
     <div class="dag-wrap" id="dagWrap"></div>
-    <div class="inspector" id="inspector"></div>
   </details>
-
-  {gantt_html}
 
   <section class="panel" id="wbsTree">
     <div class="panel-head">
@@ -1316,7 +2373,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
         <button class="btn" data-filter="ready" type="button">즉시 가능</button>
         <button class="btn" data-filter="wip" type="button">진행 중</button>
         <button class="btn" data-filter="gate" type="button">게이트/대기</button>
-        <button class="btn" data-filter="trouble" type="button">차단/실패</button>
+        <button class="btn" data-filter="trouble" type="button">막힘/실패</button>
         <button class="btn" data-filter="done" type="button">완료</button>
       </div>
     </div>
@@ -1330,7 +2387,10 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
 
   {axis_html}
   {f'<section class="alerts" id="alerts">{alerts_html}</section>' if alerts_html else ''}
+  </div>
 </div>
+
+<aside class="lane-detail" id="laneDetail" hidden></aside>
 
 <script>
 const DATA = {safe_json};
@@ -1355,7 +2415,8 @@ for (const c of DATA.clashes) {{
 let selectedId = null;
 let filterMode = "all";
 let searchQuery = "";
-let dagActiveOnly = {default_active_only};
+// The board opens on the full view; "active only" is one click away (D11).
+let dagActiveOnly = false;
 const collapsedGroups = new Set();
 
 function collectReach(start, adj) {{
@@ -1376,6 +2437,7 @@ function esc(s) {{
 
 function statusLabel(n) {{
   if (n.ready) return [DATA.style.ready.label, 'b-ready'];
+  if (n.status === "blocked" && n.reason) return [DATA.ui["wait_" + n.reason], 'b-blocked'];
   if (n.readyGate) return [DATA.style.ready_gate.label, 'b-waiting_gate'];
   const st = DATA.style[n.status];
   return st ? [st.label, 'b-' + n.status] : [n.status, 'b-open'];
@@ -1432,7 +2494,7 @@ function renderTable() {{
     const [lbl, bcls] = statusLabel(n);
     const afterTxt = n.after.map(e => e.type !== "requires-done" ? `${{e.id}}(${{e.type}})` : e.id).join(", ") || "-";
     const badges = [n.queue ? `<span class="tag">Q:${{esc(n.queue)}}</span>` : "", n.pr ? `<span class="tag">${{esc(n.pr)}}</span>` : ""].filter(Boolean).join(" ");
-    let cells = `<td><code>${{esc(n.id)}}</code></td><td style="padding-left:${{8 + n.depth * 16}}px">${{esc(n.title)}}${{badges ? " " + badges : ""}}</td><td><span class="badge ${{bcls}}">${{lbl}}</span>${{n.stale ? ` <span class="b-stale">${{esc(n.stale)}}</span>` : ""}}</td><td><code>${{esc(afterTxt)}}</code></td>`;
+    let cells = `<td><code>${{esc(n.id)}}</code></td><td style="padding-left:${{8 + n.depth * 16}}px">${{esc(n.title)}}${{badges ? " " + badges : ""}}</td><td><span class="badge ${{bcls}}">${{lbl}}</span></td><td><code>${{esc(afterTxt)}}</code></td>`;
     if (DATA.cols.people) {{
       cells += `<td>${{esc(n.owner || "-")}}${{n.verifier ? " / " + esc(n.verifier) : ""}}</td>`;
     }}
@@ -1461,18 +2523,21 @@ function renderTable() {{
     }});
   }});
   tbody.querySelectorAll("tr.leaf").forEach(tr => {{
-    tr.addEventListener("click", () => selectNode(tr.dataset.id));
+    tr.addEventListener("click", () => selectNode(tr.dataset.id, false));
   }});
   applySelectionHighlight();
 }}
 
-function selectNode(id) {{
-  selectedId = (selectedId === id) ? null : id;
+function selectNode(id, fromBoard = true) {{
+  const shown = (document.getElementById("laneDetail") || {{}}).dataset?.id || "";
+  if (selectedId === id && (!fromBoard || shown === id)) {{ if (fromBoard) laneCenter(id); return; }}
+  selectedId = id;
   applySelectionHighlight();
+  if (fromBoard) laneDetail(id);
+  else if (detailOpen()) laneDetailFill(id);
 }}
 
 function applySelectionHighlight() {{
-  const insp = document.getElementById("inspector");
   const ups = selectedId ? collectReach(selectedId, UP) : new Set();
   const downs = selectedId ? collectReach(selectedId, DOWN) : new Set();
 
@@ -1504,40 +2569,18 @@ function applySelectionHighlight() {{
     else if (downs.has(id)) tr.classList.add("down");
   }});
 
-  if (!selectedId || !BY_ID[selectedId]) {{
-    insp.classList.remove("show");
-    insp.innerHTML = "";
-    return;
-  }}
-  const n = BY_ID[selectedId];
-  const [lbl, bcls] = statusLabel(n);
-  const metaParts = [
-    n.owner ? `담당: <b>${{esc(n.owner)}}</b>` : "",
-    n.verifier ? `검증자: <b>${{esc(n.verifier)}}</b>` : "",
-    n.area ? `영역: <code>${{esc(n.area)}}</code>` : "",
-    n.resources.length ? `배타 자원: <code>${{esc(n.resources.join(", "))}}</code>` : "",
-    n.workspace ? `워크스페이스: <code>${{esc(n.workspace)}}</code>` : "",
-    n.branch ? `브랜치: <code>${{esc(n.branch)}}</code>` : "",
-    n.pr ? `PR: <code>${{esc(n.pr)}}</code>` : "",
-    n.server ? `서버: <code>${{esc(n.server)}}</code>` : "",
-    n.bundleGroup ? `묶음: <code>${{esc(n.bundleGroup)}}</code>` : "",
-  ].filter(Boolean);
-  insp.classList.add("show");
-  insp.innerHTML = `
-    <div><b><code>${{esc(n.id)}}</code> ${{esc(n.title)}}</b> <span class="badge ${{bcls}}">${{lbl}}</span></div>
-    ${{metaParts.length ? `<div style="margin-top:6px;color:#334155">${{metaParts.join(" · ")}}</div>` : ""}}
-    <div style="margin-top:4px;color:#334155">선행 체인(${{ups.size}}): <code>${{esc([...ups].join(", ") || "없음")}}</code> · 후속 체인(${{downs.size}}): <code>${{esc([...downs].join(", ") || "없음")}}</code></div>
-    ${{n.waitsOn ? `<div style="margin-top:4px;color:#9a3412"><b>대기(${{esc(n.waitsOn.kind)}}):</b> ${{esc(n.waitsOn.what)}} (${{esc(n.waitsOn.since)}}~)</div>` : ""}}
-    ${{CLASH_BY[n.id] ? `<div style="margin-top:4px;color:#991b1b"><b>코드 영역 겹침:</b> ${{esc(CLASH_BY[n.id].join(", "))}}</div>` : ""}}
-    ${{n.acceptance ? `<div style="margin-top:4px"><b>완료 기준:</b> ${{esc(n.acceptance)}}</div>` : ""}}
-    ${{n.evidence.length ? `<div style="margin-top:4px"><b>증거:</b> ${{esc(n.evidence.join(" | "))}}</div>` : ""}}
-    ${{n.risk ? `<div style="margin-top:4px;color:#854d0e"><b>위험:</b> ${{esc(n.risk)}}</div>` : ""}}
-    ${{n.notes ? `<div style="margin-top:4px;color:#475569"><b>비고:</b> ${{esc(n.notes)}}</div>` : ""}}
-  `;
+  laneFixGroups(selectedId);
 }}
 
 document.getElementById("btnDagScope").addEventListener("click", () => {{ dagActiveOnly = !dagActiveOnly; renderDag(); }});
-document.getElementById("btnClearSel").addEventListener("click", () => {{ selectedId = null; applySelectionHighlight(); }});
+document.querySelectorAll("#readyQueue .rq-item").forEach(a => a.addEventListener("click", ev => {{
+  ev.preventDefault();
+  goView("dag");
+  const panel = document.getElementById("dagPanel");
+  if (panel && panel.open === false) panel.open = true;
+  selectNode(a.dataset.go);
+}}));
+document.getElementById("btnClearSel").addEventListener("click", clearSelection);
 document.getElementById("searchBox").addEventListener("input", (e) => {{ searchQuery = e.target.value; renderTable(); }});
 document.querySelectorAll("[data-filter]").forEach(btn => {{
   btn.addEventListener("click", () => {{
@@ -1551,6 +2594,7 @@ document.querySelectorAll("[data-filter]").forEach(btn => {{
 renderDag();
 renderTable();
 {_JS_FOCUS}
+{_JS_VIEWS}
 </script>
 </body>
 </html>
