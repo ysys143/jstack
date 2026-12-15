@@ -49,7 +49,10 @@ const typescriptNode = (candidate: string): boolean => {
   return run.status === 0 && ((major === 22 && minor >= 18) || (major === 23 && minor >= 6) || major > 23);
 };
 
-/** Installs into the given disposable home only; reads, never changes, Node versions already on this machine. */
+/**
+ * Installs into the given disposable home only; reads, never changes, Node versions already on this machine.
+ * The oldest qualifying nvm Node is preferred because CI runs statechart on Node 22.
+ */
 export function defaultInstaller(runtime: string, logs: string): EnvironmentInstaller {
   return {
     specialist: (feature, home) => new Promise((resolveSetup, rejectSetup) => {
@@ -67,7 +70,7 @@ export function defaultInstaller(runtime: string, logs: string): EnvironmentInst
     },
     statechartNode: env => {
       const versions = join(env.NVM_DIR ?? join(homedir(), '.nvm'), 'versions/node');
-      const installed = existsSync(versions) ? readdirSync(versions).sort((a, b) => b.localeCompare(a, 'en', { numeric: true })).map(version => join(versions, version, 'bin/node')) : [];
+      const installed = existsSync(versions) ? readdirSync(versions).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(version => join(versions, version, 'bin/node')) : [];
       return [process.execPath, ...installed, 'node'].find(candidate => (candidate === 'node' || existsSync(candidate)) && typescriptNode(candidate));
     },
     java: env => spawnSync(env.JAVA || 'java', ['-version'], { windowsHide: true }).status === 0,
