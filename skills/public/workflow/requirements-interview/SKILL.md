@@ -54,9 +54,15 @@ Before the first question, show what is already settled in at most three lines,
 each with its source.
 
 Then say in your own words what you think the user wants and what problem it
-solves, in a sentence or two, and let them correct it before any question builds
-on a misreading. It is a statement, not a question, and it does not count toward
-the limit. In a named-topic interview, restate the topic only.
+solves, in two or three sentences, and let them correct it before any question
+builds on a misreading. It is a statement, not a question, and it does not count
+toward the limit. In a named-topic interview, restate the topic only.
+Put what the evidence already answers into the restatement as fact; do not turn
+it into a question for the user.
+When the request is already specific, or when resuming, shrink the restatement
+to one confirming sentence or skip it.
+In grill mode, end the restatement by naming the assumptions it rests on; they are
+what the challenges attack.
 
 ## Three entry contexts
 

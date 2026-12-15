@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `requirements-interview` restates the goal and problem in two or three sentences before the
+  first question, states what the evidence already answers instead of asking it, shrinks or
+  skips the restatement for a specific request or a resume, and in grill mode ends it by
+  naming the assumptions to attack. Idea from pstack's `in-your-own-words` (MIT); no text copied.
+
 ## 0.0.12 — 2026-12-15
 
 ### Added
