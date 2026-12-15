@@ -64,6 +64,7 @@ export const IGNORE: Rule[] = [
   ["^STYLE_GUIDE\\.md$|^subagents\\.yaml$", "DeepAgents examples explicitly author these user-project inputs", "^skills/deepagents/references/(?:tools-and-skills|api|subagents)\\.md$"],
   ["^/missing-fixture/file\\.json$|^hooks/validation-hook-template/validate_template\\.js$", "Validation template examples exercise a missing input and its copied installation path", "^skills/author/references/templates/validation-hook-template/(?:README\\.md|hooks\\.json)$"],
   ["^/absolute/path/", "Installation example points to the user's supplied candidate tarball", "^README\\.md$"],
+  ["^docs/images/skill-map\\.svg$|^scripts/render_skill_map\\.ts$|^dist/scripts/render_skill_map\\.js$", "The README skill map and its generator live in the source repository and are not part of the payload", "^(?:README\\.md|CHANGELOG\\.md|scripts/render_skill_map\\.js)$"],
   ["^renderers/shared/(?:utils|text-fit)\\.mjs$", "Pinned archify source attribution, not embedded local source", "^skills/diagram/scripts/verify-text-width\\.(?:js|ts)$"],
   ["^scripts/(?:prescan|reconcile)\\.py$", "Immutable upstream taxonomy fixture retains the upstream script names", "^skills/humanize/tests/upstream-0\\.6\\.0/ai-tell-taxonomy\\.md$"],
   [".", "Canonical-library validators deliberately name source files and synthetic deletion fixtures", "^scripts/check_suite_lib_(?:behaviour|parity)\\.(?:js|ts)$"],
