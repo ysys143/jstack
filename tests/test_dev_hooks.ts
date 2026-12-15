@@ -262,6 +262,26 @@ for (const name of ["kimi-k2", "kimi-k2.5", "kimi-k2.6", "kimi-k2.7-code", "kimi
 this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
 }
 }
+test_speech_models_have_current_replacements():any{
+// Current speech, transcription and realtime models pass silently.
+for (const name of ["gpt-transcribe", "gpt-live-transcribe", "gpt-realtime-whisper", "gpt-realtime-2.1", "gpt-realtime-2.1-mini", "gpt-realtime-translate", "gpt-live-1.1", "gpt-audio-1.5", "gemini-transcribe-1", "gemini-transcribe-live-1"]) {
+const result=run_hook("check_model_versions.js", write(`m = "${name}"`));
+this.assertEqual(result.returncode, 0, name);
+this.assertEqual((result.stdout + result.stderr).trim(), "", name);
+}
+// Each name shape is extracted: an unseen version is named as unknown rather than passing unseen.
+for (const name of ["gpt-transcribe-9", "gpt-realtime-9.9", "gpt-audio-9.9", "gpt-live-9.9", "gemini-transcribe-9", "gemini-transcribe-live-9"]) {
+this.assertIn(`\`${name}\` is not in the model database`, run_hook("check_model_versions.js", write(`m = "${name}"`)).stdout);
+}
+// Retired speech ids, listed or matched only by pattern, block and name a current model for the same use.
+for (const [name, replacement] of [["gpt-4o-transcribe", "gpt-transcribe"], ["gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"], ["gpt-4o-mini-tts-2025-03-20", "gpt-realtime-2.1-mini"], ["gpt-4o-realtime-preview", "gpt-realtime-2.1"], ["gpt-4o-mini-realtime-preview", "gpt-realtime-2.1-mini"], ["gpt-4o-audio-preview", "gpt-audio-1.5"], ["gpt-realtime-2", "gpt-realtime-2.1"], ["gpt-live-1", "gpt-live-1.1"], ["gemini-3.5-transcribe", "gemini-transcribe-1"], ["gemini-3.5-transcribe-live", "gemini-transcribe-live-1"]]) {
+const [old, info]=checkModelStatus(name);
+this.assertEqual(old, true, name);
+this.assertEqual(info?.replacement, replacement, name);
+this.assertEqual(checkModelStatus(replacement)[1]?.status, "current", replacement);
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
+}
 test_an_unknown_model_is_named():any{
 let result:any;
 (result=run_hook("check_model_versions.js", write("m = \"claude-made-up-9-9\"")));
@@ -821,6 +841,7 @@ test('TestTheModelCheckerStillJudges.test_the_latest_gemini_passes',()=>{const c
 test('TestTheModelCheckerStillJudges.test_the_gemini_four_naming_is_read_as_models',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_gemini_four_naming_is_read_as_models();});
 test('TestTheModelCheckerStillJudges.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception',()=>{const c=new TestTheModelCheckerStillJudges();c.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception();});
 test('TestTheModelCheckerStillJudges.test_older_but_active_models_are_not_blocked',()=>{const c=new TestTheModelCheckerStillJudges();c.test_older_but_active_models_are_not_blocked();});
+test('TestTheModelCheckerStillJudges.test_speech_models_have_current_replacements',()=>{const c=new TestTheModelCheckerStillJudges();c.test_speech_models_have_current_replacements();});
 test('TestTheModelCheckerStillJudges.test_an_unknown_model_is_named',()=>{const c=new TestTheModelCheckerStillJudges();c.test_an_unknown_model_is_named();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_markdown_document_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_markdown_document_warns_without_blocking();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_file_outside_the_project_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_file_outside_the_project_warns_without_blocking();});

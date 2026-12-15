@@ -13,6 +13,7 @@
 //   https://platform.claude.com/docs/en/about-claude/model-deprecations
 //   https://developers.openai.com/api/docs/models
 //   https://developers.openai.com/api/docs/deprecations
+//   https://developers.openai.com/api/docs/guides/text-to-speech
 //   https://ai.google.dev/gemini-api/docs/models
 //   https://ai.google.dev/gemini-api/docs/deprecations
 //   https://www.alibabacloud.com/help/en/model-studio/models
@@ -747,6 +748,142 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "cost_tier": "medium",
         "warn_only": false,
         "newer_version": "glm-5.4"
+    },
+    "gpt-transcribe": {
+        "name": "gpt-transcribe",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Transcribe file and Realtime input transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-live-transcribe": {
+        "name": "gpt-live-transcribe",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Live-Transcribe low-latency realtime transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-whisper": {
+        "name": "gpt-realtime-whisper",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-Whisper streaming transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-2.1": {
+        "name": "gpt-realtime-2.1",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "realtime-audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-2.1 reasoning voice model with tool use",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-2.1-mini": {
+        "name": "gpt-realtime-2.1-mini",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "realtime-audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-2.1 mini; the TTS guide names it the replacement for tts-1 and gpt-4o-mini-tts",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-translate": {
+        "name": "gpt-realtime-translate",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-translation"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-Translate speech-to-speech translation",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-live-1.1": {
+        "name": "gpt-live-1.1",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "realtime-audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Live-1.1 full-duplex voice model",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-audio-1.5": {
+        "name": "gpt-audio-1.5",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Audio-1.5; the deprecations page names it the replacement for gpt-audio and 4o audio models",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
     }
 };
 export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
@@ -3043,6 +3180,261 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "cost_tier": null,
         "warn_only": false,
         "newer_version": "gemini-3.8-flash-tts"
+    },
+    "tts-1": {
+        "name": "tts-1",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-06",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "tts-1-hd": {
+        "name": "tts-1-hd",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-06",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-4o-mini-tts": {
+        "name": "gpt-4o-mini-tts",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-06",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-realtime": {
+        "name": "gpt-realtime",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1"
+    },
+    "gpt-4o-realtime": {
+        "name": "gpt-4o-realtime",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1"
+    },
+    "gpt-realtime-mini": {
+        "name": "gpt-realtime-mini",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-4o-mini-realtime": {
+        "name": "gpt-4o-mini-realtime",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-audio": {
+        "name": "gpt-audio",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "gpt-4o-audio": {
+        "name": "gpt-4o-audio",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "gpt-audio-mini": {
+        "name": "gpt-audio-mini",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "gpt-4o-mini-audio": {
+        "name": "gpt-4o-mini-audio",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "whisper-1": {
+        "name": "whisper-1",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-4o-transcribe": {
+        "name": "gpt-4o-transcribe",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-4o-mini-transcribe": {
+        "name": "gpt-4o-mini-transcribe",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-4o-transcribe-diarize": {
+        "name": "gpt-4o-transcribe-diarize",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-realtime-2": {
+        "name": "gpt-realtime-2",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-06-01",
+        "replacement": "gpt-realtime-2.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1"
+    },
+    "gpt-live-1": {
+        "name": "gpt-live-1",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-06-01",
+        "replacement": "gpt-live-1.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-live-1.1"
     }
 };
 export const DEPRECATED_PATTERNS: [
@@ -3059,6 +3451,12 @@ export const DEPRECATED_PATTERNS: [
     [new RegExp("^(?:claude-(?:sonnet-[1-4]|sonnet-5(?:-[0-4])?(?:-\\d{8})?$|sonnet-5-[0-4]-))"), "claude-sonnet-5-5", "Anthropic"],
     [new RegExp("^(?:claude-(?:haiku-[1-4]|haiku-5(?:-[0-4])?(?:-\\d{8})?$|haiku-5-[0-4]-))"), "claude-haiku-5-5", "Anthropic"],
     [new RegExp("^(?:claude-fable-5(?:-[01])?(?:-\\d{8})?$)"), "claude-fable-5-2", "Anthropic"],
+    [new RegExp("^(?:gpt-4o.*transcribe)"), "gpt-transcribe", "OpenAI"],
+    [new RegExp("^(?:gpt-4o.*tts)"), "gpt-realtime-2.1-mini", "OpenAI"],
+    [new RegExp("^(?:gpt-4o-mini.*realtime)"), "gpt-realtime-2.1-mini", "OpenAI"],
+    [new RegExp("^(?:gpt-4o.*realtime)"), "gpt-realtime-2.1", "OpenAI"],
+    [new RegExp("^(?:gpt-4o.*audio)"), "gpt-audio-1.5", "OpenAI"],
+    [new RegExp("^(?:gpt-4o(?:-|$))"), "gpt-6-luna", "OpenAI"],
     [new RegExp("^(?:gpt-[1-5](?:[.-]|$))"), "gpt-6.2-sol", "OpenAI"],
     [new RegExp("^(?:o[1-4](?:-|$))"), "gpt-6.2-sol", "OpenAI"],
     [new RegExp("^(?:gpt-6(?:\\.[0-2])?-astra(?:-|$))"), "gpt-6.3-astra", "OpenAI"],

@@ -23,6 +23,10 @@
   current for TTS and is the replacement for the other retired Gemini TTS ids; its dated or
   suffixed variants are still deprecated. `kimi-k3`, `qwen3.8-max` and `glm-5.3` are older
   but still active, so they stay current and pass; the database records their successor.
+  OpenAI speech models from the docs are current (`gpt-transcribe`, `gpt-live-transcribe`,
+  `gpt-realtime-whisper`, `gpt-realtime-2.1`, `gpt-realtime-2.1-mini`, `gpt-realtime-translate`,
+  `gpt-live-1.1`, `gpt-audio-1.5`), and retired 4o speech, transcription, realtime, TTS and
+  Whisper ids name the replacement the docs give for the same use.
 
 ## 0.0.11 — 2026-12-08
 
