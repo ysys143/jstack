@@ -1,4 +1,4 @@
-# blob:10c98b2bf12fd496c0769316b3b4e31f69ee825f
+# blob:3bbd1629bb90733dc0547e28f000b69b29c2e7c5
 # Language runbook — the project's files pick the rules
 A runbook is a short list of coding rules for one stack. Each rule names the
 failure it prevents and the check that catches it. This skill loads only the
@@ -72,6 +72,8 @@ docs, or a standard such as SEI CERT C.
 3. **`## Links`** — the matching `test-driven-development` language guide and the
 `repository-setup` lint setup reference.
 A rule belongs only if models get it wrong in practice or a check enforces it.
+Each runbook loads on every matching edit, so it stays small: at most 6,144 bytes,
+except `runbooks/typescript.md`, at most 8,192 bytes. The contract suite enforces both caps.
 **Moved runbooks.** `runbooks/typescript.md` and `runbooks/react.md` moved here
 without rewording and keep their original rule format. Instead of `## Rules`
 entries, each has a `## Rule IDs` section that names the stable ID of every rule.

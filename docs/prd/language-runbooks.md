@@ -110,7 +110,8 @@ C/C++ tree is a question for the user. Added for this skill:
 - **Route by the file being edited, not only the root.** In a monorepo the nearest
   manifest above the edited file decides. `runtime/project-hooks/select.ts`
   (`findSubproject`) already finds that manifest for Python, JavaScript, Go and
-  Rust; the router should reuse that logic rather than restate it.
+  Rust. The router is Markdown, so it states the same nearest-manifest rule in
+  prose and does not reuse that code.
 - **Load at most one language layer and its detected framework layers.** A task
   that spans two stacks loads each pair only when it edits files in both.
 - **No match: say so and stop.** The skill does not fall back to general advice.
@@ -143,8 +144,11 @@ Every runbook has the same three sections, and the suite checks them.
 3. **Links.** The matching `test-driven-development/langs/` guide and
    `repository-setup/references/lint-setup.md`.
 
-A size cap per runbook (proposed: the same per-file byte budget other references
-use) keeps one stack from dominating a load.
+A size cap per runbook keeps one stack from dominating a load. No existing
+per-file byte budget for references was found in the repository (suites set
+floors, not ceilings), so the cap is set here: 6,144 bytes per runbook and 8,192
+bytes for the moved `typescript.md`, stated in `SKILL.md` and enforced by the
+contract suite.
 
 ### Invocation and listing cost
 
@@ -200,7 +204,10 @@ Contract (`tests/run_tests.ts`, run with `--deletion`):
 Routing evaluation (`evals/`): fixture trees for each row (a Spring Boot
 `pom.xml`, a FastAPI `pyproject.toml`, a Cargo workspace, a C `Makefile` with
 `*.c`, a mixed C/C++ tree, a monorepo with two stacks) with the expected set of
-loaded runbooks.
+loaded runbooks. Implemented as `evals/routing/language-runbook/`: each case has
+a `tree/` and an `expected.json`; the contract suite parses the router table,
+computes every outcome without a model call, and fails on a mismatch or on a
+table row no case exercises.
 
 Behavior evidence, separate from the contract: for each new runbook, a small set of
 tasks where models commonly err (for example, a FastAPI endpoint that calls a

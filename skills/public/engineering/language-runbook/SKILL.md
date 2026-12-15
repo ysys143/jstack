@@ -96,6 +96,9 @@ Every runbook has three sections:
 
 A rule belongs only if models get it wrong in practice or a check enforces it.
 
+Each runbook loads on every matching edit, so it stays small: at most 6,144 bytes,
+except `runbooks/typescript.md`, at most 8,192 bytes. The contract suite enforces both caps.
+
 **Moved runbooks.** `runbooks/typescript.md` and `runbooks/react.md` moved here
 without rewording and keep their original rule format. Instead of `## Rules`
 entries, each has a `## Rule IDs` section that names the stable ID of every rule.

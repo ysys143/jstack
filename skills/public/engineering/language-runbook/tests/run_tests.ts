@@ -7,8 +7,10 @@ import { check_body_deletion, check_contract_coverage, check_no_constant_asserti
 
 const SUITE_FILE = fileURLToPath(import.meta.url), ROOT = dirname(dirname(SUITE_FILE)), SKILLS = dirname(ROOT);
 const RUNBOOKS = join(ROOT, 'runbooks'), RULES_DIR = join(ROOT, 'rules');
-const SKILL_FLOOR = 4400, BODY_MIN = 46, TOTAL = 159;
-const PER_FILE: Record<string, number> = { "SKILL.md": 46, "NOTICE": 9, "LICENSE.vercel-agent-skills": 1, "UPSTREAM.sha256": 3, "rules/_sections.md": 1, "references/typescript-patterns.md": 3, "references/react-applying.md": 3, "runbooks/c.md": 8, "runbooks/fastapi.md": 8, "runbooks/java.md": 8, "runbooks/python.md": 8, "runbooks/rust.md": 8, "runbooks/spring.md": 8, "runbooks/typescript.md": 18, "runbooks/react.md": 14 };
+const RUNBOOK_CAP_WRITTEN = 6144;
+const RUNBOOK_CAPS: Record<string, number> = { c: RUNBOOK_CAP_WRITTEN, fastapi: RUNBOOK_CAP_WRITTEN, java: RUNBOOK_CAP_WRITTEN, python: RUNBOOK_CAP_WRITTEN, rust: RUNBOOK_CAP_WRITTEN, spring: RUNBOOK_CAP_WRITTEN, react: RUNBOOK_CAP_WRITTEN, typescript: 8192 };
+const SKILL_FLOOR = 4400, BODY_MIN = 50, TOTAL = 166;
+const PER_FILE: Record<string, number> = { "SKILL.md": 50, "NOTICE": 9, "LICENSE.vercel-agent-skills": 1, "UPSTREAM.sha256": 3, "rules/_sections.md": 1, "references/typescript-patterns.md": 3, "references/react-applying.md": 3, "runbooks/c.md": 8, "runbooks/fastapi.md": 8, "runbooks/java.md": 8, "runbooks/python.md": 8, "runbooks/rust.md": 8, "runbooks/spring.md": 8, "runbooks/typescript.md": 18, "runbooks/react.md": 14 };
 const results: Result[] = [];
 function check(name: string, ok: unknown, detail: unknown = ''): void { results.push([name, Boolean(ok), detail]); console.log(`[${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ' — ' + String(detail) : ''}`); }
 const read = (path: string) => existsSync(path) ? readFileSync(path, 'utf8') : '';
@@ -191,6 +193,75 @@ check('Language: frontmatter leaves invocation to the catalog', fm.length > 0 &&
 const prose = [rawBody, ...[...files].map(stem => read(join(RUNBOOKS, `${stem}.md`)))].join('\n');
 check('Language: no model slugs in the body or runbooks', prose.length > 0 && !/\b(opus|sonnet|haiku|grok|gpt)-?\d/i.test(prose));
 check('Boundaries: test-driven-development and repository-setup exist as neighbours', existsSync(join(SKILLS, 'tdd', 'langs')) && existsSync(join(SKILLS, 'setup', 'references', 'lint-setup.md')));
+
+// Routing cases: compute each case's outcome from the SKILL.md router table, with no model call.
+interface Manifest { name: string; siblings: string[]; absent: string[]; deps: string[] }
+interface Route { index: number; manifests: Manifest[]; language: string | null; framework: string | null; frameworkDep: string | null }
+const ROUTES: Route[] = rows.map((row, index) => {
+  const [detected = '', language = '', framework = ''] = row.split('|').slice(1, 4);
+  const manifests = detected.split(' · ').map(segment => {
+    const conditions = [...segment.matchAll(/\b(with|no) (?:\*\*)?`([^`]+)`/g)];
+    return {
+      name: /`([^`]+)`/.exec(segment)?.[1] ?? '',
+      siblings: conditions.filter(match => match[1] === 'with' && match[2].includes('*')).map(match => match[2]),
+      absent: conditions.filter(match => match[1] === 'no').map(match => match[2]),
+      deps: conditions.filter(match => match[1] === 'with' && !match[2].includes('*')).map(match => match[2]),
+    };
+  }).filter(manifest => manifest.name);
+  return {
+    index, manifests,
+    language: /`runbooks\/([a-z]+)\.md`/.exec(language)?.[1] ?? null,
+    framework: /`runbooks\/([a-z]+)\.md`/.exec(framework)?.[1] ?? null,
+    frameworkDep: /when `([^`]+)` is a dependency/.exec(framework)?.[1] ?? null,
+  };
+});
+const glob = (pattern: string) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`);
+const filesIn = (dir: string) => existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name) : [];
+function hasDependency(dir: string, dep: string): boolean {
+  return filesIn(dir).some(name => {
+    const text = read(join(dir, name));
+    if (name !== 'package.json') return name !== 'expected.json' && /\.(xml|kts|gradle|toml|txt|py|cfg)$/.test(name) && text.includes(dep);
+    try { const json = JSON.parse(text) as Record<string, Record<string, string> | undefined>; return ['dependencies', 'devDependencies', 'peerDependencies'].some(key => Object.hasOwn(json[key] ?? {}, dep)); } catch { return false; }
+  });
+}
+type Outcome = { result: 'load'; runbooks: string[]; rows: number[] } | { result: 'ask' | 'stop'; rows: number[] };
+function route(tree: string, edited: string): Outcome {
+  for (let dir = dirname(join(tree, edited)); ; dir = dirname(dir)) {
+    const names = filesIn(dir);
+    const matched = ROUTES.filter(r => r.manifests.some(m => names.some(n => glob(m.name).test(n))
+      && m.siblings.every(g => names.some(n => glob(g).test(n))) && m.absent.every(a => !names.includes(a)) && m.deps.every(d => hasDependency(dir, d))));
+    if (matched.length) {
+      const rowsHit = matched.map(r => r.index), languages = new Set(matched.map(r => r.language).filter(Boolean));
+      if (languages.size > 1) return { result: 'ask', rows: rowsHit };
+      if (languages.has('c') && names.some(n => /\.(cpp|cc|cxx|hpp)$/.test(n))) return { result: 'ask', rows: rowsHit };
+      const loaded = new Set<string>();
+      for (const r of matched) { if (r.language) loaded.add(r.language); if (r.framework && (!r.frameworkDep || hasDependency(dir, r.frameworkDep))) loaded.add(r.framework); }
+      return { result: 'load', runbooks: [...loaded].sort(), rows: rowsHit };
+    }
+    if (resolve(dir) === resolve(tree) || !resolve(dir).startsWith(resolve(tree))) return { result: 'stop', rows: [] };
+  }
+}
+const CASES_DIR = join(dirname(SKILLS), 'evals', 'routing', 'language-runbook');
+const cases = list(CASES_DIR).filter(name => existsSync(join(CASES_DIR, name, 'expected.json')));
+const REQUIRED_CASES = ['c-cpp-mixed', 'c-makefile', 'cargo', 'fastapi-pyproject', 'monorepo-python', 'monorepo-rust', 'no-match-go', 'react-only', 'react-tsconfig', 'spring-boot-maven'];
+check('Routing cases: the required fixture set is present', REQUIRED_CASES.every(name => cases.includes(name)), `missing ${REQUIRED_CASES.filter(name => !cases.includes(name)).join(', ')}`);
+check('Routing cases: the router table parses into six routes with a runbook each', ROUTES.length === 6 && ROUTES.every(r => r.manifests.length > 0 && Boolean(r.language || r.framework)), JSON.stringify(ROUTES.map(r => r.manifests.map(m => m.name))));
+const exercised = new Set<number>(), wrong: string[] = [];
+for (const name of cases) {
+  const expected = JSON.parse(read(join(CASES_DIR, name, 'expected.json'))) as { edited: string; result: string; runbooks?: string[] };
+  const outcome = route(join(CASES_DIR, name, 'tree'), expected.edited);
+  const same = outcome.result === expected.result && (outcome.result !== 'load' || JSON.stringify(outcome.runbooks) === JSON.stringify([...(expected.runbooks ?? [])].sort()));
+  if (!same) wrong.push(`${name}: got ${outcome.result}${outcome.result === 'load' ? ' ' + outcome.runbooks.join('+') : ''}`);
+  if (outcome.result === 'load') outcome.rows.forEach(index => exercised.add(index));
+}
+check('Routing cases: every case loads exactly the expected runbooks, asks, or stops', cases.length >= REQUIRED_CASES.length && !wrong.length, wrong.join('; '));
+check('Routing cases: every router row is exercised by a loading case', ROUTES.length > 0 && ROUTES.every(r => exercised.has(r.index)), `unexercised rows ${ROUTES.filter(r => !exercised.has(r.index)).map(r => r.index + 1).join(', ')}`);
+
+// Size caps: a runbook is loaded on every matching edit, so each file has a byte ceiling.
+const oversized = Object.entries(RUNBOOK_CAPS).filter(([stem, cap]) => !existsSync(join(RUNBOOKS, `${stem}.md`)) || readFileSync(join(RUNBOOKS, `${stem}.md`)).length > cap).map(([stem, cap]) => `${stem}.md ${existsSync(join(RUNBOOKS, `${stem}.md`)) ? readFileSync(join(RUNBOOKS, `${stem}.md`)).length : 'missing'} > ${cap}`);
+check('Size: every runbook declares a byte cap', [...files].every(stem => Object.hasOwn(RUNBOOK_CAPS, stem)) && Object.keys(RUNBOOK_CAPS).length === files.size, `${Object.keys(RUNBOOK_CAPS).length} caps / ${files.size} runbooks`);
+check('Size: every runbook is within its byte cap', !oversized.length, oversized.join('; '));
+check('Size: SKILL.md states the runbook byte caps', skill.includes(`at most ${RUNBOOK_CAP_WRITTEN.toLocaleString('en-US')} bytes`) && skill.includes(`\`runbooks/typescript.md\`, at most ${RUNBOOK_CAPS.typescript.toLocaleString('en-US')} bytes`));
 
 const RUNBOOK_FLOORS: Record<string, number> = { c: 3500, fastapi: 2950, java: 2300, python: 2950, rust: 3550, spring: 3450, react: 3150, typescript: 5000 };
 const RUNBOOK_REFS: [string, string, string[], number][] = [...NEW, ...MOVED].map(stem => [`${stem}.md`, `${stem} runbook sections survive`, ['## Project commands', '## Links'], RUNBOOK_FLOORS[stem] ?? 0]);

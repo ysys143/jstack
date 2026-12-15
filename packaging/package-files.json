@@ -694,6 +694,146 @@
       "target": "evals/regression/sdlc-resume/prompt.md"
     },
     {
+      "source": "evals/routing/language-runbook/README.md",
+      "target": "evals/routing/language-runbook/README.md"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/expected.json",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/tree/Makefile",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/tree/Makefile"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/tree/main.c",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/tree/main.c"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/tree/util.cpp",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/tree/util.cpp"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-makefile/expected.json",
+      "target": "evals/routing/language-runbook/c-makefile/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-makefile/tree/Makefile",
+      "target": "evals/routing/language-runbook/c-makefile/tree/Makefile"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-makefile/tree/main.c",
+      "target": "evals/routing/language-runbook/c-makefile/tree/main.c"
+    },
+    {
+      "source": "evals/routing/language-runbook/cargo/expected.json",
+      "target": "evals/routing/language-runbook/cargo/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/cargo/tree/Cargo.toml",
+      "target": "evals/routing/language-runbook/cargo/tree/Cargo.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/fastapi-pyproject/expected.json",
+      "target": "evals/routing/language-runbook/fastapi-pyproject/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/fastapi-pyproject/tree/pyproject.toml",
+      "target": "evals/routing/language-runbook/fastapi-pyproject/tree/pyproject.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/java-gradle/expected.json",
+      "target": "evals/routing/language-runbook/java-gradle/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/java-gradle/tree/build.gradle.kts",
+      "target": "evals/routing/language-runbook/java-gradle/tree/build.gradle.kts"
+    },
+    {
+      "source": "evals/routing/language-runbook/makefile-alone/expected.json",
+      "target": "evals/routing/language-runbook/makefile-alone/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/makefile-alone/tree/Makefile",
+      "target": "evals/routing/language-runbook/makefile-alone/tree/Makefile"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/expected.json",
+      "target": "evals/routing/language-runbook/monorepo-python/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/crates/core/Cargo.toml",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/crates/core/Cargo.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/package.json",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/services/api/pyproject.toml",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/services/api/pyproject.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/expected.json",
+      "target": "evals/routing/language-runbook/monorepo-rust/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/Cargo.toml",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/Cargo.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/package.json",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/services/api/pyproject.toml",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/services/api/pyproject.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/no-match-go/expected.json",
+      "target": "evals/routing/language-runbook/no-match-go/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/no-match-go/tree/go.mod",
+      "target": "evals/routing/language-runbook/no-match-go/tree/go.mod"
+    },
+    {
+      "source": "evals/routing/language-runbook/python-requirements/expected.json",
+      "target": "evals/routing/language-runbook/python-requirements/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/python-requirements/tree/requirements-dev.txt",
+      "target": "evals/routing/language-runbook/python-requirements/tree/requirements-dev.txt"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-only/expected.json",
+      "target": "evals/routing/language-runbook/react-only/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-only/tree/package.json",
+      "target": "evals/routing/language-runbook/react-only/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/expected.json",
+      "target": "evals/routing/language-runbook/react-tsconfig/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/tree/package.json",
+      "target": "evals/routing/language-runbook/react-tsconfig/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/tree/tsconfig.json",
+      "target": "evals/routing/language-runbook/react-tsconfig/tree/tsconfig.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/spring-boot-maven/expected.json",
+      "target": "evals/routing/language-runbook/spring-boot-maven/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/spring-boot-maven/tree/pom.xml",
+      "target": "evals/routing/language-runbook/spring-boot-maven/tree/pom.xml"
+    },
+    {
       "source": "hosts/claude/hooks/CONTRACT.md",
       "target": "hooks/CONTRACT.md"
     },
