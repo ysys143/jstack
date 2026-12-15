@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.13 — 2026-12-15
+
 ### Added
 
 - A Korean README (`README.ko.md`) that translates `README.md` section by section, linked
