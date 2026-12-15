@@ -157,7 +157,11 @@ function writeTimings(evidence: string, identity: RunIdentity, startedAt: string
   } finally { rmSync(temporary, { force: true }); }
 }
 
-function runMetaChecks(root: string, evidence: string, env: NodeJS.ProcessEnv, selected: string[], deferFloors = false): { checks: MetaCheck[]; exitCode: number } {
+interface CheckerResult { status: number | null; stdout?: string; stderr?: string; error?: Error }
+type MetaResult = { checks: MetaCheck[]; exitCode: number };
+
+/** Yields each checker command line in order and receives its result, so a blocking and a non-blocking driver share one policy. */
+function* metaChecks(root: string, evidence: string, env: NodeJS.ProcessEnv, selected: string[], deferFloors = false): Generator<string[], MetaResult, CheckerResult> {
   const selectedRun = selected.length > 0;
   const quick = env.JSTACK_QUICK_CONTRACTS === '1';
   // Floors are measured by deletion controls; without them there is nothing to compare.
@@ -179,13 +183,43 @@ function runMetaChecks(root: string, evidence: string, env: NodeJS.ProcessEnv, s
       exitCode = Math.max(exitCode, 2);
       continue;
     }
-    const result = spawnSync(process.execPath, [checker, ...args], { cwd: root, env, encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+    const result = yield [checker, ...args];
     console.log((result.stdout ?? '') + (result.stderr ?? ''));
     const code = result.status ?? 2;
     checks.push({ name, exitCode: code });
     if (code !== 0 || result.error) exitCode = Math.max(exitCode, result.error ? 2 : 1);
   }
   return { checks, exitCode };
+}
+
+function runMetaChecks(root: string, evidence: string, env: NodeJS.ProcessEnv, selected: string[], deferFloors = false): MetaResult {
+  const steps = metaChecks(root, evidence, env, selected, deferFloors);
+  for (let step = steps.next(); ; ) {
+    if (step.done) return step.value;
+    step = steps.next(spawnSync(process.execPath, step.value, { cwd: root, env, encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 }));
+  }
+}
+
+/** The concurrent runner awaits its meta-checks so the event loop keeps serving other work while they run. */
+async function runMetaChecksAsync(root: string, evidence: string, env: NodeJS.ProcessEnv, selected: string[], deferFloors = false): Promise<MetaResult> {
+  const steps = metaChecks(root, evidence, env, selected, deferFloors);
+  for (let step = steps.next(); ; ) {
+    if (step.done) return step.value;
+    const args = step.value;
+    step = steps.next(await new Promise<CheckerResult>(done => {
+      const child = spawn(process.execPath, args, { cwd: root, env, windowsHide: true });
+      let stdout = '', stderr = '', bytes = 0;
+      const receive = (append: (text: string) => void) => (data: Buffer) => {
+        bytes += data.length;
+        if (bytes > 64 * 1024 * 1024) { child.kill(); done({ status: null, stdout, stderr, error: new Error('checker output exceeded 64 MiB') }); return; }
+        append(data.toString('utf8'));
+      };
+      child.stdout.on('data', receive(text => { stdout += text; }));
+      child.stderr.on('data', receive(text => { stderr += text; }));
+      child.on('error', error => done({ status: null, stdout, stderr, error }));
+      child.on('close', status => done({ status, stdout, stderr }));
+    }));
+  }
 }
 
 /**
@@ -438,7 +472,7 @@ export async function runSuitesConcurrent(options: SuiteOptions, concurrency = 4
     console.log(`Suites ${scheduled.length} / failures ${failures} / isolated workers ${concurrency} / suite time ${seconds}s`);
     if (!selected.length && (basename(root) !== 'jstack' || seconds > 2700)) { failures++; console.log('[FAIL] Missing or exceeded suite time budget (jstack: 2700s)'); }
     let meta: { checks: MetaCheck[]; exitCode: number };
-    try { meta = runMetaChecks(root, evidence, env, selected.length ? labels : [], options.deferFloorParity === true); }
+    try { meta = await runMetaChecksAsync(root, evidence, env, selected.length ? labels : [], options.deferFloorParity === true); }
     catch (error) {
       console.error(`[2] Contract meta-check failed to start: ${String(error)}`);
       meta = { checks: [{ name: 'meta-check aggregation', exitCode: 2 }], exitCode: 2 };
