@@ -90,7 +90,12 @@ export function deliveryPath(catalog: SkillCatalog | undefined, source: string):
   return source;
 }
 
-export function validateCatalog(value: unknown, owners: string[]): SkillCatalog {
+/**
+ * `requireLabels` is true for the source catalog. A packaged catalog (flat layout) may predate the `label` and
+ * `labelKo` fields: when no entry carries either one it loads as a legacy catalog, so a new tool can still check
+ * the previous release; a catalog with some labels but not all of them stays invalid.
+ */
+export function validateCatalog(value: unknown, owners: string[], { requireLabels = true }: { requireLabels?: boolean } = {}): SkillCatalog {
   const catalog = value as SkillCatalog;
   if (!catalog || catalog.schemaVersion !== 1 || !Array.isArray(catalog.categories) || !catalog.categories.length || !catalog.categories.every(slug) || !unique(catalog.categories) || !Array.isArray(catalog.entries) || !catalog.entries.length) throw new Error('Invalid skill catalog');
   if (catalog.sourceLayout !== undefined && catalog.sourceLayout !== 'hierarchical') throw new Error('Unsupported source layout');
@@ -108,8 +113,9 @@ export function validateCatalog(value: unknown, owners: string[]): SkillCatalog 
       if (!catalog.categories.includes(entry.category!) || !nonempty(entry.purpose) || entry.usedBy !== undefined || entry.when !== undefined) throw new Error(`Invalid public ownership: ${entry.owner}`);
     } else if (entry.category !== undefined || entry.purpose !== undefined || !Array.isArray(entry.usedBy) || !entry.usedBy.length || !entry.usedBy.every(slug) || !unique(entry.usedBy) || !nonempty(entry.when)) throw new Error(`Invalid support ownership: ${entry.owner}`);
   }
+  const legacyLabels = !requireLabels && catalog.entries.every(entry => entry.label === undefined && entry.labelKo === undefined);
   const labels = new Set<string>(), labelsKo = new Set<string>();
-  for (const entry of catalog.entries) {
+  if (!legacyLabels) for (const entry of catalog.entries) {
     const group = entry.visibility === 'support' ? 'support' : entry.category, key = `${group}:${entry.label}`, keyKo = `${group}:${entry.labelKo}`;
     if (!nonempty(entry.label) || entry.label !== entry.label.trim() || entry.label.length > LABEL_MAX || labels.has(key)) throw new Error(`Invalid or duplicate label: ${entry.owner}`);
     if (!nonempty(entry.labelKo) || entry.labelKo !== entry.labelKo.trim() || widthEm(entry.labelKo) > LABEL_KO_MAX_EM || labelsKo.has(keyKo)) throw new Error(`Invalid or duplicate labelKo: ${entry.owner}`);
@@ -133,7 +139,7 @@ export function loadCatalog(root: string): SkillCatalog | undefined {
   const hierarchical = existsSync(join(root, 'skills/public'));
   if (hierarchical && raw.sourceLayout !== 'hierarchical') throw new Error('Hierarchical source requires its catalog layout declaration');
   const discovered = sourceOwners(root);
-  const catalog = validateCatalog(raw, hierarchical ? discovered.map(name => raw.entries.find(row => row.name === name)?.owner ?? name) : discovered);
+  const catalog = validateCatalog(raw, hierarchical ? discovered.map(name => raw.entries.find(row => row.name === name)?.owner ?? name) : discovered, { requireLabels: hierarchical });
   for (const entry of catalog.entries) {
     const path = sourcePath(root, `skills/${entry.owner}/SKILL.md`);
     const rel = relative(realpathSync(root), realpathSync(path));
