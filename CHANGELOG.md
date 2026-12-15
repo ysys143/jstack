@@ -21,7 +21,8 @@
   current, the old `gemini-<major.minor>-…` names are deprecated, and the old-name
   patterns do not match the new names. One exception: exactly `gemini-3.8-flash-tts` stays
   current for TTS and is the replacement for the other retired Gemini TTS ids; its dated or
-  suffixed variants are still deprecated.
+  suffixed variants are still deprecated. `kimi-k3`, `qwen3.8-max` and `glm-5.3` are older
+  but still active, so they stay current and pass; the database records their successor.
 
 ## 0.0.11 — 2026-12-08
 

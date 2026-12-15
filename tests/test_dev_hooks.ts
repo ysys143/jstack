@@ -246,6 +246,22 @@ this.assertEqual(checkModelStatus("gemini-3.8-flash-tts-2026-01-01")[1]?.replace
 this.assertEqual(checkModelStatus("gemini-3.8-flash-lite-tts")[1]?.replacement, "gemini-3.8-flash-tts");
 this.assertEqual(checkModelStatus("gemini-3.1-flash-tts-preview")[1]?.replacement, "gemini-3.8-flash-tts");
 }
+test_older_but_active_models_are_not_blocked():any{
+// Maintainer decision: these have successors but are still active, so the check lets them through silently.
+for (const [name, newer] of [["kimi-k3", "kimi-k3.1-pro"], ["qwen3.8-max", "qwen4-max"], ["glm-5.3", "glm-5.4"]]) {
+this.assertEqual(checkModelStatus(name)[0], false, name);
+this.assertEqual(checkModelStatus(name)[1]?.newer_version, newer, name);
+for (const used of [name, `${name}-2026-01-01`, `${name}-0414`]) {
+const result=run_hook("check_model_versions.js", write(`m = "${used}"`));
+this.assertEqual(result.returncode, 0, used);
+this.assertEqual(/OUTDATED|DEPRECATED|Sunsetting/.test(result.stdout + result.stderr), false, used);
+}
+}
+// The Kimi K2 series is outside that decision and stays blocked, listed or matched by pattern.
+for (const name of ["kimi-k2", "kimi-k2.5", "kimi-k2.6", "kimi-k2.7-code", "kimi-k2.8", "kimi-k2-turbo"]) {
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
+}
 test_an_unknown_model_is_named():any{
 let result:any;
 (result=run_hook("check_model_versions.js", write("m = \"claude-made-up-9-9\"")));
@@ -804,6 +820,7 @@ test('TestTheModelCheckerStillJudges.test_the_five_five_boundary_holds',()=>{con
 test('TestTheModelCheckerStillJudges.test_the_latest_gemini_passes',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_latest_gemini_passes();});
 test('TestTheModelCheckerStillJudges.test_the_gemini_four_naming_is_read_as_models',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_gemini_four_naming_is_read_as_models();});
 test('TestTheModelCheckerStillJudges.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception',()=>{const c=new TestTheModelCheckerStillJudges();c.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception();});
+test('TestTheModelCheckerStillJudges.test_older_but_active_models_are_not_blocked',()=>{const c=new TestTheModelCheckerStillJudges();c.test_older_but_active_models_are_not_blocked();});
 test('TestTheModelCheckerStillJudges.test_an_unknown_model_is_named',()=>{const c=new TestTheModelCheckerStillJudges();c.test_an_unknown_model_is_named();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_markdown_document_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_markdown_document_warns_without_blocking();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_file_outside_the_project_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_file_outside_the_project_warns_without_blocking();});

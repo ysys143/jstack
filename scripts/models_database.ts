@@ -6,6 +6,8 @@
 // gpt-6.1-sol and lower sol, and Gemini 3.8 and below are deprecated. One exception (maintainer
 // decision): exactly `gemini-3.8-flash-tts` stays current for TTS; the old-Gemini patterns exclude
 // that exact name only, so its dated or suffixed variants are still deprecated.
+// Also by maintainer decision, `kimi-k3`, `qwen3.8-max` and `glm-5.3` are older but still active, so
+// they stay current (not blocked); `newer_version` names their successor.
 // Sources (read 2026-12-15):
 //   https://platform.claude.com/docs/en/about-claude/models/overview
 //   https://platform.claude.com/docs/en/about-claude/model-deprecations
@@ -700,6 +702,51 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "cost_tier": null,
         "warn_only": false,
         "newer_version": null
+    },
+    "kimi-k3": {
+        "name": "kimi-k3",
+        "status": "current",
+        "provider": "Moonshot",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Kimi K3 flagship",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "kimi-k3.1-pro"
+    },
+    "qwen3.8-max": {
+        "name": "qwen3.8-max",
+        "status": "current",
+        "provider": "Alibaba",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Qwen 3.8 Max, strongest reasoning",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "qwen4-max"
+    },
+    "glm-5.3": {
+        "name": "glm-5.3",
+        "status": "current",
+        "provider": "Zhipu",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "GLM-5.3 latest flagship",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "glm-5.4"
     }
 };
 export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
@@ -2794,36 +2841,6 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "warn_only": false,
         "newer_version": "gemini-nano-banana-3"
     },
-    "qwen3.8-max": {
-        "name": "qwen3.8-max",
-        "status": "outdated",
-        "provider": "Alibaba",
-        "deprecated_date": null,
-        "replacement": "qwen4-max",
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Qwen 3.8 Max, strongest reasoning",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": "qwen4-max"
-    },
-    "kimi-k3": {
-        "name": "kimi-k3",
-        "status": "outdated",
-        "provider": "Moonshot",
-        "deprecated_date": null,
-        "replacement": "kimi-k3.1-pro",
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Kimi K3 flagship",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": "kimi-k3.1-pro"
-    },
     "kimi-k2.6": {
         "name": "kimi-k2.6",
         "status": "deprecated",
@@ -2853,21 +2870,6 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "cost_tier": "medium",
         "warn_only": false,
         "newer_version": "kimi-k3.1-pro"
-    },
-    "glm-5.3": {
-        "name": "glm-5.3",
-        "status": "outdated",
-        "provider": "Zhipu",
-        "deprecated_date": null,
-        "replacement": "glm-5.4",
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "GLM-5.3 latest flagship",
-        "cost_tier": "medium",
-        "warn_only": false,
-        "newer_version": "glm-5.4"
     },
     "gemini-embedding-001": {
         "name": "gemini-embedding-001",
