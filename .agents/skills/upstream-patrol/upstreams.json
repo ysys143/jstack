@@ -1337,6 +1337,24 @@
           "notes": [
             "Rewritten as a jstack-native skill; see its NOTICE for what changed."
           ]
+        },
+        {
+          "mode": "adapted",
+          "pin": "f99500fad55ea7f3fd1e54fc392364c0762321bc",
+          "upstreamPaths": [
+            "pstack/skills/in-your-own-words"
+          ],
+          "localPaths": [
+            "skills/public/workflow/in-your-own-words"
+          ],
+          "pinRecordedIn": {
+            "file": "skills/public/workflow/in-your-own-words/NOTICE",
+            "form": "full"
+          },
+          "ownerSkill": "in-your-own-words",
+          "notes": [
+            "Rewritten as a jstack-native skill; upstream SKILL.md blob 4b2a476a9017863032c8dba9d12f0a2026943292. See its NOTICE for what changed."
+          ]
         }
       ]
     },

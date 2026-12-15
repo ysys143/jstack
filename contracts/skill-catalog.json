@@ -529,6 +529,15 @@
       "aliases": []
     },
     {
+      "owner": "in-your-own-words",
+      "name": "in-your-own-words",
+      "visibility": "public",
+      "category": "workflow",
+      "purpose": "Play back the user's goal, problem, and success check in your own words before work starts.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
       "owner": "handdrawn-figures",
       "name": "handdrawn-figures",
       "visibility": "support",

@@ -39,6 +39,7 @@ or what the plugin can do; answering a work request with a map delays the work.
 | Explicitly select a complete software lifecycle from clarification through scoped release | `sdlc` |
 | Be interviewed or grilled about a request or the work in progress | `requirements-interview` |
 | Learn the field's names for the thing you are trying to build | `reframe` |
+| Restate the user's goal and problem in your own words before work starts (explicit call) | `in-your-own-words` |
 | Write code with the test leading | `tdd` |
 | Verify completion with fresh evidence | `verify` |
 | Record why a choice was made, for later | `decide` |

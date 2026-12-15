@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- The `in-your-own-words` workflow skill, adapted from pstack (MIT): called explicitly as
+  `/jstack:in-your-own-words`, it plays back the user's goal, problem and success check in
+  its own words before work starts, asks no questions, and ends by inviting a correction.
+
 ## 0.0.12 — 2026-12-15
 
 ### Added
