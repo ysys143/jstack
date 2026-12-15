@@ -23,7 +23,7 @@ export function advisoryTarget(file: string, root = process.env.CLAUDE_PROJECT_D
 }
 // Whitespace is spelled out so the TypeScript and Python twins agree on every character.
 // The d flag records where each name starts and ends, so a name inside a path can be told apart.
-const patterns = [/model[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /--model[= \t\n\r\f\v]+["']?([^ \t\n\r\f\v"']+)/dgi, /model_name[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /llm_model[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /(gpt-[0-9a-z.-]+)/dgi, /(claude-[a-z0-9.-]+)/dgi, /(gemini-[a-z0-9.-]+)/dgi, /(qwen[0-9.]*(?:-[a-z]+)?)/dgi, /(kimi-k[0-9.]+)/dgi, /(deepseek-v[0-9.]+)/dgi, /(glm-[0-9.]+)/dgi, /(solar-[a-z0-9-]+)/dgi, /(kanana-[0-9]+)/dgi, /(exaone-[a-z0-9.-]+)/dgi, /(k-exaone-[a-z0-9-]+)/dgi];
+const patterns = [/model[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /--model[= \t\n\r\f\v]+["']?([^ \t\n\r\f\v"']+)/dgi, /model_name[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /llm_model[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*["']([^"']+)["']/dgi, /(gpt-[0-9a-z.-]+)/dgi, /(claude-[a-z0-9.-]+)/dgi, /(gemini-[a-z0-9.-]+)/dgi, /(qwen[0-9.]*(?:-[a-z]+)?)/dgi, /(kimi-k[0-9.]+(?:-[a-z]+)?)/dgi, /(deepseek-v[0-9.]+)/dgi, /(glm-[0-9.]+)/dgi, /(solar-[a-z0-9-]+)/dgi, /(kanana-[0-9]+)/dgi, /(exaone-[a-z0-9.-]+)/dgi, /(k-exaone-[a-z0-9-]+)/dgi];
 // A Bash command selects a model when a command that runs something carries its name: a flag, a setting,
 // an API body, interpreter code or a positional argument. Data commands only search, print, record, query
 // or manage paths, so their arguments are text, unless their output flows into a command that runs.

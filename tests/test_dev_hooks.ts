@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {devNull} from 'node:os';
 import {runProcess} from '../runtime/os.js';
-import {DEPRECATED_MODELS,checkModelStatus} from '../scripts/models_database.js';
+import {DEPRECATED_MODELS,DEPRECATED_PATTERNS,checkModelStatus} from '../scripts/models_database.js';
 import {truth,length,contains,repr,at,slice,strip,split,lines,search,match,findall,group,sorted,temporaryDirectory,removeTree} from '../skills/_suite_lib_native.js';
 import {exit_if_timed_out} from '../skills/_suite_lib.js';
 const ROOT=dirname(dirname(fileURLToPath(import.meta.url))),HOOKS=join(ROOT,'hooks'),SCRIPTS=join(ROOT,'scripts');
@@ -198,13 +198,89 @@ class TestTheModelCheckerStillJudges extends Case {
 test_a_retired_model_is_blocked():any{
 this.assertEqual(run_hook("check_model_versions.js", write("m = \"claude-3-opus-20240229\"")).returncode, 1);
 }
-test_the_four_series_boundary_holds():any{
+test_the_five_five_boundary_holds():any{
 this.assertEqual(run_hook("check_model_versions.js", write("m = \"claude-sonnet-4-6\"")).returncode, 1);
 this.assertEqual(run_hook("check_model_versions.js", write("m = \"claude-opus-4-8\"")).returncode, 1);
-this.assertEqual(run_hook("check_model_versions.js", write("m = \"claude-opus-5\"")).returncode, 0);
+this.assertEqual(run_hook("check_model_versions.js", write("m = \"claude-opus-5\"")).returncode, 1);
+this.assertEqual(run_hook("check_model_versions.js", write("m = \"claude-opus-5-5\"")).returncode, 0);
 }
 test_the_latest_gemini_passes():any{
-this.assertEqual(run_hook("check_model_versions.js", write("m = \"gemini-3.8-flash\"")).returncode, 0);
+this.assertEqual(run_hook("check_model_versions.js", write("m = \"gemini-4-carbon\"")).returncode, 0);
+this.assertEqual(run_hook("check_model_versions.js", write("m = \"gemini-3.8-flash\"")).returncode, 1);
+}
+test_the_gemini_four_naming_is_read_as_models():any{
+// From gemini-4 on, Google names models by line (carbon, neon, hydrogen, live) or product (nano-banana, embedding, omni, transcribe).
+for (const name of ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-live", "gemini-4-live-translate", "gemini-nano-banana-3", "gemini-nano-banana-2.1", "gemini-embedding-2", "gemini-omni-1.2-flash", "gemini-transcribe-1", "gemini-transcribe-live-1"]) {
+const result=run_hook("check_model_versions.js", write(`m = "${name}"`));
+this.assertEqual(result.returncode, 0, name);
+this.assertEqual((result.stdout + result.stderr).includes("UNKNOWN"), false, name);
+this.assertEqual((result.stdout + result.stderr).includes("DEPRECATED"), false, name);
+}
+// A suffix on a new-scheme name is not mistaken for the old scheme: it is reported as unknown, not deprecated.
+const suffixed=run_hook("check_model_versions.js", write(`m = "gemini-4-carbon-preview"`));
+this.assertEqual(suffixed.returncode, 0);
+this.assertIn("gemini-4-carbon-preview", (suffixed.stdout + suffixed.stderr));
+this.assertEqual((suffixed.stdout + suffixed.stderr).includes("DEPRECATED"), false);
+// A current name produces no output, so prove each name shape is extracted: an unseen version of it is named as unknown.
+for (const name of ["gemini-nano-banana-9", "gemini-embedding-9", "gemini-omni-9.9-flash", "gemini-transcribe-9", "gemini-9-carbon"]) {
+const result=run_hook("check_model_versions.js", write(`m = "${name}"`));
+this.assertEqual(result.returncode, 0, name);
+this.assertIn(`\`${name}\` is not in the model database`, (result.stdout + result.stderr));
+}
+// A retired new-scheme name and old-scheme names, listed or only matched by pattern, still block.
+for (const name of ["gemini-4-argon", "gemini-omni-1.1-flash", "gemini-embedding-001", "gemini-3.8-flash-lite-tts", "gemini-3.8-live-extended-thinking", "gemini-3.1-flash-image-preview-2", "gemini-2.0-pro-exp"]) {
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
+}
+test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception():any{
+// Maintainer decision: exactly this TTS id stays current although Gemini 3.8 is deprecated.
+const result=run_hook("check_model_versions.js", write(`m = "gemini-3.8-flash-tts"`));
+this.assertEqual(result.returncode, 0);
+this.assertEqual((result.stdout + result.stderr).trim(), "");
+// The patterns themselves leave the exact name alone, so the exception does not rest on list order.
+this.assertEqual(DEPRECATED_PATTERNS.some(([pattern])=>pattern.test("gemini-3.8-flash-tts")), false);
+for (const name of ["gemini-3.8-flash-tts-2026-01-01", "gemini-3.8-flash-tts-preview", "gemini-3.8-flash", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview"]) {
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
+this.assertEqual(checkModelStatus("gemini-3.8-flash-tts-2026-01-01")[1]?.replacement, "gemini-3.8-flash-tts");
+this.assertEqual(checkModelStatus("gemini-3.8-flash-lite-tts")[1]?.replacement, "gemini-3.8-flash-tts");
+this.assertEqual(checkModelStatus("gemini-3.1-flash-tts-preview")[1]?.replacement, "gemini-3.8-flash-tts");
+}
+test_older_but_active_models_are_not_blocked():any{
+// Maintainer decision: these have successors but are still active, so the check lets them through silently.
+for (const [name, newer] of [["kimi-k3", "kimi-k3.1-pro"], ["qwen3.8-max", "qwen4-max"], ["glm-5.3", "glm-5.4"]]) {
+this.assertEqual(checkModelStatus(name)[0], false, name);
+this.assertEqual(checkModelStatus(name)[1]?.newer_version, newer, name);
+for (const used of [name, `${name}-2026-01-01`, `${name}-0414`]) {
+const result=run_hook("check_model_versions.js", write(`m = "${used}"`));
+this.assertEqual(result.returncode, 0, used);
+this.assertEqual(/OUTDATED|DEPRECATED|Sunsetting/.test(result.stdout + result.stderr), false, used);
+}
+}
+// The Kimi K2 series is outside that decision and stays blocked, listed or matched by pattern.
+for (const name of ["kimi-k2", "kimi-k2.5", "kimi-k2.6", "kimi-k2.7-code", "kimi-k2.8", "kimi-k2-turbo"]) {
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
+}
+test_speech_models_have_current_replacements():any{
+// Current speech, transcription and realtime models pass silently.
+for (const name of ["gpt-transcribe", "gpt-live-transcribe", "gpt-realtime-whisper", "gpt-realtime-2.1", "gpt-realtime-2.1-mini", "gpt-realtime-translate", "gpt-live-1.1", "gpt-audio-1.5", "gemini-transcribe-1", "gemini-transcribe-live-1"]) {
+const result=run_hook("check_model_versions.js", write(`m = "${name}"`));
+this.assertEqual(result.returncode, 0, name);
+this.assertEqual((result.stdout + result.stderr).trim(), "", name);
+}
+// Each name shape is extracted: an unseen version is named as unknown rather than passing unseen.
+for (const name of ["gpt-transcribe-9", "gpt-realtime-9.9", "gpt-audio-9.9", "gpt-live-9.9", "gemini-transcribe-9", "gemini-transcribe-live-9"]) {
+this.assertIn(`\`${name}\` is not in the model database`, run_hook("check_model_versions.js", write(`m = "${name}"`)).stdout);
+}
+// Retired speech ids, listed or matched only by pattern, block and name a current model for the same use.
+for (const [name, replacement] of [["gpt-4o-transcribe", "gpt-transcribe"], ["gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"], ["gpt-4o-mini-tts-2025-03-20", "gpt-realtime-2.1-mini"], ["gpt-4o-realtime-preview", "gpt-realtime-2.1"], ["gpt-4o-mini-realtime-preview", "gpt-realtime-2.1-mini"], ["gpt-4o-audio-preview", "gpt-audio-1.5"], ["gpt-realtime-2", "gpt-realtime-2.1"], ["gpt-live-1", "gpt-live-1.1"], ["gemini-3.5-transcribe", "gemini-transcribe-1"], ["gemini-3.5-transcribe-live", "gemini-transcribe-live-1"]]) {
+const [old, info]=checkModelStatus(name);
+this.assertEqual(old, true, name);
+this.assertEqual(info?.replacement, replacement, name);
+this.assertEqual(checkModelStatus(replacement)[1]?.status, "current", replacement);
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
 }
 test_an_unknown_model_is_named():any{
 let result:any;
@@ -242,7 +318,7 @@ for (const [name,info] of Object.entries(DEPRECATED_MODELS)) { if (!info.replace
 }
 class TestBashChecksModelSelectionNotMentions extends Case {
 // A Bash command that only carries a model name as data, a search term, or text does not select a model.
-sample():string{const name=Object.keys(DEPRECATED_MODELS).find(n=>{const [old,info]=checkModelStatus(n);return old&&info?.status==='outdated'&&!info.warn_only&&/^(claude|gpt|gemini)-[a-z0-9.-]+$/.test(n);});this.assertTrue(name!==undefined,'the database must carry an outdated, blocking provider-prefixed model');return name!;}
+sample():string{const name=Object.keys(DEPRECATED_MODELS).find(n=>{const [old,info]=checkModelStatus(n);return old&&info?.status==='outdated'&&!info.warn_only&&/^(claude|gpt|gemini|glm)-[a-z0-9.-]+$/.test(n);});this.assertTrue(name!==undefined,'the database must carry an outdated, blocking provider-prefixed model');return name!;}
 test_a_command_that_only_mentions_a_model_passes():any{
 const s=this.sample();
 for (const command of [`grep -A6 '"${s}"' models_database.ts`, `echo ${s}`, `git commit -m "bump ${s}"`, `grep -rn 'model="${s}"' src/`, `rg '"model": "${s}"' logs/`, `jq -n '{model: "${s}"}'`, `echo "use --model ${s}"`, `git commit -m "default model=${s}"`, `python -m pytest -k ${s}`, `git -c user.name=x commit -m "${s} is outdated"`, `git -C /tmp/repo log -S 'model="${s}"'`, `find . -name '*.py' | xargs grep -l 'model="${s}"'`, `LC_ALL=C grep -rn 'model="${s}"' src`, `sed -n '/model="${s}"/p' app.py`, `sqlite3 usage.db "select count(*) from runs where model = '${s}'"`, `gh pr create --title "drop ${s}" --body "model=${s} is retired"`, `cat README.md # see --model ${s}`, `count=$(grep -c '${s}' usage.jsonl)`, `for m in ${s} other; do grep -c "$m" usage.jsonl; done`, `pytest tests -k ${s}`]) { const result=run_hook("check_model_versions.js", bash(command)); this.assertEqual(result.returncode, 0, command); this.assertNotIn("OUTDATED", (result.stdout + result.stderr), command); }
@@ -760,8 +836,12 @@ test('TestTheEmojiBlockNamesAnExistingSupportFile.test_the_block_message_names_a
 test('TestTheEmojiBlockNamesAnExistingSupportFile.test_the_installed_layout_fallback_names_the_payload_body_without_a_catalog',()=>{const c=new TestTheEmojiBlockNamesAnExistingSupportFile();c.test_the_installed_layout_fallback_names_the_payload_body_without_a_catalog();});
 test('TestTheEmojiBlockNamesAnExistingSupportFile.test_an_installed_payload_never_names_a_file_outside_its_plugin_root',()=>{const c=new TestTheEmojiBlockNamesAnExistingSupportFile();c.test_an_installed_payload_never_names_a_file_outside_its_plugin_root();});
 test('TestTheModelCheckerStillJudges.test_a_retired_model_is_blocked',()=>{const c=new TestTheModelCheckerStillJudges();c.test_a_retired_model_is_blocked();});
-test('TestTheModelCheckerStillJudges.test_the_four_series_boundary_holds',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_four_series_boundary_holds();});
+test('TestTheModelCheckerStillJudges.test_the_five_five_boundary_holds',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_five_five_boundary_holds();});
 test('TestTheModelCheckerStillJudges.test_the_latest_gemini_passes',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_latest_gemini_passes();});
+test('TestTheModelCheckerStillJudges.test_the_gemini_four_naming_is_read_as_models',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_gemini_four_naming_is_read_as_models();});
+test('TestTheModelCheckerStillJudges.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception',()=>{const c=new TestTheModelCheckerStillJudges();c.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception();});
+test('TestTheModelCheckerStillJudges.test_older_but_active_models_are_not_blocked',()=>{const c=new TestTheModelCheckerStillJudges();c.test_older_but_active_models_are_not_blocked();});
+test('TestTheModelCheckerStillJudges.test_speech_models_have_current_replacements',()=>{const c=new TestTheModelCheckerStillJudges();c.test_speech_models_have_current_replacements();});
 test('TestTheModelCheckerStillJudges.test_an_unknown_model_is_named',()=>{const c=new TestTheModelCheckerStillJudges();c.test_an_unknown_model_is_named();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_markdown_document_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_markdown_document_warns_without_blocking();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_file_outside_the_project_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_file_outside_the_project_warns_without_blocking();});

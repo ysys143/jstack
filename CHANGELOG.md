@@ -55,7 +55,29 @@
   label becomes "승인 대기" and the Gantt hold column "Wave 미배정", so neither collides with a wait
   reason.
 
-## 0.9.26 — 2026-12-08
+- The model version check's database is refreshed to
+  2026-12-15 provider documentation, with source URLs in its header. New current models:
+  `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`, `gpt-6.3-astra`,
+  `gpt-6.2-sol`, `gpt-6.1-terra`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`,
+  `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `qwen4-max`, `kimi-k3.1-pro` and
+  `glm-5.4`. By maintainer decision, every Claude model below `claude-opus-5-5`,
+  `claude-sonnet-5-5`, `claude-haiku-5-5` and `claude-fable-5-2`, every GPT 5.x and
+  earlier model, `gpt-6.2-astra` and lower Astra, `gpt-6.1-sol` and lower Sol, and every
+  Gemini 3.8 and earlier model (including the whole 3.8 and 3.1 lines) is now deprecated
+  and blocked, with patterns for their dated and variant ids. Provider retirements are
+  applied: `gemini-4-argon`, the Kimi K2 series, and OpenAI's announced shutdowns. The
+  check now reads Kimi ids with a suffix such as `kimi-k3.1-pro`. Gemini models after 3.8
+  use the new naming (`gemini-4-<line>` and product names such as `gemini-nano-banana-<n>`,
+  `gemini-embedding-<n>`, `gemini-omni-<v>-flash`, `gemini-transcribe-<n>`); those are
+  current, the old `gemini-<major.minor>-…` names are deprecated, and the old-name
+  patterns do not match the new names. One exception: exactly `gemini-3.8-flash-tts` stays
+  current for TTS and is the replacement for the other retired Gemini TTS ids; its dated or
+  suffixed variants are still deprecated. `kimi-k3`, `qwen3.8-max` and `glm-5.3` are older
+  but still active, so they stay current and pass; the database records their successor.
+  OpenAI speech models from the docs are current (`gpt-transcribe`, `gpt-live-transcribe`,
+  `gpt-realtime-whisper`, `gpt-realtime-2.1`, `gpt-realtime-2.1-mini`, `gpt-realtime-translate`,
+  `gpt-live-1.1`, `gpt-audio-1.5`), and retired 4o speech, transcription, realtime, TTS and
+  Whisper ids name the replacement the docs give for the same use.
 
 ## 0.0.11 — 2026-12-08
 

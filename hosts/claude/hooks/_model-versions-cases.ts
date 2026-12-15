@@ -1,7 +1,7 @@
 /** Bash commands the model-version tests judge, shared by the model-versions-*.test.ts files. */
 import { checkModelStatus, getAllModelNames } from '../../../scripts/models_database.js';
 // A bare name the provider patterns recognise, so a data-only mention would have matched before.
-export const bashSample = () => [...getAllModelNames()].find(name => { const [old, info] = checkModelStatus(name); return old && info?.status === 'outdated' && !info.warn_only && /^(claude|gpt|gemini)-[a-z0-9.-]+$/.test(name); })!;
+export const bashSample = () => [...getAllModelNames()].find(name => { const [old, info] = checkModelStatus(name); return old && info?.status === 'outdated' && !info.warn_only && /^(claude|gpt|gemini|glm)-[a-z0-9.-]+$/.test(name); })!;
 /** Bash commands by expected verdict: data passes, a file write warns, a selection blocks. */
 export function bashCases(m: string): { data: string[]; written: string[]; selected: string[] } {
     return {

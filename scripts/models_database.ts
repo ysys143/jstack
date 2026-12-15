@@ -1,7 +1,28 @@
 // Migrated model database snapshot. Status assertions preserve the legacy database; migration is not a freshness audit.
-// Model roster refreshed 2026-09-29 against provider documentation: current = newest competitive
+// Model roster refreshed 2026-12-15 against provider documentation: current = newest competitive
 // generation in its price/use tier; outdated = still served but superseded in tier; deprecated =
-// retirement announced. Sources are listed in scripts/models_database.py.
+// retirement announced. Maintainer decision (2026-12-15), overriding provider status: Claude below
+// opus-5-5 / sonnet-5-5 / haiku-5-5 / fable-5-2, GPT 5.x and below, gpt-6.2-astra and lower astra,
+// gpt-6.1-sol and lower sol, and Gemini 3.8 and below are deprecated. One exception (maintainer
+// decision): exactly `gemini-3.8-flash-tts` stays current for TTS; the old-Gemini patterns exclude
+// that exact name only, so its dated or suffixed variants are still deprecated.
+// Also by maintainer decision, `kimi-k3`, `qwen3.8-max` and `glm-5.3` are older but still active, so
+// they stay current (not blocked); `newer_version` names their successor.
+// Sources (read 2026-12-15):
+//   https://platform.claude.com/docs/en/about-claude/models/overview
+//   https://platform.claude.com/docs/en/about-claude/model-deprecations
+//   https://developers.openai.com/api/docs/models
+//   https://developers.openai.com/api/docs/deprecations
+//   https://developers.openai.com/api/docs/guides/text-to-speech
+//   https://ai.google.dev/gemini-api/docs/models
+//   https://ai.google.dev/gemini-api/docs/deprecations
+//   https://www.alibabacloud.com/help/en/model-studio/models
+//   https://api-docs.deepseek.com/quick_start/pricing
+//   https://platform.moonshot.ai/docs/pricing/chat
+//   https://docs.z.ai/guides/overview/pricing
+//   https://console.upstage.ai/docs/models
+//   https://huggingface.co/LGAI-EXAONE
+//   https://huggingface.co/kakaocorp
 export interface ModelInfo {
     name: string;
     status: string;
@@ -47,47 +68,6 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "cost_tier": null,
         "warn_only": false,
         "newer_version": null
-    },
-    "gemini-3.1-pro": {
-        "name": "gemini-3.1-pro",
-        "status": "current",
-        "provider": "Google",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "balanced",
-        "capabilities": [
-            "text",
-            "vision",
-            "audio",
-            "video",
-            "thinking"
-        ],
-        "context_window": 1000000,
-        "use_case": "Gemini 3.1 Pro GA — graduated from preview (Feb 2026)",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": "gemini-3.8-flash"
-    },
-    "gemini-3.1-flash": {
-        "name": "gemini-3.1-flash",
-        "status": "current",
-        "provider": "Google",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "balanced",
-        "capabilities": [
-            "text",
-            "vision",
-            "audio",
-            "thinking"
-        ],
-        "context_window": 1000000,
-        "use_case": "Gemini 3.1 Flash — cost-effective alternative to gemini-3.5-flash (~3x cheaper)",
-        "cost_tier": "medium",
-        "warn_only": false,
-        "newer_version": "gemini-3.8-flash"
     },
     "qwen-max": {
         "name": "qwen-max",
@@ -216,114 +196,9 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "alternative": null,
         "tier": "flagship",
         "capabilities": null,
-        "context_window": null,
+        "context_window": 1000000,
         "use_case": "Claude Opus 5.5 flagship (Sep 2026)",
         "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "claude-opus-5": {
-        "name": "claude-opus-5",
-        "status": "current",
-        "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Claude Opus 5 flagship",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "claude-fable-5-1": {
-        "name": "claude-fable-5-1",
-        "status": "current",
-        "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Claude Fable 5.1, most capable widely released Claude",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "claude-sonnet-5": {
-        "name": "claude-sonnet-5",
-        "status": "current",
-        "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "balanced",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Claude Sonnet 5 balanced tier",
-        "cost_tier": "medium",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "claude-haiku-4-5": {
-        "name": "claude-haiku-4-5",
-        "status": "current",
-        "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "fast",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Claude Haiku 4.5 small tier",
-        "cost_tier": "low",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "claude-haiku-4-5-20251001": {
-        "name": "claude-haiku-4-5-20251001",
-        "status": "current",
-        "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "fast",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Claude Haiku 4.5 small tier (dated id)",
-        "cost_tier": "low",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "gpt-6-astra": {
-        "name": "gpt-6-astra",
-        "status": "current",
-        "provider": "OpenAI",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "GPT-6 Astra flagship for complex reasoning and coding",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "gpt-6-sol": {
-        "name": "gpt-6-sol",
-        "status": "current",
-        "provider": "OpenAI",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "balanced",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "GPT-6 Sol balances intelligence and cost",
-        "cost_tier": "medium",
         "warn_only": false,
         "newer_version": null
     },
@@ -336,84 +211,9 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "alternative": null,
         "tier": "budget",
         "capabilities": null,
-        "context_window": null,
+        "context_window": 1050000,
         "use_case": "GPT-6 Luna for cost-sensitive, high-volume work",
         "cost_tier": "low",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "gemini-3.8-flash": {
-        "name": "gemini-3.8-flash",
-        "status": "current",
-        "provider": "Google",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Gemini 3.8 Flash, most intelligent Flash (Sep 2026)",
-        "cost_tier": "medium",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "gemini-3.5-flash-lite": {
-        "name": "gemini-3.5-flash-lite",
-        "status": "current",
-        "provider": "Google",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "budget",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Gemini 3.5 Flash-Lite",
-        "cost_tier": "low",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "gemini-3.1-pro-preview": {
-        "name": "gemini-3.1-pro-preview",
-        "status": "current",
-        "provider": "Google",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Gemini 3.1 Pro preview; no shutdown date announced",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "gemini-3.1-flash-image": {
-        "name": "gemini-3.1-flash-image",
-        "status": "current",
-        "provider": "Google",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": null,
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Nano Banana 2 image generation",
-        "cost_tier": null,
-        "warn_only": false,
-        "newer_version": null
-    },
-    "qwen3.8-max": {
-        "name": "qwen3.8-max",
-        "status": "current",
-        "provider": "Alibaba",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Qwen 3.8 Max, strongest reasoning",
-        "cost_tier": "high",
         "warn_only": false,
         "newer_version": null
     },
@@ -481,66 +281,6 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "warn_only": false,
         "newer_version": null
     },
-    "kimi-k3": {
-        "name": "kimi-k3",
-        "status": "current",
-        "provider": "Moonshot",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Kimi K3 flagship",
-        "cost_tier": "high",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "kimi-k2.6": {
-        "name": "kimi-k2.6",
-        "status": "current",
-        "provider": "Moonshot",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "balanced",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Kimi K2.6",
-        "cost_tier": "medium",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "kimi-k2.7-code": {
-        "name": "kimi-k2.7-code",
-        "status": "current",
-        "provider": "Moonshot",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "balanced",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "Kimi K2.7 Code for coding",
-        "cost_tier": "medium",
-        "warn_only": false,
-        "newer_version": null
-    },
-    "glm-5.3": {
-        "name": "glm-5.3",
-        "status": "current",
-        "provider": "Zhipu",
-        "deprecated_date": null,
-        "replacement": null,
-        "alternative": null,
-        "tier": "flagship",
-        "capabilities": null,
-        "context_window": null,
-        "use_case": "GLM-5.3 latest flagship",
-        "cost_tier": "medium",
-        "warn_only": false,
-        "newer_version": null
-    },
     "solar-pro4": {
         "name": "solar-pro4",
         "status": "current",
@@ -585,15 +325,574 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "cost_tier": "medium",
         "warn_only": false,
         "newer_version": null
+    },
+    "claude-sonnet-5-5": {
+        "name": "claude-sonnet-5-5",
+        "status": "current",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": null,
+        "context_window": 1000000,
+        "use_case": "Claude Sonnet 5.5 (active; retirement not sooner than Sep 28, 2027)",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "claude-haiku-5-5": {
+        "name": "claude-haiku-5-5",
+        "status": "current",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "fast",
+        "capabilities": null,
+        "context_window": 1000000,
+        "use_case": "Claude Haiku 5.5 (active; retirement not sooner than Oct 7, 2027)",
+        "cost_tier": "low",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "claude-fable-5-2": {
+        "name": "claude-fable-5-2",
+        "status": "current",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": 1000000,
+        "use_case": "Claude Fable 5.2 (active; retirement not sooner than Nov 9, 2027)",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-6.3-astra": {
+        "name": "gpt-6.3-astra",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": 1050000,
+        "use_case": "GPT-6.3 Astra flagship for complex reasoning and coding",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-6.2-sol": {
+        "name": "gpt-6.2-sol",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": null,
+        "context_window": 1050000,
+        "use_case": "GPT-6.2 Sol everyday coding and agents",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-6.1-terra": {
+        "name": "gpt-6.1-terra",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "fast",
+        "capabilities": null,
+        "context_window": 1050000,
+        "use_case": "GPT-6.1 Terra fast visual reasoning and computer use",
+        "cost_tier": "low",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-4-carbon": {
+        "name": "gemini-4-carbon",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": 1000000,
+        "use_case": "Gemini 4 Carbon strongest reasoning model",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-4-neon": {
+        "name": "gemini-4-neon",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": null,
+        "context_window": 1000000,
+        "use_case": "Gemini 4 Neon frontier intelligence with fast completion",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-4-hydrogen": {
+        "name": "gemini-4-hydrogen",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "fast",
+        "capabilities": null,
+        "context_window": 1000000,
+        "use_case": "Gemini 4 Hydrogen speed and efficiency for everyday coding and agents",
+        "cost_tier": "low",
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-nano-banana-3": {
+        "name": "gemini-nano-banana-3",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": [
+            "image-generation"
+        ],
+        "context_window": null,
+        "use_case": "Nano Banana 3 image generation and editing",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-nano-banana-2.1": {
+        "name": "gemini-nano-banana-2.1",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": [
+            "image-generation"
+        ],
+        "context_window": null,
+        "use_case": "Nano Banana 2.1 high-efficiency image generation and editing",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "qwen4-max": {
+        "name": "qwen4-max",
+        "status": "current",
+        "provider": "Alibaba",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Qwen4-Max latest model for complex reasoning and coding",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "kimi-k3.1-pro": {
+        "name": "kimi-k3.1-pro",
+        "status": "current",
+        "provider": "Moonshot",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": 1000000,
+        "use_case": "Kimi K3.1 Pro flagship for long-horizon coding and knowledge work",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "glm-5.4": {
+        "name": "glm-5.4",
+        "status": "current",
+        "provider": "Zhipu",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "GLM-5.4 flagship",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-4-live": {
+        "name": "gemini-4-live",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "live-audio"
+        ],
+        "context_window": 128000,
+        "use_case": "Gemini 4 Live real-time audio (Live API only)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-4-live-translate": {
+        "name": "gemini-4-live-translate",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "live-translation"
+        ],
+        "context_window": 16000,
+        "use_case": "Gemini 4 Live Translate speech-to-speech (Live API only)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-transcribe-1": {
+        "name": "gemini-transcribe-1",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Transcribe 1 pre-recorded audio transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-transcribe-live-1": {
+        "name": "gemini-transcribe-live-1",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Transcribe Live 1 streaming transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-embedding-2": {
+        "name": "gemini-embedding-2",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "embedding"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Embedding 2 multimodal embeddings",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-omni-1.2-flash": {
+        "name": "gemini-omni-1.2-flash",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "video-generation"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Omni Flash video generation and editing",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-decision-1": {
+        "name": "gemini-decision-1",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini Decision 1 calibrated decisions via the Decisions API",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-robotics-er-2-preview": {
+        "name": "gemini-robotics-er-2-preview",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini Robotics ER 2 embodied reasoning (preview)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-robotics-er-2-streaming-preview": {
+        "name": "gemini-robotics-er-2-streaming-preview",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini Robotics ER 2 streaming (preview)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-3.8-flash-tts": {
+        "name": "gemini-3.8-flash-tts",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": "Gemini 3.8 Flash TTS; maintainer exception to the Gemini 3.8 deprecation (TTS)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "kimi-k3": {
+        "name": "kimi-k3",
+        "status": "current",
+        "provider": "Moonshot",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Kimi K3 flagship",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "kimi-k3.1-pro"
+    },
+    "qwen3.8-max": {
+        "name": "qwen3.8-max",
+        "status": "current",
+        "provider": "Alibaba",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Qwen 3.8 Max, strongest reasoning",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "qwen4-max"
+    },
+    "glm-5.3": {
+        "name": "glm-5.3",
+        "status": "current",
+        "provider": "Zhipu",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "GLM-5.3 latest flagship",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "glm-5.4"
+    },
+    "gpt-transcribe": {
+        "name": "gpt-transcribe",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Transcribe file and Realtime input transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-live-transcribe": {
+        "name": "gpt-live-transcribe",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Live-Transcribe low-latency realtime transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-whisper": {
+        "name": "gpt-realtime-whisper",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-Whisper streaming transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-2.1": {
+        "name": "gpt-realtime-2.1",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "realtime-audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-2.1 reasoning voice model with tool use",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-2.1-mini": {
+        "name": "gpt-realtime-2.1-mini",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "realtime-audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-2.1 mini; the TTS guide names it the replacement for tts-1 and gpt-4o-mini-tts",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-realtime-translate": {
+        "name": "gpt-realtime-translate",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-translation"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Realtime-Translate speech-to-speech translation",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-live-1.1": {
+        "name": "gpt-live-1.1",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "realtime-audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Live-1.1 full-duplex voice model",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gpt-audio-1.5": {
+        "name": "gpt-audio-1.5",
+        "status": "current",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "audio"
+        ],
+        "context_window": null,
+        "use_case": "GPT-Audio-1.5; the deprecations page names it the replacement for gpt-audio and 4o audio models",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
     }
 };
 export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
     "gpt-5.3-codex": {
         "name": "gpt-5.3-codex",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "deprecated_date": "2027-04-01",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -601,14 +900,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gpt-5.1": {
         "name": "gpt-5.1",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "deprecated_date": "2027-04-01",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -616,14 +915,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gpt-5.2": {
         "name": "gpt-5.2",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -631,14 +930,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gpt-5.3": {
         "name": "gpt-5.3",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -646,14 +945,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gpt-3.5-turbo": {
         "name": "gpt-3.5-turbo",
         "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": "2025-01-01",
-        "replacement": "gpt-6-luna",
+        "deprecated_date": "2026-10-23",
+        "replacement": "gpt-6.1-terra",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -661,14 +960,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.1-terra"
     },
     "gpt-4-turbo": {
         "name": "gpt-4-turbo",
         "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": "2025-06-01",
-        "replacement": "gpt-6-sol",
+        "deprecated_date": "2026-10-23",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -676,28 +975,13 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gpt-4o": {
         "name": "gpt-4o",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": null,
-        "replacement": "gpt-6-sol",
-        "alternative": null,
-        "tier": null,
-        "capabilities": null,
-        "context_window": null,
-        "use_case": null,
-        "cost_tier": null,
-        "warn_only": false,
-        "newer_version": null
-    },
-    "gpt-4o-mini": {
-        "name": "gpt-4o-mini",
-        "status": "outdated",
-        "provider": "OpenAI",
-        "deprecated_date": null,
+        "deprecated_date": "2027-01-14",
         "replacement": "gpt-6-luna",
         "alternative": null,
         "tier": null,
@@ -706,14 +990,29 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
+    },
+    "gpt-4o-mini": {
+        "name": "gpt-4o-mini",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-14",
+        "replacement": "gpt-6-luna",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-6-luna"
     },
     "o1-mini": {
         "name": "o1-mini",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2025-04-28",
-        "replacement": "gpt-6-sol",
+        "replacement": "gpt-6-luna",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -721,14 +1020,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "o1-preview": {
         "name": "o1-preview",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2025-04-28",
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -736,14 +1035,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "claude-opus-4": {
         "name": "claude-opus-4",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2026-04-20",
-        "replacement": "claude-opus-5",
+        "replacement": "claude-opus-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -751,14 +1050,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-opus-5-5"
     },
     "claude-sonnet-4": {
         "name": "claude-sonnet-4",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2026-04-20",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -766,14 +1065,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-2": {
         "name": "claude-2",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2024-06-01",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -781,14 +1080,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-2.1": {
         "name": "claude-2.1",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2024-06-01",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -796,14 +1095,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-3-opus": {
         "name": "claude-3-opus",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-07-21",
-        "replacement": "claude-opus-5",
+        "replacement": "claude-opus-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -811,14 +1110,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-opus-5-5"
     },
     "claude-3-opus-20240229": {
         "name": "claude-3-opus-20240229",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-07-21",
-        "replacement": "claude-opus-5",
+        "replacement": "claude-opus-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -826,14 +1125,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-opus-5-5"
     },
     "claude-3-sonnet": {
         "name": "claude-3-sonnet",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-03-01",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -841,14 +1140,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-3-haiku": {
         "name": "claude-3-haiku",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2026-02-19",
-        "replacement": "claude-haiku-4-5",
+        "replacement": "claude-haiku-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -856,14 +1155,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-haiku-5-5"
     },
     "claude-3-haiku-20240307": {
         "name": "claude-3-haiku-20240307",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2026-02-19",
-        "replacement": "claude-haiku-4-5-20251001",
+        "replacement": "claude-haiku-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -871,14 +1170,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-haiku-5-5"
     },
     "claude-3.5-sonnet": {
         "name": "claude-3.5-sonnet",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-10-28",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -886,14 +1185,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-sonnet-3.5": {
         "name": "claude-sonnet-3.5",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-10-28",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -901,14 +1200,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-3-5-sonnet-20240620": {
         "name": "claude-3-5-sonnet-20240620",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-10-28",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -916,14 +1215,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-3-5-sonnet-20241022": {
         "name": "claude-3-5-sonnet-20241022",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-10-28",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -931,14 +1230,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-3-5-haiku-20241022": {
         "name": "claude-3-5-haiku-20241022",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2026-02-19",
-        "replacement": "claude-haiku-4-5-20251001",
+        "replacement": "claude-haiku-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -946,14 +1245,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-haiku-5-5"
     },
     "claude-3-7-sonnet-20250219": {
         "name": "claude-3-7-sonnet-20250219",
         "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": "2025-10-28",
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -961,14 +1260,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "gemini-3.1-flash-lite-preview": {
         "name": "gemini-3.1-flash-lite-preview",
         "status": "deprecated",
         "provider": "Google",
-        "deprecated_date": null,
-        "replacement": "gemini-3.5-flash-lite",
+        "deprecated_date": "2026-05-25",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -976,14 +1275,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-1.0-pro": {
         "name": "gemini-1.0-pro",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2025-02-15",
-        "replacement": "gemini-3.5-flash-lite",
+        "replacement": "gemini-4-carbon",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -991,14 +1290,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-carbon"
     },
     "gemini-1.5-pro": {
         "name": "gemini-1.5-pro",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2025-09-24",
-        "replacement": "gemini-3.1-pro",
+        "replacement": "gemini-4-carbon",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1006,14 +1305,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-carbon"
     },
     "gemini-1.5-flash": {
         "name": "gemini-1.5-flash",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2025-09-24",
-        "replacement": "gemini-3.8-flash",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1021,14 +1320,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-2.0-flash-exp": {
         "name": "gemini-2.0-flash-exp",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2025-12-31",
-        "replacement": "gemini-3.5-flash-lite",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1036,14 +1335,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-2.0-pro": {
         "name": "gemini-2.0-pro",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2025-06-01",
-        "replacement": "gemini-3.1-pro",
+        "replacement": "gemini-4-carbon",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1051,14 +1350,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-carbon"
     },
     "gemini-2.5-flash-lite": {
         "name": "gemini-2.5-flash-lite",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
         "deprecated_date": null,
-        "replacement": "gemini-3.5-flash-lite",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1066,14 +1365,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-2.5-pro": {
         "name": "gemini-2.5-pro",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
-        "deprecated_date": null,
-        "replacement": "gemini-3.1-pro",
+        "deprecated_date": "2026-12-01",
+        "replacement": "gemini-4-carbon",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1081,14 +1380,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-carbon"
     },
     "gemini-2.5-flash": {
         "name": "gemini-2.5-flash",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
-        "deprecated_date": null,
-        "replacement": "gemini-3.8-flash",
+        "deprecated_date": "2026-12-01",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1096,14 +1395,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-2.5-flash-image-preview": {
         "name": "gemini-2.5-flash-image-preview",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-3.1-flash-image",
+        "replacement": "gemini-nano-banana-3",
         "alternative": "Nano Banana 1 shut down Jan 15 2026. Use Nano Banana 2 (gemini-3.1-flash-image-preview)",
         "tier": null,
         "capabilities": null,
@@ -1111,14 +1410,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.5-flash-preview-image-generation": {
         "name": "gemini-2.5-flash-preview-image-generation",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-3.1-flash-image",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1126,14 +1425,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.5-flash-image": {
         "name": "gemini-2.5-flash-image",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-3.1-flash-image",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1141,14 +1440,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.5-pro-preview-image-generation": {
         "name": "gemini-2.5-pro-preview-image-generation",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-3.1-flash-image",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1156,14 +1455,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-3-pro-preview": {
         "name": "gemini-3-pro-preview",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-03-09",
-        "replacement": "gemini-3.1-pro",
+        "replacement": "gemini-4-carbon",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1171,14 +1470,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-carbon"
     },
     "gemini-3-pro-image-preview": {
         "name": "gemini-3-pro-image-preview",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-03-09",
-        "replacement": "gemini-3.1-flash-image",
+        "replacement": "gemini-nano-banana-3",
         "alternative": "Nano Banana Pro shut down March 9 2026. Use Nano Banana 2 (gemini-3.1-flash-image-preview)",
         "tier": null,
         "capabilities": null,
@@ -1186,7 +1485,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-nano-banana-3"
     },
     "deepseek-chat": {
         "name": "deepseek-chat",
@@ -1283,7 +1582,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "outdated",
         "provider": "Alibaba",
         "deprecated_date": null,
-        "replacement": "qwen3.8-max",
+        "replacement": "qwen4-max",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1298,7 +1597,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "outdated",
         "provider": "Alibaba",
         "deprecated_date": null,
-        "replacement": "qwen3.8-max",
+        "replacement": "qwen4-max",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1313,7 +1612,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "outdated",
         "provider": "Alibaba",
         "deprecated_date": null,
-        "replacement": "qwen3.8-max",
+        "replacement": "qwen4-max",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1343,7 +1642,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Alibaba",
         "deprecated_date": "2025-09-01",
-        "replacement": "qwen3.8-max",
+        "replacement": "qwen4-max",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1373,7 +1672,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Moonshot",
         "deprecated_date": "2025-08-01",
-        "replacement": "kimi-k2.6",
+        "replacement": "kimi-k3.1-pro",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1388,7 +1687,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Moonshot",
         "deprecated_date": "2025-08-01",
-        "replacement": "kimi-k2.6",
+        "replacement": "kimi-k3.1-pro",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1403,7 +1702,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Moonshot",
         "deprecated_date": "2026-01-28",
-        "replacement": "kimi-k2.6",
+        "replacement": "kimi-k3.1-pro",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1460,10 +1759,10 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
     },
     "claude-opus-4-8": {
         "name": "claude-opus-4-8",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": null,
-        "replacement": "claude-opus-5",
+        "replacement": "claude-opus-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1471,14 +1770,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-opus-5-5"
     },
     "claude-opus-4-7": {
         "name": "claude-opus-4-7",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": null,
-        "replacement": "claude-opus-5",
+        "replacement": "claude-opus-5-5",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -1490,14 +1789,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Claude Opus 4.7 with improved vision (Apr 2026)",
         "cost_tier": "high",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-opus-5-5"
     },
     "claude-fable-5": {
         "name": "claude-fable-5",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": null,
-        "replacement": "claude-fable-5-1",
+        "replacement": "claude-fable-5-2",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1505,14 +1804,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-fable-5-2"
     },
     "claude-sonnet-4-6": {
         "name": "claude-sonnet-4-6",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": null,
-        "replacement": "claude-sonnet-5",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1520,14 +1819,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-sonnet-4-5": {
         "name": "claude-sonnet-4-5",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": "claude-sonnet-5",
+        "deprecated_date": "2026-11-30",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1535,14 +1834,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-sonnet-4-5-20250929": {
         "name": "claude-sonnet-4-5-20250929",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": "claude-sonnet-5",
+        "deprecated_date": "2026-11-30",
+        "replacement": "claude-sonnet-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1550,14 +1849,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-sonnet-5-5"
     },
     "claude-opus-4-6": {
         "name": "claude-opus-4-6",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
         "deprecated_date": null,
-        "replacement": "claude-opus-5",
+        "replacement": "claude-opus-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1565,14 +1864,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-opus-5-5"
     },
     "claude-opus-4-5": {
         "name": "claude-opus-4-5",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Anthropic",
-        "deprecated_date": null,
-        "replacement": "claude-opus-5",
+        "deprecated_date": "2027-01-22",
+        "replacement": "claude-opus-5-5",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1580,14 +1879,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "claude-opus-5-5"
     },
     "gpt-5.6-sol": {
         "name": "gpt-5.6-sol",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.3-astra",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1595,14 +1894,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.3-astra"
     },
     "gpt-5.6-terra": {
         "name": "gpt-5.6-terra",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-sol",
+        "replacement": "gpt-6.1-terra",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1610,11 +1909,11 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.1-terra"
     },
     "gpt-5.6-luna": {
         "name": "gpt-5.6-luna",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
         "replacement": "gpt-6-luna",
@@ -1625,14 +1924,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "gpt-5.5": {
         "name": "gpt-5.5",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.3-astra",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -1644,14 +1943,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "GPT-5.5 flagship (Apr 2026)",
         "cost_tier": "high",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.3-astra"
     },
     "gpt-5.5-pro": {
         "name": "gpt-5.5-pro",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.3-astra",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -1664,11 +1963,11 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Premium GPT-5.5 for highest-capability tasks (Apr 2026)",
         "cost_tier": "high",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.3-astra"
     },
     "gpt-5.5-instant": {
         "name": "gpt-5.5-instant",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
         "replacement": "gpt-6-luna",
@@ -1682,14 +1981,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Fast low-latency GPT-5.5; ChatGPT default (May 2026)",
         "cost_tier": "low",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "gpt-5.4": {
         "name": "gpt-5.4",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.3-astra",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -1701,14 +2000,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "GPT-5.4 flagship with 1M context (Mar 2026)",
         "cost_tier": "high",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.3-astra"
     },
     "gpt-5.4-mini": {
         "name": "gpt-5.4-mini",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": null,
-        "replacement": "gpt-6-sol",
+        "replacement": "gpt-6-luna",
         "alternative": null,
         "tier": "balanced",
         "capabilities": [
@@ -1720,13 +2019,13 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Cost-efficient GPT-5.4 for low-latency, high-volume workloads",
         "cost_tier": "low",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "gpt-5.4-nano": {
         "name": "gpt-5.4-nano",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": null,
+        "deprecated_date": "2027-04-01",
         "replacement": "gpt-6-luna",
         "alternative": null,
         "tier": "budget",
@@ -1738,14 +2037,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Fastest and cheapest GPT-5.4 model",
         "cost_tier": "low",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "gpt-4.1": {
         "name": "gpt-4.1",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": null,
-        "replacement": "gpt-6-sol",
+        "deprecated_date": "2027-01-14",
+        "replacement": "gpt-6-luna",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -1756,13 +2055,13 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Coding, instruction-following, and long-context tasks",
         "cost_tier": "medium",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "gpt-4.1-mini": {
         "name": "gpt-4.1-mini",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "OpenAI",
-        "deprecated_date": null,
+        "deprecated_date": "2027-01-14",
         "replacement": "gpt-6-luna",
         "alternative": null,
         "tier": "balanced",
@@ -1774,7 +2073,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Balanced performance with 1M token context at low cost",
         "cost_tier": "low",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "gpt-4.1-nano": {
         "name": "gpt-4.1-nano",
@@ -1791,14 +2090,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Fastest and cheapest OpenAI model with 1M token context",
         "cost_tier": "low",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6-luna"
     },
     "gpt-5": {
         "name": "gpt-5",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-12-11",
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1806,14 +2105,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gpt-5-mini": {
         "name": "gpt-5-mini",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-12-11",
-        "replacement": "gpt-6-sol",
+        "replacement": "gpt-6.1-terra",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1821,14 +2120,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.1-terra"
     },
     "o3": {
         "name": "o3",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-12-11",
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1836,14 +2135,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "o3-pro": {
         "name": "o3-pro",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-12-11",
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1851,14 +2150,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "o3-mini": {
         "name": "o3-mini",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-10-23",
-        "replacement": "gpt-6-sol",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1866,14 +2165,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "o4-mini": {
         "name": "o4-mini",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-10-23",
-        "replacement": "gpt-6-sol",
+        "replacement": "gpt-6.1-terra",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1881,14 +2180,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.1-terra"
     },
     "o1": {
         "name": "o1",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-10-23",
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": "gpt-5.5-instant (if speed-sensitive)",
         "tier": null,
         "capabilities": null,
@@ -1896,14 +2195,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "o1-pro": {
         "name": "o1-pro",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-10-23",
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1911,14 +2210,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gpt-4": {
         "name": "gpt-4",
         "status": "deprecated",
         "provider": "OpenAI",
         "deprecated_date": "2026-10-23",
-        "replacement": "gpt-6-astra",
+        "replacement": "gpt-6.2-sol",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1926,14 +2225,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gpt-6.2-sol"
     },
     "gemini-3.7-flash": {
         "name": "gemini-3.7-flash",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
         "deprecated_date": null,
-        "replacement": "gemini-3.8-flash",
+        "replacement": "gemini-4-neon",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -1946,14 +2245,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Latest Gemini flagship (Sep 2026)",
         "cost_tier": "high",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-neon"
     },
     "gemini-3.6-flash": {
         "name": "gemini-3.6-flash",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
         "deprecated_date": null,
-        "replacement": "gemini-3.8-flash",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1961,14 +2260,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-3.5-flash": {
         "name": "gemini-3.5-flash",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
         "deprecated_date": null,
-        "replacement": "gemini-3.8-flash",
+        "replacement": "gemini-4-neon",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -1981,14 +2280,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Gemini 3.5 flagship (May 2026)",
         "cost_tier": "high",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-neon"
     },
     "gemini-3-flash-preview": {
         "name": "gemini-3-flash-preview",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
         "deprecated_date": null,
-        "replacement": "gemini-3.8-flash",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": "balanced",
         "capabilities": [
@@ -2001,14 +2300,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Fast thinking model with configurable reasoning levels (Dec 2025)",
         "cost_tier": "medium",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-3.1-flash-lite": {
         "name": "gemini-3.1-flash-lite",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2027-05-07",
-        "replacement": "gemini-3.5-flash-lite",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": "budget",
         "capabilities": [
@@ -2020,14 +2319,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Most cost-effective Gemini 3.1 model (GA, Mar 2026)",
         "cost_tier": "low",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-3.1-flash-image-preview": {
         "name": "gemini-3.1-flash-image-preview",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-06-25",
-        "replacement": "gemini-3.1-flash-image",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": "balanced",
         "capabilities": [
@@ -2039,14 +2338,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Nano Banana 2 — SOTA image generation, 4K output (Feb 2026)",
         "cost_tier": "medium",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.0-flash": {
         "name": "gemini-2.0-flash",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-06-01",
-        "replacement": "gemini-3.8-flash",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -2054,14 +2353,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "gemini-2.0-flash-lite": {
         "name": "gemini-2.0-flash-lite",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-06-01",
-        "replacement": "gemini-3.5-flash-lite",
+        "replacement": "gemini-4-hydrogen",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -2069,14 +2368,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "gemini-4-hydrogen"
     },
     "qwen3.7-max": {
         "name": "qwen3.7-max",
         "status": "outdated",
         "provider": "Alibaba",
         "deprecated_date": null,
-        "replacement": "qwen3.8-max",
+        "replacement": "qwen4-max",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -2182,10 +2481,10 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
     },
     "kimi-k2.5": {
         "name": "kimi-k2.5",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Moonshot",
-        "deprecated_date": null,
-        "replacement": "kimi-k2.6",
+        "deprecated_date": "2026-12",
+        "replacement": "kimi-k3.1-pro",
         "alternative": null,
         "tier": "flagship",
         "capabilities": [
@@ -2197,14 +2496,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Flagship Kimi model with agent swarm support (Jan 2026)",
         "cost_tier": "medium",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "kimi-k3.1-pro"
     },
     "kimi-k2": {
         "name": "kimi-k2",
-        "status": "outdated",
+        "status": "deprecated",
         "provider": "Moonshot",
-        "deprecated_date": null,
-        "replacement": "kimi-k2.6",
+        "deprecated_date": "2026-12",
+        "replacement": "kimi-k3.1-pro",
         "alternative": null,
         "tier": "balanced",
         "capabilities": [
@@ -2216,14 +2515,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Open-weight Kimi K2 base model (1T/32B MoE)",
         "cost_tier": "medium",
         "warn_only": false,
-        "newer_version": null
+        "newer_version": "kimi-k3.1-pro"
     },
     "glm-5.2": {
         "name": "glm-5.2",
         "status": "outdated",
         "provider": "Zhipu",
         "deprecated_date": null,
-        "replacement": "glm-5.3",
+        "replacement": "glm-5.4",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -2367,6 +2666,775 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "cost_tier": null,
         "warn_only": false,
         "newer_version": null
+    },
+    "claude-opus-4-5-20251101": {
+        "name": "claude-opus-4-5-20251101",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": "2027-01-22",
+        "replacement": "claude-opus-5-5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "claude-opus-5-5"
+    },
+    "claude-opus-4-1-20250805": {
+        "name": "claude-opus-4-1-20250805",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": "2026-08-05",
+        "replacement": "claude-opus-5-5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "claude-opus-5-5"
+    },
+    "claude-opus-4-20250514": {
+        "name": "claude-opus-4-20250514",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": "2026-06-15",
+        "replacement": "claude-opus-5-5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "claude-opus-5-5"
+    },
+    "claude-sonnet-4-20250514": {
+        "name": "claude-sonnet-4-20250514",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": "2026-06-15",
+        "replacement": "claude-sonnet-5-5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "claude-sonnet-5-5"
+    },
+    "claude-opus-5": {
+        "name": "claude-opus-5",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": "claude-opus-5-5",
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Claude Opus 5 flagship",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "claude-opus-5-5"
+    },
+    "claude-fable-5-1": {
+        "name": "claude-fable-5-1",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": "claude-fable-5-2",
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Claude Fable 5.1, most capable widely released Claude",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "claude-fable-5-2"
+    },
+    "claude-sonnet-5": {
+        "name": "claude-sonnet-5",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": "claude-sonnet-5-5",
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Claude Sonnet 5 balanced tier",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "claude-sonnet-5-5"
+    },
+    "claude-haiku-4-5": {
+        "name": "claude-haiku-4-5",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": "claude-haiku-5-5",
+        "alternative": null,
+        "tier": "fast",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Claude Haiku 4.5 small tier",
+        "cost_tier": "low",
+        "warn_only": false,
+        "newer_version": "claude-haiku-5-5"
+    },
+    "claude-haiku-4-5-20251001": {
+        "name": "claude-haiku-4-5-20251001",
+        "status": "deprecated",
+        "provider": "Anthropic",
+        "deprecated_date": null,
+        "replacement": "claude-haiku-5-5",
+        "alternative": null,
+        "tier": "fast",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Claude Haiku 4.5 small tier (dated id)",
+        "cost_tier": "low",
+        "warn_only": false,
+        "newer_version": "claude-haiku-5-5"
+    },
+    "gpt-6-astra": {
+        "name": "gpt-6-astra",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": "gpt-6.3-astra",
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "GPT-6 Astra flagship for complex reasoning and coding",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "gpt-6.3-astra"
+    },
+    "gpt-6.2-astra": {
+        "name": "gpt-6.2-astra",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": "gpt-6.3-astra",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-6.3-astra"
+    },
+    "gpt-6-sol": {
+        "name": "gpt-6-sol",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": "gpt-6.2-sol",
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "GPT-6 Sol balances intelligence and cost",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "gpt-6.2-sol"
+    },
+    "gpt-6.1-sol": {
+        "name": "gpt-6.1-sol",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": null,
+        "replacement": "gpt-6.2-sol",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-6.2-sol"
+    },
+    "gemini-4-argon": {
+        "name": "gemini-4-argon",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-15",
+        "replacement": "gemini-4-carbon",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-4-carbon"
+    },
+    "gemini-3.1-pro": {
+        "name": "gemini-3.1-pro",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-4-carbon",
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": [
+            "text",
+            "vision",
+            "audio",
+            "video",
+            "thinking"
+        ],
+        "context_window": 1000000,
+        "use_case": "Gemini 3.1 Pro GA — graduated from preview (Feb 2026)",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "gemini-4-carbon"
+    },
+    "gemini-3.1-flash": {
+        "name": "gemini-3.1-flash",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-4-hydrogen",
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": [
+            "text",
+            "vision",
+            "audio",
+            "thinking"
+        ],
+        "context_window": 1000000,
+        "use_case": "Gemini 3.1 Flash — cost-effective alternative to gemini-3.5-flash (~3x cheaper)",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "gemini-4-hydrogen"
+    },
+    "gemini-3.8-flash": {
+        "name": "gemini-3.8-flash",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-4-neon",
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini 3.8 Flash, most intelligent Flash (Sep 2026)",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "gemini-4-neon"
+    },
+    "gemini-3.5-flash-lite": {
+        "name": "gemini-3.5-flash-lite",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-4-hydrogen",
+        "alternative": null,
+        "tier": "budget",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini 3.5 Flash-Lite",
+        "cost_tier": "low",
+        "warn_only": false,
+        "newer_version": "gemini-4-hydrogen"
+    },
+    "gemini-3.1-pro-preview": {
+        "name": "gemini-3.1-pro-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-4-carbon",
+        "alternative": null,
+        "tier": "flagship",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini 3.1 Pro preview; no shutdown date announced",
+        "cost_tier": "high",
+        "warn_only": false,
+        "newer_version": "gemini-4-carbon"
+    },
+    "gemini-3.1-flash-image": {
+        "name": "gemini-3.1-flash-image",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-nano-banana-3",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Nano Banana 2 image generation",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-nano-banana-3"
+    },
+    "kimi-k2.6": {
+        "name": "kimi-k2.6",
+        "status": "deprecated",
+        "provider": "Moonshot",
+        "deprecated_date": "2026-12",
+        "replacement": "kimi-k3.1-pro",
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Kimi K2.6",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "kimi-k3.1-pro"
+    },
+    "kimi-k2.7-code": {
+        "name": "kimi-k2.7-code",
+        "status": "deprecated",
+        "provider": "Moonshot",
+        "deprecated_date": "2026-12",
+        "replacement": "kimi-k3.1-pro",
+        "alternative": null,
+        "tier": "balanced",
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Kimi K2.7 Code for coding",
+        "cost_tier": "medium",
+        "warn_only": false,
+        "newer_version": "kimi-k3.1-pro"
+    },
+    "gemini-embedding-001": {
+        "name": "gemini-embedding-001",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2028-05-14",
+        "replacement": "gemini-embedding-2",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-embedding-2"
+    },
+    "gemini-embedding-2-preview": {
+        "name": "gemini-embedding-2-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-11-06",
+        "replacement": "gemini-embedding-2",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-embedding-2"
+    },
+    "gemini-omni-1.1-flash": {
+        "name": "gemini-omni-1.1-flash",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-10",
+        "replacement": "gemini-omni-1.2-flash",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-omni-1.2-flash"
+    },
+    "gemini-omni-flash-preview": {
+        "name": "gemini-omni-flash-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-10-22",
+        "replacement": "gemini-omni-1.2-flash",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-omni-1.2-flash"
+    },
+    "gemini-robotics-er-1.6-preview": {
+        "name": "gemini-robotics-er-1.6-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-08-31",
+        "replacement": "gemini-robotics-er-2-preview",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-robotics-er-2-preview"
+    },
+    "gemini-robotics-er-1.5-preview": {
+        "name": "gemini-robotics-er-1.5-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-04-30",
+        "replacement": "gemini-robotics-er-2-preview",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-robotics-er-2-preview"
+    },
+    "gemini-live-2.5-flash-preview": {
+        "name": "gemini-live-2.5-flash-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2025-12-09",
+        "replacement": "gemini-4-live",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-4-live"
+    },
+    "gemini-3.8-flash-lite-tts": {
+        "name": "gemini-3.8-flash-lite-tts",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
+    },
+    "gemini-3.1-flash-tts-preview": {
+        "name": "gemini-3.1-flash-tts-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-18",
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
+    },
+    "gemini-2.5-flash-preview-tts": {
+        "name": "gemini-2.5-flash-preview-tts",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-18",
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
+    },
+    "gemini-2.5-pro-preview-tts": {
+        "name": "gemini-2.5-pro-preview-tts",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-18",
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
+    },
+    "tts-1": {
+        "name": "tts-1",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-06",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "tts-1-hd": {
+        "name": "tts-1-hd",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-06",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-4o-mini-tts": {
+        "name": "gpt-4o-mini-tts",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-06",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-realtime": {
+        "name": "gpt-realtime",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1"
+    },
+    "gpt-4o-realtime": {
+        "name": "gpt-4o-realtime",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1"
+    },
+    "gpt-realtime-mini": {
+        "name": "gpt-realtime-mini",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-4o-mini-realtime": {
+        "name": "gpt-4o-mini-realtime",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-realtime-2.1-mini",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1-mini"
+    },
+    "gpt-audio": {
+        "name": "gpt-audio",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "gpt-4o-audio": {
+        "name": "gpt-4o-audio",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "gpt-audio-mini": {
+        "name": "gpt-audio-mini",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "gpt-4o-mini-audio": {
+        "name": "gpt-4o-mini-audio",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-01-20",
+        "replacement": "gpt-audio-1.5",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-audio-1.5"
+    },
+    "whisper-1": {
+        "name": "whisper-1",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-4o-transcribe": {
+        "name": "gpt-4o-transcribe",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-4o-mini-transcribe": {
+        "name": "gpt-4o-mini-transcribe",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-4o-transcribe-diarize": {
+        "name": "gpt-4o-transcribe-diarize",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-02-26",
+        "replacement": "gpt-transcribe",
+        "alternative": "gpt-live-transcribe for realtime transcription",
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-transcribe"
+    },
+    "gpt-realtime-2": {
+        "name": "gpt-realtime-2",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-06-01",
+        "replacement": "gpt-realtime-2.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-realtime-2.1"
+    },
+    "gpt-live-1": {
+        "name": "gpt-live-1",
+        "status": "deprecated",
+        "provider": "OpenAI",
+        "deprecated_date": "2027-06-01",
+        "replacement": "gpt-live-1.1",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gpt-live-1.1"
     }
 };
 export const DEPRECATED_PATTERNS: [
@@ -2374,15 +3442,34 @@ export const DEPRECATED_PATTERNS: [
     string,
     string
 ][] = [
-    [new RegExp("^(?:qwen2\\.?\\d*)"), "qwen3.8-max", "Alibaba"],
-    [new RegExp("^(?:kimi-k1\\.?\\d*)"), "kimi-k2.6", "Moonshot"],
+    [new RegExp("^(?:qwen2\\.?\\d*)"), "qwen4-max", "Alibaba"],
+    [new RegExp("^(?:kimi-k1\\.?\\d*)"), "kimi-k3.1-pro", "Moonshot"],
+    [new RegExp("^(?:kimi-k2(?:\\.\\d+)?(?:-|$))"), "kimi-k3.1-pro", "Moonshot"],
     [new RegExp("^(?:glm-[0-3](?:\\.\\d+)?$)"), "glm-5.3-flash", "Zhipu"],
-    [new RegExp("^(?:claude-3-.*)"), "claude-sonnet-5", "Anthropic"],
-    [new RegExp("^(?:gpt-3\\.5-turbo)"), "gpt-6-luna", "OpenAI"],
-    [new RegExp("^(?:gpt-4-turbo)"), "gpt-6-sol", "OpenAI"],
-    [new RegExp("^(?:^gpt-4$)"), "gpt-6-sol", "OpenAI"],
-    [new RegExp("^(?:o1(?:-preview|-mini|-pro)?$)"), "gpt-6-astra", "OpenAI"],
-    [new RegExp("^(?:gemini-1\\.\\d+-.*)"), "gemini-3.5-flash-lite", "Google"],
+    [new RegExp("^(?:claude-3-.*)"), "claude-sonnet-5-5", "Anthropic"],
+    [new RegExp("^(?:claude-(?:opus-[1-4]|opus-5(?:-[0-4])?(?:-\\d{8})?$|opus-5-[0-4]-))"), "claude-opus-5-5", "Anthropic"],
+    [new RegExp("^(?:claude-(?:sonnet-[1-4]|sonnet-5(?:-[0-4])?(?:-\\d{8})?$|sonnet-5-[0-4]-))"), "claude-sonnet-5-5", "Anthropic"],
+    [new RegExp("^(?:claude-(?:haiku-[1-4]|haiku-5(?:-[0-4])?(?:-\\d{8})?$|haiku-5-[0-4]-))"), "claude-haiku-5-5", "Anthropic"],
+    [new RegExp("^(?:claude-fable-5(?:-[01])?(?:-\\d{8})?$)"), "claude-fable-5-2", "Anthropic"],
+    [new RegExp("^(?:gpt-4o.*transcribe)"), "gpt-transcribe", "OpenAI"],
+    [new RegExp("^(?:gpt-4o.*tts)"), "gpt-realtime-2.1-mini", "OpenAI"],
+    [new RegExp("^(?:gpt-4o-mini.*realtime)"), "gpt-realtime-2.1-mini", "OpenAI"],
+    [new RegExp("^(?:gpt-4o.*realtime)"), "gpt-realtime-2.1", "OpenAI"],
+    [new RegExp("^(?:gpt-4o.*audio)"), "gpt-audio-1.5", "OpenAI"],
+    [new RegExp("^(?:gpt-4o(?:-|$))"), "gpt-6-luna", "OpenAI"],
+    [new RegExp("^(?:gpt-[1-5](?:[.-]|$))"), "gpt-6.2-sol", "OpenAI"],
+    [new RegExp("^(?:o[1-4](?:-|$))"), "gpt-6.2-sol", "OpenAI"],
+    [new RegExp("^(?:gpt-6(?:\\.[0-2])?-astra(?:-|$))"), "gpt-6.3-astra", "OpenAI"],
+    [new RegExp("^(?:gpt-6(?:\\.[01])?-sol(?:-|$))"), "gpt-6.2-sol", "OpenAI"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*image)"), "gemini-nano-banana-3", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*tts)"), "gemini-3.8-flash-tts", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*translate)"), "gemini-4-live-translate", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-transcribe-live)"), "gemini-transcribe-live-1", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-transcribe)"), "gemini-transcribe-1", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*(?:live|native-audio))"), "gemini-4-live", "Google"],
+    [new RegExp("^(?:gemini-live-[0-3](?:\\.\\d+)?-)"), "gemini-4-live", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*pro)"), "gemini-4-carbon", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-)"), "gemini-4-hydrogen", "Google"],
     [new RegExp("^(?:deepseek-v3(?:\\.\\d+)?)"), "deepseek-v4-pro", "DeepSeek"],
 ];
 export function normalizeModelName(model: string): string { return model.replace(/^(openai|anthropic|google|alibaba|moonshot|deepseek|zhipu|upstage):/i, '').replace(/^(gpt|claude|gemini|qwen|kimi|deepseek|glm|solar|kanana|exaone)\//i, '').trim(); }
