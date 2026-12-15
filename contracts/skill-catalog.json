@@ -270,14 +270,12 @@
       "purpose": "Remove obsolete plugin capabilities after preserving useful behavior and checking references."
     },
     {
-      "owner": "react",
-      "name": "react-performance",
+      "owner": "language-runbook",
+      "name": "language-runbook",
       "visibility": "public",
       "category": "engineering",
-      "aliases": [
-        "react"
-      ],
-      "purpose": "Diagnose and improve React performance."
+      "purpose": "Load per-stack coding rules chosen from the project's manifests, with the user's runbooks applied first.",
+      "aliases": []
     },
     {
       "owner": "recall",
@@ -464,15 +462,6 @@
       "visibility": "public",
       "category": "engineering",
       "purpose": "Vet a performance measurement with seven evidence questions before reporting or acting on it.",
-      "aliases": [],
-      "invocation": "explicit"
-    },
-    {
-      "owner": "typescript-best-practices",
-      "name": "typescript-best-practices",
-      "visibility": "public",
-      "category": "engineering",
-      "purpose": "Apply production TypeScript rules for type design and for validation at data boundaries.",
       "aliases": [],
       "invocation": "explicit"
     },

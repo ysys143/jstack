@@ -81,7 +81,7 @@ own (`run_contracts.js host-audit`, without deletion controls), because it
 carries the skill listing size gate and neither lane would run it otherwise.
 Most changes that can move the listing, a skill or command description or the
 catalog, yield a full plan, which the minimal lane leaves to the weekly run; a
-scoped plan (only `react-performance` has scoped source roots today) runs that
+scoped plan (only `language-runbook` has scoped source roots today) runs that
 owner's suite alone. The gate fails when jstack's share of Claude Code's
 model-facing skill listing exceeds 5,000 characters, when a listed skill
 description exceeds 100 display columns, or when a described command exceeds 60
@@ -182,8 +182,8 @@ shared infrastructure changes request full coverage. Catalog ownership does not
 by itself capture every cross-skill consumer.
 
 `contracts/contract-suite-dependencies.json` records reviewed consumer edges and
-the source roots eligible for scoped execution. The initial eligible root is
-`skills/public/engineering/react-performance`; other owners remain full coverage.
+the source roots eligible for scoped execution. The eligible root is
+`skills/public/engineering/language-runbook`; other owners remain full coverage.
 Both revisions must carry complete dependency data, and the planner follows the
 union of their edges transitively. Missing data never means no consumers.
 

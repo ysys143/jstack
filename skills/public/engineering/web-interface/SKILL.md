@@ -61,7 +61,7 @@ paraphrase it from memory** — the rules are specific and the file is short.
 
 | Question | Skill |
 | --- | --- |
-| Is the React code fast or well-composed? | the `react` skill |
+| Is the React code fast or well-composed? | the `language-runbook` skill |
 | Does the change deserve to merge? | the `audit` skill |
 | Should I fix it, and in what order? | the `cleanup` skill |
 | Write the failing test first? | the `tdd` skill |
@@ -69,7 +69,7 @@ paraphrase it from memory** — the rules are specific and the file is short.
 `ui` answers **"does this interface behave correctly for the person using it"**
 — accessibility, input, state, locale. It says nothing about performance or
 component design. When a finding is really a composition problem, name it and
-hand it to the `react` skill; do not fix it here.
+hand it to the `language-runbook` skill; do not fix it here.
 
 ## Limits
 

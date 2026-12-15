@@ -16,19 +16,19 @@
   /external/04_fidelity_audit.json
     <- skills/humanize/SKILL.codex.md
   /fonts/inter.woff2
-    <- skills/react/rules/rendering-resource-hints.md
+    <- skills/language-runbook/rules/rendering-resource-hints.md
   /payload/skills/dashboard/dist/index.js
     <- hooks/CONTRACT.md
   /payload/skills/dashboard/dist/index.js
     <- skills/dashboard/scripts/statusline-shim.mjs
   /scripts/utils.js
-    <- skills/react/rules/rendering-script-defer-async.md
+    <- skills/language-runbook/rules/rendering-script-defer-async.md
   /skills/recall/bin/Cargo.toml
     <- commands/setup-recall.md
   /styles/critical.css
-    <- skills/react/rules/rendering-resource-hints.md
+    <- skills/language-runbook/rules/rendering-resource-hints.md
   Math.min/Math.max
-    <- skills/react/rules/js-min-max-loop.md
+    <- skills/language-runbook/rules/js-min-max-loop.md
   React/Next.js
     <- CAPABILITIES.md
   SESSIONS/.metadata.db
@@ -36,15 +36,15 @@
   SESSIONS_PATH/.metadata.db
     <- commands/setup-recall.md
   animation-frames.js
-    <- skills/react/rules/bundle-conditional.md
+    <- skills/language-runbook/rules/bundle-conditional.md
   app/api/og/route.tsx
-    <- skills/react/rules/server-hoist-static-io.md
+    <- skills/language-runbook/rules/server-hoist-static-io.md
   bin/nanoid.cjs
     <- skills/dashboard/package-lock.json
   bin/vite.js
     <- skills/dashboard/package-lock.json
   config.json
-    <- skills/react/rules/server-hoist-static-io.md
+    <- skills/language-runbook/rules/server-hoist-static-io.md
   deck/references/design-slop.md
     <- evals/discriminating/deck-design-slop/graders/skill_fired.md
   esbuild/aix-ppc64/-/aix-ppc64-0.20.2.tgz
@@ -146,9 +146,9 @@
   esbuild/win32-x64/-/win32-x64-0.27.2.tgz
     <- skills/dashboard/package-lock.json
   fonts/Inter.ttf
-    <- skills/react/rules/server-hoist-static-io.md
+    <- skills/language-runbook/rules/server-hoist-static-io.md
   images/logo.png
-    <- skills/react/rules/server-hoist-static-io.md
+    <- skills/language-runbook/rules/server-hoist-static-io.md
   jridgewell/sourcemap-codec/-/sourcemap-codec-1.5.5.tgz
     <- skills/dashboard/package-lock.json
   payload/.claude-plugin/plugin.json
@@ -158,9 +158,9 @@
   payload/skills/dashboard/dist/index.js
     <- hooks/ensure-statusline.mjs
   public/fonts/Inter.ttf
-    <- skills/react/rules/server-hoist-static-io.md
+    <- skills/language-runbook/rules/server-hoist-static-io.md
   public/images/logo.png
-    <- skills/react/rules/server-hoist-static-io.md
+    <- skills/language-runbook/rules/server-hoist-static-io.md
   references/authoring-contract.md
     <- skills/diagram/references/type-placement.md
   references/delivery-contract.md
@@ -242,7 +242,7 @@
   standard-schema/spec/-/spec-1.1.0.tgz
     <- skills/dashboard/package-lock.json
   template.html
-    <- skills/react/rules/server-hoist-static-io.md
+    <- skills/language-runbook/rules/server-hoist-static-io.md
   templates/base/Contents/section0.xml
     <- evals/discriminating/hwpx-format-units/graders/criteria.md
   tests/test_hooks.py

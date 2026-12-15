@@ -185,7 +185,7 @@ test('root suite source changes and out-of-scope owners run the full population'
   assert.ok(ownerFile);
 });
 
-test('current package, catalog, floor, and dependency files prove an eligible React edit is scoped', () => {
+test('current package, catalog, floor, and dependency files prove an eligible language-runbook edit is scoped', () => {
   const readJson = (path: string): unknown => JSON.parse(readFileSync(join(process.cwd(), path), 'utf8'));
   const current = {
     packageFiles: readJson('packaging/package-files.json'),
@@ -193,12 +193,12 @@ test('current package, catalog, floor, and dependency files prove an eligible Re
     deletionFloors: readJson('contracts/ts-migration/deletion-floors.json'),
     dependencies: readJson('contracts/contract-suite-dependencies.json'),
   } satisfies PlannerSnapshot;
-  const changed = 'skills/public/engineering/react-performance/SKILL.md';
+  const changed = 'skills/public/engineering/language-runbook/runbooks/rust.md';
   const result = plan(current, current, [{ status: 'M', oldPath: changed, newPath: changed }]);
   assert.equal(result.scope, 'scoped', result.reasons.join('\n'));
   assert.equal(result.execution, 'selected');
-  assert.deepEqual(result.selectedSuites, ['react']);
-  assert.deepEqual(result.expectedOwningLabels, ['skills/react']);
+  assert.deepEqual(result.selectedSuites, ['language-runbook']);
+  assert.deepEqual(result.expectedOwningLabels, ['skills/language-runbook']);
   assert.deepEqual(result.expectedRootSuites, []);
 });
 

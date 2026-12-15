@@ -7,6 +7,29 @@
 - The `in-your-own-words` workflow skill, adapted from pstack (MIT): called explicitly as
   `/jstack:in-your-own-words`, it plays back the user's goal, problem and success check in
   its own words before work starts, asks no questions, and ends by inviting a correction.
+- The `language-runbook` engineering skill, invoked automatically: it picks per-stack coding
+  runbooks from the nearest manifest above the edited file (Java with Spring, Python with
+  FastAPI, Rust, C, TypeScript, React), stops when no stack matches, and applies the user's
+  runbooks under `~/.jstack/runbooks/` and `~/.jstack/profiles/<name>/runbooks/` before the
+  bundled ones. Each new rule names a lint ID, compiler flag, test or search and a primary source.
+  The Rust and C runbooks keep only rules about judgment while writing code; their lint and
+  compiler-flag rules live in the lint setup reference (next entry).
+- Rust and C sections in `repository-setup`'s lint setup reference: Clippy and Cargo settings
+  (from `rust.no-unwrap-in-lib`, `rust.safety-comment`, `rust.lints-deny`,
+  `rust.checked-conversions`, `rust.no-discard-must-use`) and compiler flags, sanitizers and
+  clang-tidy checks (from `c.warnings-as-errors`, `c.signed-overflow-precheck`,
+  `c.literal-format`, `c.realloc-temporary`, `c.check-library-errors`).
+
+### Removed
+
+- The `typescript-best-practices` and `react-performance` skills and the `react` lookup alias.
+  Their content moved unchanged into `language-runbook`: TypeScript to
+  `skills/public/engineering/language-runbook/runbooks/typescript.md` and
+  `skills/public/engineering/language-runbook/references/typescript-patterns.md`; React to
+  `skills/public/engineering/language-runbook/runbooks/react.md`,
+  `skills/public/engineering/language-runbook/references/react-applying.md` and the 78 Vercel
+  rules in `skills/public/engineering/language-runbook/rules/`. `/jstack:typescript-best-practices` and
+  `/jstack:react-performance` no longer exist.
 
 ### Fixed
 

@@ -108,12 +108,12 @@ checks questions 4 and 7 without extra effort.
 
 | Task | Owner |
 |---|---|
-| Rules for faster React and Next.js code | `react` skill |
+| Rules for faster React and Next.js code | `language-runbook` skill |
 | Slow validation, CI setup cost, or whether to keep a validation change | `verify` skill |
 | Deciding whether finished work is complete | `verify` skill |
 
-When `react-performance` tells you to measure before and after, run this
-checklist on that measurement.
+When the `language-runbook` React rules tell you to measure before and after,
+run this checklist on that measurement.
 
 ## Limits (stated)
 

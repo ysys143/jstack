@@ -22,7 +22,7 @@ Upstream paths, relative to `pstack/` in the upstream repository:
 - Absorbed `principle-explain-the-number`: the claim and the noise floor are written down before a run, and eval results get the same questions.
 - Dropped the closing section that pointed to the pstack Perf issue and Hillclimb playbooks, and the pointer to the Opening a PR playbook in the report rules.
 - Replaced the Cursor `disable-model-invocation` frontmatter with a jstack description of the form "<sentence>. Triggers: <Korean triggers>."
-- Added the boundary with `react-performance` and with the `verify` skill's validation-cost reference, and a stated-limits section.
+- Added the boundary with `react-performance` (now the React runbook of `language-runbook`) and with the `verify` skill's validation-cost reference, and a stated-limits section.
 
 ## Added by jstack
 

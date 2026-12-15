@@ -57,7 +57,7 @@ or what the plugin can do; answering a work request with a map delays the work.
 | Hand a coding task to codex to actually execute | `delegate` |
 | Make a repository ready to work in | `setup` |
 | Commit, branch, and shape history | `gitrules` |
-| Make React or Next.js code fast, or compose it well | `react` |
+| Apply the coding rules for this project's stack: Java/Spring, Python/FastAPI, Rust, C, TypeScript, React | `language-runbook` |
 | Check an interface for accessibility, focus, forms | `ui` |
 | Remove decorative emoji without damaging content | `emoji` |
 | Remove AI tells, fix translationese, or apply and audit ASD-STE100 technical clarity | `humanize` |
@@ -83,7 +83,6 @@ or what the plugin can do; answering a work request with a map delays the work.
 | Formally verify a property with a model checker, proof assistant or SMT-backed verifier and leave a project-local verify skill | `create-formal-verification-skill` |
 | Bring an existing formal verification back in line after the code changed, and tell drift from bugs (explicit call) | `maintain-formal-verification-skill` |
 | Vet a benchmark, speedup or regression number before you report or act on it (explicit call) | `benchmark-checklist` |
-| Write or review production TypeScript types, boundaries and validation (explicit call) | `typescript-best-practices` |
 | Explain how code works, where things live, or which layer owns something (explicit call) | `how` |
 | Generate a project-local skill that drives the real app to verify behavior (explicit call) | `create-verification-skill` |
 | Keep a project-local verification skill's feature map honest against the app (explicit call) | `maintain-verification-skill` |

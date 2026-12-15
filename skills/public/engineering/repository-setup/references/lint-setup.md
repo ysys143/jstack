@@ -40,6 +40,32 @@ starter preset pasted unchanged is not a project rule set.
 Rule and preset names change between releases. Check each one against the
 documentation of the version this project installs before proposing it.
 
+### Rust
+
+Clippy leaves the lints below off by default, and a warning never fails a build.
+Propose them for library code that a caller depends on.
+
+| Setting | What it catches | Source |
+|---|---|---|
+| Lint levels in the `[lints]` table of `Cargo.toml` (or `[workspace.lints]` with `lints.workspace = true` in each member), and `cargo clippy --all-targets -- -D warnings` in CI | Warnings do not fail `cargo build` or `cargo clippy`, so warn-level lints are read once and then ignored | https://doc.rust-lang.org/cargo/reference/manifest.html#the-lints-section · https://doc.rust-lang.org/cargo/reference/workspaces.html#the-lints-table |
+| `clippy::unwrap_used` and `clippy::expect_used` (restriction group) | `unwrap()` or `expect()` on values that depend on input: a panic in a library unwinds the caller's thread with no chance to handle the error | https://doc.rust-lang.org/book/ch09-03-to-panic-or-not-to-panic.html · https://rust-lang.github.io/rust-clippy/master/index.html#unwrap_used |
+| `clippy::undocumented_unsafe_blocks` (restriction) and rustc `unsafe_op_in_unsafe_fn` (warn by default from edition 2024, allow before) | An `unsafe` block or `unsafe impl` without a `// SAFETY:` comment, and unsafe operations inside an `unsafe fn` without their own `unsafe {}` block | https://rust-lang.github.io/rust-clippy/master/index.html#undocumented_unsafe_blocks · https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-op-in-unsafe-fn |
+| `clippy::cast_possible_truncation` (pedantic), `clippy::as_conversions` and `clippy::arithmetic_side_effects` (restriction), and `overflow-checks = true` in `[profile.release]` | `as` truncates silently, and release builds do not check arithmetic overflow because `overflow-checks` is off in the release profile | https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast · https://doc.rust-lang.org/cargo/reference/profiles.html#overflow-checks |
+| `clippy::let_underscore_must_use` (restriction) | `let _ =` silences the `unused_must_use` warning, so a failed write goes unnoticed | https://rust-lang.github.io/rust-clippy/master/index.html#let_underscore_must_use |
+
+### C
+
+Set these in the project's build files, not only on a local command line, so CI
+runs them too.
+
+| Setting | What it catches | Source |
+|---|---|---|
+| `-Wall -Wextra -Werror` | Warnings for implicit declarations, sign comparisons and format mismatches point at real bugs, and they never stop a build by default | https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html |
+| `-Wformat -Wformat-security`, or `-Wformat=2` | A format string from input can read or write memory through conversions such as `%x` and `%n` | https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/input-output-fio/fio30-c/ · https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html |
+| A test build with `-fsanitize=address,undefined -fno-omit-frame-pointer -g`; `-fsanitize=signed-integer-overflow` is part of `undefined`, and Clang's `-fsanitize=unsigned-integer-overflow` is not | Out-of-bounds writes, use-after-free and signed overflow usually corrupt memory silently; signed overflow is undefined behavior, so the compiler may delete a check that runs after it; unsigned arithmetic wraps to a small value | https://clang.llvm.org/docs/AddressSanitizer.html · https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html · https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/integers-int/int32-c/ |
+| clang-tidy `bugprone-suspicious-realloc-usage` | `p = realloc(p, n)`: when `realloc` fails it returns a null pointer and keeps the old block, so the only pointer to it is lost | https://clang.llvm.org/extra/clang-tidy/checks/bugprone/suspicious-realloc-usage.html |
+| clang-tidy `cert-err33-c` | Unchecked return values of standard library calls that report failure, such as `malloc`, `fopen`, `fread`, `fwrite` and `fclose`; an unchecked failure turns into a null dereference or silently lost data | https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/error-handling-err/err33-c/ |
+
 ## 3. Existing violations
 
 Do not turn a rule off for the whole project because old code breaks it. Keep the

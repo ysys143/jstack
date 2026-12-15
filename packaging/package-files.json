@@ -694,6 +694,190 @@
       "target": "evals/regression/sdlc-resume/prompt.md"
     },
     {
+      "source": "evals/routing/language-runbook/README.md",
+      "target": "evals/routing/language-runbook/README.md"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/expected.json",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/tree/Makefile",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/tree/Makefile"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/tree/main.c",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/tree/main.c"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-cpp-mixed/tree/util.cpp",
+      "target": "evals/routing/language-runbook/c-cpp-mixed/tree/util.cpp"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-makefile/expected.json",
+      "target": "evals/routing/language-runbook/c-makefile/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-makefile/tree/Makefile",
+      "target": "evals/routing/language-runbook/c-makefile/tree/Makefile"
+    },
+    {
+      "source": "evals/routing/language-runbook/c-makefile/tree/main.c",
+      "target": "evals/routing/language-runbook/c-makefile/tree/main.c"
+    },
+    {
+      "source": "evals/routing/language-runbook/cargo/expected.json",
+      "target": "evals/routing/language-runbook/cargo/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/cargo/tree/Cargo.toml",
+      "target": "evals/routing/language-runbook/cargo/tree/Cargo.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/cargo/tree/src/lib.rs",
+      "target": "evals/routing/language-runbook/cargo/tree/src/lib.rs"
+    },
+    {
+      "source": "evals/routing/language-runbook/fastapi-pyproject/expected.json",
+      "target": "evals/routing/language-runbook/fastapi-pyproject/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/fastapi-pyproject/tree/app/main.py",
+      "target": "evals/routing/language-runbook/fastapi-pyproject/tree/app/main.py"
+    },
+    {
+      "source": "evals/routing/language-runbook/fastapi-pyproject/tree/pyproject.toml",
+      "target": "evals/routing/language-runbook/fastapi-pyproject/tree/pyproject.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/java-gradle/expected.json",
+      "target": "evals/routing/language-runbook/java-gradle/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/java-gradle/tree/build.gradle.kts",
+      "target": "evals/routing/language-runbook/java-gradle/tree/build.gradle.kts"
+    },
+    {
+      "source": "evals/routing/language-runbook/java-gradle/tree/src/main/java/example/Tool.java",
+      "target": "evals/routing/language-runbook/java-gradle/tree/src/main/java/example/Tool.java"
+    },
+    {
+      "source": "evals/routing/language-runbook/makefile-alone/expected.json",
+      "target": "evals/routing/language-runbook/makefile-alone/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/makefile-alone/tree/Makefile",
+      "target": "evals/routing/language-runbook/makefile-alone/tree/Makefile"
+    },
+    {
+      "source": "evals/routing/language-runbook/makefile-alone/tree/scripts/build.sh",
+      "target": "evals/routing/language-runbook/makefile-alone/tree/scripts/build.sh"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/expected.json",
+      "target": "evals/routing/language-runbook/monorepo-python/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/crates/core/Cargo.toml",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/crates/core/Cargo.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/package.json",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/services/api/app/main.py",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/services/api/app/main.py"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-python/tree/services/api/pyproject.toml",
+      "target": "evals/routing/language-runbook/monorepo-python/tree/services/api/pyproject.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/expected.json",
+      "target": "evals/routing/language-runbook/monorepo-rust/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/Cargo.toml",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/Cargo.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/src/lib.rs",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/crates/core/src/lib.rs"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/package.json",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/monorepo-rust/tree/services/api/pyproject.toml",
+      "target": "evals/routing/language-runbook/monorepo-rust/tree/services/api/pyproject.toml"
+    },
+    {
+      "source": "evals/routing/language-runbook/no-match-go/expected.json",
+      "target": "evals/routing/language-runbook/no-match-go/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/no-match-go/tree/go.mod",
+      "target": "evals/routing/language-runbook/no-match-go/tree/go.mod"
+    },
+    {
+      "source": "evals/routing/language-runbook/no-match-go/tree/main.go",
+      "target": "evals/routing/language-runbook/no-match-go/tree/main.go"
+    },
+    {
+      "source": "evals/routing/language-runbook/python-requirements/expected.json",
+      "target": "evals/routing/language-runbook/python-requirements/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/python-requirements/tree/requirements-dev.txt",
+      "target": "evals/routing/language-runbook/python-requirements/tree/requirements-dev.txt"
+    },
+    {
+      "source": "evals/routing/language-runbook/python-requirements/tree/tool/cli.py",
+      "target": "evals/routing/language-runbook/python-requirements/tree/tool/cli.py"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-only/expected.json",
+      "target": "evals/routing/language-runbook/react-only/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-only/tree/package.json",
+      "target": "evals/routing/language-runbook/react-only/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-only/tree/src/Widget.jsx",
+      "target": "evals/routing/language-runbook/react-only/tree/src/Widget.jsx"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/expected.json",
+      "target": "evals/routing/language-runbook/react-tsconfig/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/tree/package.json",
+      "target": "evals/routing/language-runbook/react-tsconfig/tree/package.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/tree/src/App.tsx",
+      "target": "evals/routing/language-runbook/react-tsconfig/tree/src/App.tsx"
+    },
+    {
+      "source": "evals/routing/language-runbook/react-tsconfig/tree/tsconfig.json",
+      "target": "evals/routing/language-runbook/react-tsconfig/tree/tsconfig.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/spring-boot-maven/expected.json",
+      "target": "evals/routing/language-runbook/spring-boot-maven/expected.json"
+    },
+    {
+      "source": "evals/routing/language-runbook/spring-boot-maven/tree/pom.xml",
+      "target": "evals/routing/language-runbook/spring-boot-maven/tree/pom.xml"
+    },
+    {
+      "source": "evals/routing/language-runbook/spring-boot-maven/tree/src/main/java/example/App.java",
+      "target": "evals/routing/language-runbook/spring-boot-maven/tree/src/main/java/example/App.java"
+    },
+    {
       "source": "hosts/claude/hooks/CONTRACT.md",
       "target": "hooks/CONTRACT.md"
     },
@@ -8054,6 +8238,426 @@
       "target": "skills/journey-qa/tests/upstream_check.test.ts"
     },
     {
+      "source": "skills/public/engineering/language-runbook/LICENSE.vercel-agent-skills",
+      "target": "skills/language-runbook/LICENSE.vercel-agent-skills"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/NOTICE",
+      "target": "skills/language-runbook/NOTICE"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/SKILL.md",
+      "target": "skills/language-runbook/SKILL.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/UPSTREAM.sha256",
+      "target": "skills/language-runbook/UPSTREAM.sha256"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/references/react-applying.md",
+      "target": "skills/language-runbook/references/react-applying.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/references/typescript-patterns.md",
+      "target": "skills/language-runbook/references/typescript-patterns.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/_sections.md",
+      "target": "skills/language-runbook/rules/_sections.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/advanced-effect-event-deps.md",
+      "target": "skills/language-runbook/rules/advanced-effect-event-deps.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/advanced-event-handler-refs.md",
+      "target": "skills/language-runbook/rules/advanced-event-handler-refs.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/advanced-init-once.md",
+      "target": "skills/language-runbook/rules/advanced-init-once.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/advanced-use-latest.md",
+      "target": "skills/language-runbook/rules/advanced-use-latest.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/architecture-avoid-boolean-props.md",
+      "target": "skills/language-runbook/rules/architecture-avoid-boolean-props.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/architecture-compound-components.md",
+      "target": "skills/language-runbook/rules/architecture-compound-components.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/async-api-routes.md",
+      "target": "skills/language-runbook/rules/async-api-routes.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/async-cheap-condition-before-await.md",
+      "target": "skills/language-runbook/rules/async-cheap-condition-before-await.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/async-defer-await.md",
+      "target": "skills/language-runbook/rules/async-defer-await.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/async-dependencies.md",
+      "target": "skills/language-runbook/rules/async-dependencies.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/async-parallel.md",
+      "target": "skills/language-runbook/rules/async-parallel.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/async-suspense-boundaries.md",
+      "target": "skills/language-runbook/rules/async-suspense-boundaries.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/bundle-analyzable-paths.md",
+      "target": "skills/language-runbook/rules/bundle-analyzable-paths.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/bundle-barrel-imports.md",
+      "target": "skills/language-runbook/rules/bundle-barrel-imports.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/bundle-conditional.md",
+      "target": "skills/language-runbook/rules/bundle-conditional.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/bundle-defer-third-party.md",
+      "target": "skills/language-runbook/rules/bundle-defer-third-party.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/bundle-dynamic-imports.md",
+      "target": "skills/language-runbook/rules/bundle-dynamic-imports.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/bundle-preload.md",
+      "target": "skills/language-runbook/rules/bundle-preload.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/client-event-listeners.md",
+      "target": "skills/language-runbook/rules/client-event-listeners.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/client-localstorage-schema.md",
+      "target": "skills/language-runbook/rules/client-localstorage-schema.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/client-passive-event-listeners.md",
+      "target": "skills/language-runbook/rules/client-passive-event-listeners.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/client-swr-dedup.md",
+      "target": "skills/language-runbook/rules/client-swr-dedup.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-batch-dom-css.md",
+      "target": "skills/language-runbook/rules/js-batch-dom-css.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-cache-function-results.md",
+      "target": "skills/language-runbook/rules/js-cache-function-results.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-cache-property-access.md",
+      "target": "skills/language-runbook/rules/js-cache-property-access.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-cache-storage.md",
+      "target": "skills/language-runbook/rules/js-cache-storage.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-combine-iterations.md",
+      "target": "skills/language-runbook/rules/js-combine-iterations.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-early-exit.md",
+      "target": "skills/language-runbook/rules/js-early-exit.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-flatmap-filter.md",
+      "target": "skills/language-runbook/rules/js-flatmap-filter.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-hoist-regexp.md",
+      "target": "skills/language-runbook/rules/js-hoist-regexp.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-index-maps.md",
+      "target": "skills/language-runbook/rules/js-index-maps.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-length-check-first.md",
+      "target": "skills/language-runbook/rules/js-length-check-first.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-min-max-loop.md",
+      "target": "skills/language-runbook/rules/js-min-max-loop.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-request-idle-callback.md",
+      "target": "skills/language-runbook/rules/js-request-idle-callback.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-set-map-lookups.md",
+      "target": "skills/language-runbook/rules/js-set-map-lookups.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/js-tosorted-immutable.md",
+      "target": "skills/language-runbook/rules/js-tosorted-immutable.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/patterns-children-over-render-props.md",
+      "target": "skills/language-runbook/rules/patterns-children-over-render-props.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/patterns-explicit-variants.md",
+      "target": "skills/language-runbook/rules/patterns-explicit-variants.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/react19-no-forwardref.md",
+      "target": "skills/language-runbook/rules/react19-no-forwardref.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-activity.md",
+      "target": "skills/language-runbook/rules/rendering-activity.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-animate-svg-wrapper.md",
+      "target": "skills/language-runbook/rules/rendering-animate-svg-wrapper.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-conditional-render.md",
+      "target": "skills/language-runbook/rules/rendering-conditional-render.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-content-visibility.md",
+      "target": "skills/language-runbook/rules/rendering-content-visibility.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-hoist-jsx.md",
+      "target": "skills/language-runbook/rules/rendering-hoist-jsx.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-hydration-no-flicker.md",
+      "target": "skills/language-runbook/rules/rendering-hydration-no-flicker.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-hydration-suppress-warning.md",
+      "target": "skills/language-runbook/rules/rendering-hydration-suppress-warning.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-resource-hints.md",
+      "target": "skills/language-runbook/rules/rendering-resource-hints.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-script-defer-async.md",
+      "target": "skills/language-runbook/rules/rendering-script-defer-async.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-svg-precision.md",
+      "target": "skills/language-runbook/rules/rendering-svg-precision.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rendering-usetransition-loading.md",
+      "target": "skills/language-runbook/rules/rendering-usetransition-loading.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-defer-reads.md",
+      "target": "skills/language-runbook/rules/rerender-defer-reads.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-dependencies.md",
+      "target": "skills/language-runbook/rules/rerender-dependencies.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-derived-state-no-effect.md",
+      "target": "skills/language-runbook/rules/rerender-derived-state-no-effect.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-derived-state.md",
+      "target": "skills/language-runbook/rules/rerender-derived-state.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-functional-setstate.md",
+      "target": "skills/language-runbook/rules/rerender-functional-setstate.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-lazy-state-init.md",
+      "target": "skills/language-runbook/rules/rerender-lazy-state-init.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-memo-with-default-value.md",
+      "target": "skills/language-runbook/rules/rerender-memo-with-default-value.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-memo.md",
+      "target": "skills/language-runbook/rules/rerender-memo.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-move-effect-to-event.md",
+      "target": "skills/language-runbook/rules/rerender-move-effect-to-event.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-no-inline-components.md",
+      "target": "skills/language-runbook/rules/rerender-no-inline-components.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-simple-expression-in-memo.md",
+      "target": "skills/language-runbook/rules/rerender-simple-expression-in-memo.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-split-combined-hooks.md",
+      "target": "skills/language-runbook/rules/rerender-split-combined-hooks.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-transitions.md",
+      "target": "skills/language-runbook/rules/rerender-transitions.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-use-deferred-value.md",
+      "target": "skills/language-runbook/rules/rerender-use-deferred-value.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/rerender-use-ref-transient-values.md",
+      "target": "skills/language-runbook/rules/rerender-use-ref-transient-values.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-after-nonblocking.md",
+      "target": "skills/language-runbook/rules/server-after-nonblocking.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-auth-actions.md",
+      "target": "skills/language-runbook/rules/server-auth-actions.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-cache-lru.md",
+      "target": "skills/language-runbook/rules/server-cache-lru.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-cache-react.md",
+      "target": "skills/language-runbook/rules/server-cache-react.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-dedup-props.md",
+      "target": "skills/language-runbook/rules/server-dedup-props.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-hoist-static-io.md",
+      "target": "skills/language-runbook/rules/server-hoist-static-io.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-no-shared-module-state.md",
+      "target": "skills/language-runbook/rules/server-no-shared-module-state.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-parallel-fetching.md",
+      "target": "skills/language-runbook/rules/server-parallel-fetching.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-parallel-nested-fetching.md",
+      "target": "skills/language-runbook/rules/server-parallel-nested-fetching.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/server-serialization.md",
+      "target": "skills/language-runbook/rules/server-serialization.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/state-context-interface.md",
+      "target": "skills/language-runbook/rules/state-context-interface.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/state-decouple-implementation.md",
+      "target": "skills/language-runbook/rules/state-decouple-implementation.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/rules/state-lift-state.md",
+      "target": "skills/language-runbook/rules/state-lift-state.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/c.md",
+      "target": "skills/language-runbook/runbooks/c.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/fastapi.md",
+      "target": "skills/language-runbook/runbooks/fastapi.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/java.md",
+      "target": "skills/language-runbook/runbooks/java.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/python.md",
+      "target": "skills/language-runbook/runbooks/python.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/react.md",
+      "target": "skills/language-runbook/runbooks/react.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/rust.md",
+      "target": "skills/language-runbook/runbooks/rust.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/spring.md",
+      "target": "skills/language-runbook/runbooks/spring.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/runbooks/typescript.md",
+      "target": "skills/language-runbook/runbooks/typescript.md"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/SKILL.md.lines",
+      "target": "skills/language-runbook/tests/refs/SKILL.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/react-applying.md.lines",
+      "target": "skills/language-runbook/tests/refs/react-applying.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/c.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/c.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/fastapi.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/fastapi.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/java.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/java.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/python.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/python.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/react.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/react.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/rust.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/rust.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/spring.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/spring.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/runbooks/typescript.md.lines",
+      "target": "skills/language-runbook/tests/refs/runbooks/typescript.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/refs/typescript-patterns.md.lines",
+      "target": "skills/language-runbook/tests/refs/typescript-patterns.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/language-runbook/tests/run_tests.ts",
+      "target": "skills/language-runbook/tests/run_tests.ts"
+    },
+    {
       "source": "skills/public/engineering/maintain-formal-verification-skill/NOTICE",
       "target": "skills/maintain-formal-verification-skill/NOTICE"
     },
@@ -8308,354 +8912,6 @@
     {
       "source": "skills/public/engineering/remove-capability/tests/run_tests.ts",
       "target": "skills/prune/tests/run_tests.ts"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/LICENSE.vercel-agent-skills",
-      "target": "skills/react/LICENSE.vercel-agent-skills"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/NOTICE",
-      "target": "skills/react/NOTICE"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/SKILL.md",
-      "target": "skills/react/SKILL.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/UPSTREAM.sha256",
-      "target": "skills/react/UPSTREAM.sha256"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/references/applying.md",
-      "target": "skills/react/references/applying.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/_sections.md",
-      "target": "skills/react/rules/_sections.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/advanced-effect-event-deps.md",
-      "target": "skills/react/rules/advanced-effect-event-deps.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/advanced-event-handler-refs.md",
-      "target": "skills/react/rules/advanced-event-handler-refs.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/advanced-init-once.md",
-      "target": "skills/react/rules/advanced-init-once.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/advanced-use-latest.md",
-      "target": "skills/react/rules/advanced-use-latest.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/architecture-avoid-boolean-props.md",
-      "target": "skills/react/rules/architecture-avoid-boolean-props.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/architecture-compound-components.md",
-      "target": "skills/react/rules/architecture-compound-components.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/async-api-routes.md",
-      "target": "skills/react/rules/async-api-routes.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/async-cheap-condition-before-await.md",
-      "target": "skills/react/rules/async-cheap-condition-before-await.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/async-defer-await.md",
-      "target": "skills/react/rules/async-defer-await.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/async-dependencies.md",
-      "target": "skills/react/rules/async-dependencies.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/async-parallel.md",
-      "target": "skills/react/rules/async-parallel.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/async-suspense-boundaries.md",
-      "target": "skills/react/rules/async-suspense-boundaries.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/bundle-analyzable-paths.md",
-      "target": "skills/react/rules/bundle-analyzable-paths.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/bundle-barrel-imports.md",
-      "target": "skills/react/rules/bundle-barrel-imports.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/bundle-conditional.md",
-      "target": "skills/react/rules/bundle-conditional.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/bundle-defer-third-party.md",
-      "target": "skills/react/rules/bundle-defer-third-party.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/bundle-dynamic-imports.md",
-      "target": "skills/react/rules/bundle-dynamic-imports.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/bundle-preload.md",
-      "target": "skills/react/rules/bundle-preload.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/client-event-listeners.md",
-      "target": "skills/react/rules/client-event-listeners.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/client-localstorage-schema.md",
-      "target": "skills/react/rules/client-localstorage-schema.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/client-passive-event-listeners.md",
-      "target": "skills/react/rules/client-passive-event-listeners.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/client-swr-dedup.md",
-      "target": "skills/react/rules/client-swr-dedup.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-batch-dom-css.md",
-      "target": "skills/react/rules/js-batch-dom-css.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-cache-function-results.md",
-      "target": "skills/react/rules/js-cache-function-results.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-cache-property-access.md",
-      "target": "skills/react/rules/js-cache-property-access.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-cache-storage.md",
-      "target": "skills/react/rules/js-cache-storage.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-combine-iterations.md",
-      "target": "skills/react/rules/js-combine-iterations.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-early-exit.md",
-      "target": "skills/react/rules/js-early-exit.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-flatmap-filter.md",
-      "target": "skills/react/rules/js-flatmap-filter.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-hoist-regexp.md",
-      "target": "skills/react/rules/js-hoist-regexp.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-index-maps.md",
-      "target": "skills/react/rules/js-index-maps.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-length-check-first.md",
-      "target": "skills/react/rules/js-length-check-first.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-min-max-loop.md",
-      "target": "skills/react/rules/js-min-max-loop.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-request-idle-callback.md",
-      "target": "skills/react/rules/js-request-idle-callback.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-set-map-lookups.md",
-      "target": "skills/react/rules/js-set-map-lookups.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/js-tosorted-immutable.md",
-      "target": "skills/react/rules/js-tosorted-immutable.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/patterns-children-over-render-props.md",
-      "target": "skills/react/rules/patterns-children-over-render-props.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/patterns-explicit-variants.md",
-      "target": "skills/react/rules/patterns-explicit-variants.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/react19-no-forwardref.md",
-      "target": "skills/react/rules/react19-no-forwardref.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-activity.md",
-      "target": "skills/react/rules/rendering-activity.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-animate-svg-wrapper.md",
-      "target": "skills/react/rules/rendering-animate-svg-wrapper.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-conditional-render.md",
-      "target": "skills/react/rules/rendering-conditional-render.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-content-visibility.md",
-      "target": "skills/react/rules/rendering-content-visibility.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-hoist-jsx.md",
-      "target": "skills/react/rules/rendering-hoist-jsx.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-hydration-no-flicker.md",
-      "target": "skills/react/rules/rendering-hydration-no-flicker.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-hydration-suppress-warning.md",
-      "target": "skills/react/rules/rendering-hydration-suppress-warning.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-resource-hints.md",
-      "target": "skills/react/rules/rendering-resource-hints.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-script-defer-async.md",
-      "target": "skills/react/rules/rendering-script-defer-async.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-svg-precision.md",
-      "target": "skills/react/rules/rendering-svg-precision.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rendering-usetransition-loading.md",
-      "target": "skills/react/rules/rendering-usetransition-loading.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-defer-reads.md",
-      "target": "skills/react/rules/rerender-defer-reads.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-dependencies.md",
-      "target": "skills/react/rules/rerender-dependencies.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-derived-state-no-effect.md",
-      "target": "skills/react/rules/rerender-derived-state-no-effect.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-derived-state.md",
-      "target": "skills/react/rules/rerender-derived-state.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-functional-setstate.md",
-      "target": "skills/react/rules/rerender-functional-setstate.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-lazy-state-init.md",
-      "target": "skills/react/rules/rerender-lazy-state-init.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-memo-with-default-value.md",
-      "target": "skills/react/rules/rerender-memo-with-default-value.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-memo.md",
-      "target": "skills/react/rules/rerender-memo.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-move-effect-to-event.md",
-      "target": "skills/react/rules/rerender-move-effect-to-event.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-no-inline-components.md",
-      "target": "skills/react/rules/rerender-no-inline-components.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-simple-expression-in-memo.md",
-      "target": "skills/react/rules/rerender-simple-expression-in-memo.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-split-combined-hooks.md",
-      "target": "skills/react/rules/rerender-split-combined-hooks.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-transitions.md",
-      "target": "skills/react/rules/rerender-transitions.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-use-deferred-value.md",
-      "target": "skills/react/rules/rerender-use-deferred-value.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/rerender-use-ref-transient-values.md",
-      "target": "skills/react/rules/rerender-use-ref-transient-values.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-after-nonblocking.md",
-      "target": "skills/react/rules/server-after-nonblocking.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-auth-actions.md",
-      "target": "skills/react/rules/server-auth-actions.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-cache-lru.md",
-      "target": "skills/react/rules/server-cache-lru.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-cache-react.md",
-      "target": "skills/react/rules/server-cache-react.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-dedup-props.md",
-      "target": "skills/react/rules/server-dedup-props.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-hoist-static-io.md",
-      "target": "skills/react/rules/server-hoist-static-io.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-no-shared-module-state.md",
-      "target": "skills/react/rules/server-no-shared-module-state.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-parallel-fetching.md",
-      "target": "skills/react/rules/server-parallel-fetching.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-parallel-nested-fetching.md",
-      "target": "skills/react/rules/server-parallel-nested-fetching.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/server-serialization.md",
-      "target": "skills/react/rules/server-serialization.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/state-context-interface.md",
-      "target": "skills/react/rules/state-context-interface.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/state-decouple-implementation.md",
-      "target": "skills/react/rules/state-decouple-implementation.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/rules/state-lift-state.md",
-      "target": "skills/react/rules/state-lift-state.md"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/tests/refs/SKILL.md.lines",
-      "target": "skills/react/tests/refs/SKILL.md.lines"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/tests/refs/applying.md.lines",
-      "target": "skills/react/tests/refs/applying.md.lines"
-    },
-    {
-      "source": "skills/public/engineering/react-performance/tests/run_tests.ts",
-      "target": "skills/react/tests/run_tests.ts"
     },
     {
       "source": "hosts/agy/skills/public/operations/session-memory/SKILL.md",
@@ -20996,30 +21252,6 @@
     {
       "source": "skills/support/parallel-execution/tests/run_tests.ts",
       "target": "skills/team/tests/run_tests.ts"
-    },
-    {
-      "source": "skills/public/engineering/typescript-best-practices/NOTICE",
-      "target": "skills/typescript-best-practices/NOTICE"
-    },
-    {
-      "source": "skills/public/engineering/typescript-best-practices/SKILL.md",
-      "target": "skills/typescript-best-practices/SKILL.md"
-    },
-    {
-      "source": "skills/public/engineering/typescript-best-practices/references/patterns.md",
-      "target": "skills/typescript-best-practices/references/patterns.md"
-    },
-    {
-      "source": "skills/public/engineering/typescript-best-practices/tests/refs/SKILL.md.lines",
-      "target": "skills/typescript-best-practices/tests/refs/SKILL.md.lines"
-    },
-    {
-      "source": "skills/public/engineering/typescript-best-practices/tests/refs/patterns.md.lines",
-      "target": "skills/typescript-best-practices/tests/refs/patterns.md.lines"
-    },
-    {
-      "source": "skills/public/engineering/typescript-best-practices/tests/run_tests.ts",
-      "target": "skills/typescript-best-practices/tests/run_tests.ts"
     },
     {
       "source": "skills/public/engineering/web-interface/LICENSE.web-interface-guidelines",
