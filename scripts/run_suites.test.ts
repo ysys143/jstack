@@ -3,7 +3,7 @@ import { test, type TestContext } from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseMeasurement } from './check_floor_parity.js';
-import { runSuites, runSuitesConcurrent } from './run_suites.js';
+import { crashNote, runSuites, runSuitesConcurrent } from './run_suites.js';
 import { memoryTemporaryRoot } from '../runtime/fixtures/memory_tmp.js';
 
 // The runner makes its evidence directories and each suite's temp box in the process temp directory, so on Linux that
@@ -63,6 +63,24 @@ test('an early failed suite cannot be hidden by a later passing suite', t => {
   assert.match(readFileSync(join(evidence, 'example.out'), 'utf8'), /0\/1 통과[\s\S]*1\/1 통과/);
   assert.equal(JSON.parse(readFileSync(join(evidence, 'timings.json'), 'utf8')).exitCode, 1);
   assert.throws(() => runSuites({ root, selected: ['example'], evidence }), /not empty/);
+});
+
+test('a run file that crashes after all checks passed names its cause in the evidence', t => {
+  const { root, base } = fixture(t);
+  put(root, 'contracts/ts-migration/deletion-floors.json', '{"floors":{"skills/example":0}}');
+  put(root, 'skills/example/tests/a.js', "console.log('1/1 passed');");
+  put(root, 'skills/example/tests/b.js', "throw new Error('optional environment is not ready');");
+  installMetaCheckers(root);
+  const evidence = join(base, 'evidence');
+  assert.equal(runSuites({ root, selected: ['example'], evidence }), 1);
+  assert.match(readFileSync(join(evidence, 'example.out'), 'utf8'), /\[FAIL\] b\.js exited with code 1 — Error: optional environment is not ready/);
+});
+
+test('crashNote adds a line only for a non-zero exit that printed no failure line', () => {
+  assert.equal(crashNote('/x/a.js', 0, 'ok\n'), '');
+  assert.equal(crashNote('/x/a.js', 1, '[FAIL] named\n'), '');
+  assert.match(crashNote('/x/a.js', 1, 'Error: boom\n at x\n'), /^\[FAIL\] a\.js exited with code 1 — Error: boom\n$/);
+  assert.match(crashNote('/x/a.js', null, ''), /without a status.*no output/);
 });
 
 test('a zero-count verdict and leaked temporary files are failures', t => {

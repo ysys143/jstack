@@ -311,7 +311,7 @@ function main(): any {
   for (const [file, needles] of [["NOTICE", ["stevechoi0222", "chrisryugj/kordoc"]], ["LICENSE.kordoc", ["MIT License", "Permission is hereby granted", "WITHOUT WARRANTY"]]] as [string, string[]][]) { const path = join(ROOT, file), text = existsSync(path) ? readFileSync(path, 'utf8') : ''; check(`Provenance: ${file} keeps its attribution and license terms`, needles.every(needle => text.includes(needle)), needles.filter(needle => !text.includes(needle)).join(', ')); }
   check_no_constant_assertions(check, __file__);
   if (truth((provider === null))) {
-    check("dependency: an lxml acquisition path exists", false, (pyStr(detail) + " — users install it themselves: uv pip install -r skills/hwpx/requirements.txt"));
+    check("dependency: an lxml acquisition path exists", false, (pyStr(detail) + " — install it into a temporary home with `node dist/runtime/specialists.js setup hwpx --home <home>` and run with JSTACK_SPECIALIST_HOME=<home>; see AGENTS.md"));
     for (_axis of iterable(SKIPPED_AXES)) {
       console.log(("[SKIP] " + pyStr(_axis) + " — cannot run without lxml"));
     }

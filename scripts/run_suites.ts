@@ -183,6 +183,18 @@ function runMetaChecks(root: string, evidence: string, env: NodeJS.ProcessEnv, s
   return { checks, exitCode };
 }
 
+/**
+ * A run file that exits non-zero without printing a `[FAIL]` line (an uncaught throw, a missing
+ * optional environment) fails the suite while its own checks all pass. Without a line naming that
+ * run file, the suite verdict reads "N/N passed" next to FAIL and hides why it failed.
+ */
+export function crashNote(suite: string, status: number | null, text: string): string {
+  if (status === 0 || /^\[FAIL\]/m.test(text)) return '';
+  const lines = text.split('\n').map(line => line.trim()).filter(Boolean);
+  const reason = lines.find(line => /^(?:[A-Za-z]*Error|\[unmeasured\])/.test(line)) ?? lines.at(-1) ?? 'no output';
+  return `${text.endsWith('\n') || !text ? '' : '\n'}[FAIL] ${basename(suite)} exited ${status === null ? 'without a status (signal or timeout)' : `with code ${status}`} — ${reason}\n`;
+}
+
 function suiteVerdict(name: string, output: string, failed: boolean): string {
   const verdicts = output.trimEnd().split('\n').filter(line => !line.startsWith('@@jstack-suite-'));
   const failedVerdict = verdicts.filter(line => {
@@ -235,7 +247,8 @@ export function runSuites(options: SuiteOptions): number {
           runMs += elapsed(runStarted);
           const text = (result.stdout ?? '') + (result.stderr ?? '') + (result.error ? `\n[FAIL] suite process: ${result.error.message}\n` : '');
           const reserved = /^@@jstack-suite-/m.test(text);
-          const body = reserved ? text.replace(/^@@jstack-suite-/gm, '[invalid frame] ') : text;
+          const framed = reserved ? text.replace(/^@@jstack-suite-/gm, '[invalid frame] ') : text;
+          const body = framed + crashNote(suite, result.status, framed);
           output += `@@jstack-suite-begin\n${body}${body.endsWith('\n') ? '' : '\n'}@@jstack-suite-end ${reserved ? 2 : result.status ?? 2}\n`;
           if (reserved || result.status !== 0 || !parseMeasurement(text).green) failed = true;
         }
