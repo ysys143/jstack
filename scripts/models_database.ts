@@ -3,7 +3,9 @@
 // generation in its price/use tier; outdated = still served but superseded in tier; deprecated =
 // retirement announced. Maintainer decision (2026-12-15), overriding provider status: Claude below
 // opus-5-5 / sonnet-5-5 / haiku-5-5 / fable-5-2, GPT 5.x and below, gpt-6.2-astra and lower astra,
-// gpt-6.1-sol and lower sol, and Gemini 3.8 and below are deprecated.
+// gpt-6.1-sol and lower sol, and Gemini 3.8 and below are deprecated. One exception (maintainer
+// decision): exactly `gemini-3.8-flash-tts` stays current for TTS; the old-Gemini patterns exclude
+// that exact name only, so its dated or suffixed variants are still deprecated.
 // Sources (read 2026-12-15):
 //   https://platform.claude.com/docs/en/about-claude/models/overview
 //   https://platform.claude.com/docs/en/about-claude/model-deprecations
@@ -678,6 +680,23 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "capabilities": null,
         "context_window": null,
         "use_case": "Gemini Robotics ER 2 streaming (preview)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-3.8-flash-tts": {
+        "name": "gemini-3.8-flash-tts",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": "Gemini 3.8 Flash TTS; maintainer exception to the Gemini 3.8 deprecation (TTS)",
         "cost_tier": null,
         "warn_only": false,
         "newer_version": null
@@ -2954,6 +2973,74 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "cost_tier": null,
         "warn_only": false,
         "newer_version": "gemini-4-live"
+    },
+    "gemini-3.8-flash-lite-tts": {
+        "name": "gemini-3.8-flash-lite-tts",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
+    },
+    "gemini-3.1-flash-tts-preview": {
+        "name": "gemini-3.1-flash-tts-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-18",
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
+    },
+    "gemini-2.5-flash-preview-tts": {
+        "name": "gemini-2.5-flash-preview-tts",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-18",
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
+    },
+    "gemini-2.5-pro-preview-tts": {
+        "name": "gemini-2.5-pro-preview-tts",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-18",
+        "replacement": "gemini-3.8-flash-tts",
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "text-to-speech"
+        ],
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-3.8-flash-tts"
     }
 };
 export const DEPRECATED_PATTERNS: [
@@ -2974,14 +3061,15 @@ export const DEPRECATED_PATTERNS: [
     [new RegExp("^(?:o[1-4](?:-|$))"), "gpt-6.2-sol", "OpenAI"],
     [new RegExp("^(?:gpt-6(?:\\.[0-2])?-astra(?:-|$))"), "gpt-6.3-astra", "OpenAI"],
     [new RegExp("^(?:gpt-6(?:\\.[01])?-sol(?:-|$))"), "gpt-6.2-sol", "OpenAI"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*image)"), "gemini-nano-banana-3", "Google"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*translate)"), "gemini-4-live-translate", "Google"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-transcribe-live)"), "gemini-transcribe-live-1", "Google"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-transcribe)"), "gemini-transcribe-1", "Google"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*(?:live|native-audio))"), "gemini-4-live", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*image)"), "gemini-nano-banana-3", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*tts)"), "gemini-3.8-flash-tts", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*translate)"), "gemini-4-live-translate", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-transcribe-live)"), "gemini-transcribe-live-1", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-transcribe)"), "gemini-transcribe-1", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*(?:live|native-audio))"), "gemini-4-live", "Google"],
     [new RegExp("^(?:gemini-live-[0-3](?:\\.\\d+)?-)"), "gemini-4-live", "Google"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*pro)"), "gemini-4-carbon", "Google"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-)"), "gemini-4-hydrogen", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-.*pro)"), "gemini-4-carbon", "Google"],
+    [new RegExp("^(?!gemini-3\\.8-flash-tts$)(?:gemini-[0-3](?:\\.\\d+)?-)"), "gemini-4-hydrogen", "Google"],
     [new RegExp("^(?:deepseek-v3(?:\\.\\d+)?)"), "deepseek-v4-pro", "DeepSeek"],
 ];
 export function normalizeModelName(model: string): string { return model.replace(/^(openai|anthropic|google|alibaba|moonshot|deepseek|zhipu|upstage):/i, '').replace(/^(gpt|claude|gemini|qwen|kimi|deepseek|glm|solar|kanana|exaone)\//i, '').trim(); }

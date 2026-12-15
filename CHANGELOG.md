@@ -19,7 +19,9 @@
   use the new naming (`gemini-4-<line>` and product names such as `gemini-nano-banana-<n>`,
   `gemini-embedding-<n>`, `gemini-omni-<v>-flash`, `gemini-transcribe-<n>`); those are
   current, the old `gemini-<major.minor>-…` names are deprecated, and the old-name
-  patterns do not match the new names.
+  patterns do not match the new names. One exception: exactly `gemini-3.8-flash-tts` stays
+  current for TTS and is the replacement for the other retired Gemini TTS ids; its dated or
+  suffixed variants are still deprecated.
 
 ## 0.0.11 — 2026-12-08
 

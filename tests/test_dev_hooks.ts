@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {devNull} from 'node:os';
 import {runProcess} from '../runtime/os.js';
-import {DEPRECATED_MODELS,checkModelStatus} from '../scripts/models_database.js';
+import {DEPRECATED_MODELS,DEPRECATED_PATTERNS,checkModelStatus} from '../scripts/models_database.js';
 import {truth,length,contains,repr,at,slice,strip,split,lines,search,match,findall,group,sorted,temporaryDirectory,removeTree} from '../skills/_suite_lib_native.js';
 import {exit_if_timed_out} from '../skills/_suite_lib.js';
 const ROOT=dirname(dirname(fileURLToPath(import.meta.url))),HOOKS=join(ROOT,'hooks'),SCRIPTS=join(ROOT,'scripts');
@@ -231,6 +231,20 @@ this.assertIn(`\`${name}\` is not in the model database`, (result.stdout + resul
 for (const name of ["gemini-4-argon", "gemini-omni-1.1-flash", "gemini-embedding-001", "gemini-3.8-flash-lite-tts", "gemini-3.8-live-extended-thinking", "gemini-3.1-flash-image-preview-2", "gemini-2.0-pro-exp"]) {
 this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
 }
+}
+test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception():any{
+// Maintainer decision: exactly this TTS id stays current although Gemini 3.8 is deprecated.
+const result=run_hook("check_model_versions.js", write(`m = "gemini-3.8-flash-tts"`));
+this.assertEqual(result.returncode, 0);
+this.assertEqual((result.stdout + result.stderr).trim(), "");
+// The patterns themselves leave the exact name alone, so the exception does not rest on list order.
+this.assertEqual(DEPRECATED_PATTERNS.some(([pattern])=>pattern.test("gemini-3.8-flash-tts")), false);
+for (const name of ["gemini-3.8-flash-tts-2026-01-01", "gemini-3.8-flash-tts-preview", "gemini-3.8-flash", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview"]) {
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
+this.assertEqual(checkModelStatus("gemini-3.8-flash-tts-2026-01-01")[1]?.replacement, "gemini-3.8-flash-tts");
+this.assertEqual(checkModelStatus("gemini-3.8-flash-lite-tts")[1]?.replacement, "gemini-3.8-flash-tts");
+this.assertEqual(checkModelStatus("gemini-3.1-flash-tts-preview")[1]?.replacement, "gemini-3.8-flash-tts");
 }
 test_an_unknown_model_is_named():any{
 let result:any;
@@ -789,6 +803,7 @@ test('TestTheModelCheckerStillJudges.test_a_retired_model_is_blocked',()=>{const
 test('TestTheModelCheckerStillJudges.test_the_five_five_boundary_holds',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_five_five_boundary_holds();});
 test('TestTheModelCheckerStillJudges.test_the_latest_gemini_passes',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_latest_gemini_passes();});
 test('TestTheModelCheckerStillJudges.test_the_gemini_four_naming_is_read_as_models',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_gemini_four_naming_is_read_as_models();});
+test('TestTheModelCheckerStillJudges.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception',()=>{const c=new TestTheModelCheckerStillJudges();c.test_gemini_3_8_flash_tts_is_the_only_old_gemini_exception();});
 test('TestTheModelCheckerStillJudges.test_an_unknown_model_is_named',()=>{const c=new TestTheModelCheckerStillJudges();c.test_an_unknown_model_is_named();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_markdown_document_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_markdown_document_warns_without_blocking();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_file_outside_the_project_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_file_outside_the_project_warns_without_blocking();});
