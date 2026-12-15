@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The model version check's database is refreshed to
+  2026-12-15 provider documentation, with source URLs in its header. New current models:
+  `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`, `gpt-6.3-astra`,
+  `gpt-6.2-sol`, `gpt-6.1-terra`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`,
+  `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `qwen4-max`, `kimi-k3.1-pro` and
+  `glm-5.4`. By maintainer decision, every Claude model below `claude-opus-5-5`,
+  `claude-sonnet-5-5`, `claude-haiku-5-5` and `claude-fable-5-2`, every GPT 5.x and
+  earlier model, `gpt-6.2-astra` and lower Astra, `gpt-6.1-sol` and lower Sol, and every
+  Gemini 3.8 and earlier model (including the whole 3.8 and 3.1 lines) is now deprecated
+  and blocked, with patterns for their dated and variant ids. Provider retirements are
+  applied: `gemini-4-argon`, the Kimi K2 series, and OpenAI's announced shutdowns. The
+  check now reads Kimi ids with a suffix such as `kimi-k3.1-pro`.
+
 ## 0.0.11 — 2026-12-08
 
 ### Added
