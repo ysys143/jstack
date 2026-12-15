@@ -20,6 +20,7 @@ regression test.
 
 Later jstack additions to the CLI, the renderer and the regression test: remaining-work
 Wave numbering, the stored wave plan (`plan`, `advance`, invariants I1 to I3), the DAG,
-Gantt and stale-wip views, and the synthetic sample under `guide/wave-plan/`. The renderer
-is therefore no longer carried verbatim.
+Gantt and stale-wip views, and the synthetic sample under `guide/wave-plan/`. The
+DAG panel was later redrawn as a lane board (one lane per top-level WBS group, grouped finished
+prerequisites, a docked detail panel). The renderer is therefore no longer carried verbatim.
 Generated Python bytecode is excluded.

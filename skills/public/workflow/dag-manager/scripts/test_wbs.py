@@ -6,8 +6,10 @@ from __future__ import annotations
 import copy
 from datetime import timedelta
 from html.parser import HTMLParser
+import html
 import inspect
 import json
+from collections import defaultdict
 import os
 import re
 import shutil
@@ -440,8 +442,9 @@ class UnifiedDagManagerTest(unittest.TestCase):
         md_t = render_views.render_markdown(d_tree, info_t)
         self.assertLess(md_t.index("`1.2`"), md_t.index("`2.1`"))
         html_t = render_views.render_html(d_tree, info_t)
-        # Compact edgeless grid helper present (F16)
-        self.assertIn("!hasVisibleEdges && visible.length > 6", html_t)
+        # The DAG panel is the lane board with its header strip and detail panel (F16)
+        self.assertIn('id="dagHead"', html_t)
+        self.assertIn('id="laneDetail"', html_t)
 
         # F10: Core-only non-code WBS omits unused columns, Q3/Q4 KPIs, and SG_ROOT wrapper
         d_core = {
@@ -466,11 +469,11 @@ class UnifiedDagManagerTest(unittest.TestCase):
         self.assertIn("(READY)", md_c)
         self.assertNotIn("{{초안}}", md_c)
 
-        # F16 & F19: HTML polygon gates, error-before-gate styling, empty-group hide, <!-- escape
+        # F16 & F19: gate cards carry a gate mark, error-before-gate styling, empty-group hide, <!-- escape
         d_esc = copy.deepcopy(d_core)
         d_esc["nodes"][0]["notes"] = "<!-- </script> injection check -->"
         html_c = render_views.render_html(d_esc, wbs.analyze_wbs(d_esc))
-        self.assertIn("<polygon", html_c)
+        self.assertIn('n.kind === "gate" ? `<tspan fill="${STYLE.waiting_gate.border}">◆ </tspan>`', html_c)
         # Error-before-gate styling: a failed gate-kind card keeps the failed colours.
         self.assertEqual(render_views._dag_state("failed", "gate", False, False), "failed")
         self.assertEqual(render_views._dag_state("open", "gate", False, False), "waiting_gate")
@@ -952,7 +955,7 @@ class WavePlanTest(unittest.TestCase):
         wbs.assign_plan_waves(d, width=2)
         return d
 
-    def test_html_view_has_hold_band_invariant_box_gantt_stale_marks_and_order(self) -> None:
+    def test_html_view_has_lane_board_invariant_box_gantt_stale_marks_and_order(self) -> None:
         d = self.view_doc()
         info = wbs.analyze_wbs(d, now=wbs.parse_timestamp(NOW), stale_hours=2.0)
         page = render_views.render_html(d, info)
@@ -964,19 +967,20 @@ class WavePlanTest(unittest.TestCase):
         self.assertIn('data-focus="1.4"', page)
         self.assertIn('<th class="g-w g-cur">W0 · 현재</th>', page)
         self.assertIn("<th>WBS</th>", page)
-        self.assertIn('"dag_hold_band": "보류: {label} ({n}장)"', page)
-        self.assertIn('"holdLabel": "blocked"', page)
+        self.assertIn('"dag_standalone": "단독 완료"', page)
+        self.assertIn('id="laneDetail"', page)
         self.assertIn("완료된 선행", page)
         self.assertIn("(지남)", page)
         self.assertIn("· 현재", page)
         self.assertIn('id="dagTopScroll"', page)
         self.assertIn("overflow-x: scroll", page)
-        self.assertIn("정체 30.0h", page)  # the idle lane, in the Gantt row and in the payload
+        self.assertIn("정체 30.0h", page)  # the idle lane, in the alert, the Gantt bar tooltip and the payload
         self.assertNotIn("정체 0.5h", page)
-        self.assertEqual(page.count("g-stale-tag"), 2)  # css rule + the single stale row
-        self.assertIn("정체 의심 (wip", page)  # KPI and alert
-        self.assertIn("1/2", page)
-        order = [page.index(x) for x in ('id="dagPanel"', 'id="wbsChart"', 'id="wbsTree"', 'id="metaBox"', 'id="alerts"')]
+        self.assertNotIn("g-stale", page)  # no stall mark on the Gantt row
+        self.assertNotIn("b-stale", page)  # nor in the tree
+        self.assertIn("정체 의심 wip:", page)  # the alert
+        self.assertIn('<span class="kpi-stale"><span class="nw">정체 의심 1</span></span>', page)  # the red line under 진행 중
+        order = [page.index(x) for x in ('id="wbsChart"', 'id="dagPanel"', 'id="wbsTree"', 'id="metaBox"', 'id="alerts"')]
         self.assertEqual(order, sorted(order))
         self.assertIn('<details class="panel" id="dagPanel" open>', page)
         # blocked cards sit in the hold band, never in a wave column
@@ -1002,7 +1006,9 @@ class WavePlanTest(unittest.TestCase):
         self.assertIn("- Wave 계획: 현재 Wave 0 · 불변식 통과", md)
         self.assertIn("### Wave 배치", md)
         self.assertIn("Wave 0 · 현재", md)
-        self.assertIn("보류: blocked (1장)", md)
+        self.assertIn("| Wave 미배정 (1장) | `1.5` |", md)
+        self.assertIn("| 결정 대기 (`blocked`) | `1.5` |", md)
+        self.assertIn("`blocked` (결정 대기)", md)
         self.assertIn("## 3. WBS 간트 (Wave 축)", md)
         self.assertIn("| WBS | 항목 | 담당 | 상태 · 진척 | 완료 | W0 · 현재 |", md)
         self.assertIn("██", md)
@@ -1046,9 +1052,9 @@ class WavePlanTest(unittest.TestCase):
 
 GUIDE = SCRIPT_DIR.parent / "guide" / "wave-plan"
 SPEC_PATH = SCRIPT_DIR.parent / "references" / "view-design.md"
-BOX_W, BOX_H = 204, 54  # DAG card size in the page script
 NODE_RE = re.compile(
-    r'<g class="node-g" data-id="([^"]+)" data-state="([^"]*)" data-col="([^"]*)" transform="translate\((\d+),(\d+)\)">(.*?)</g>', re.S)
+    r'<g class="node-g" data-id="([^"]+)" data-state="([^"]*)" data-col="([^"]*)" transform="translate\((-?[\d.]+),(-?[\d.]+)\)">(.*?)</g>', re.S)
+EDGE_RE = re.compile(r'<path class="edge-p([^"]*)" data-from="([^"]*)" data-to="([^"]*)"(?: data-group="1" data-items="([^"]*)")? d="([^"]+)"')
 CHECKED_RULES: set[str] = set()
 
 STUB_RUNNER = r"""
@@ -1058,23 +1064,78 @@ const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</
 const els = {};
 function mk(id) {
   if (els[id]) return els[id];
-  const e = { id, innerHTML: '', textContent: '', value: '', style: {}, dataset: {}, scrollLeft: 0, firstElementChild: { style: {} }, _l: {},
+  const e = { id, innerHTML: '', textContent: '', value: '', hidden: true, style: {}, dataset: {}, scrollLeft: 0, firstElementChild: { style: {} }, _l: {},
     classList: { add() {}, remove() {}, toggle(c, v) { e._toggled = [c, v]; }, contains() { return false; } },
     addEventListener(t, f) { (e._l[t] ||= []).push(f); }, querySelectorAll() { return []; }, querySelector() { return null; }, scrollIntoView() {} };
   return (els[id] = e);
 }
 const rows = JSON.parse(process.argv[1] || '[]').map(id => { const r = mk('row:' + id); r.dataset.focus = id; return r; });
-const document = { getElementById: mk, querySelectorAll: sel => (sel === 'tr.g-leaf' ? rows : []), querySelector: () => null };
-const ctx = vm.createContext({ document, CSS: { escape: x => x }, setTimeout() {} });
+const document = { _l: {}, addEventListener(t, f) { (this._l[t] ||= []).push(f); },
+  getElementById: mk, querySelectorAll: sel => (sel === 'tr.g-leaf' ? rows : []), querySelector: () => null };
+const win = { scrollY: 0, innerHeight: 900, scrollTo(o) { win.scrollY = o.top; } };
+const ctx = vm.createContext({ document, window: win, CSS: { escape: x => x }, setTimeout() {} });
 vm.runInContext(script, ctx);
-const out = { dag: els.dagWrap.innerHTML, button: els.btnDagScope.textContent, topWidth: els.dagTopScroll.firstElementChild.style.width,
+const out = { dag: els.dagWrap.innerHTML, head: els.dagHead.innerHTML, button: els.btnDagScope.textContent,
+  topWidth: els.dagTopScroll.firstElementChild.style.width,
   handlers: typeof els.dagTopScroll.onscroll === 'function' && typeof els.dagWrap.onscroll === 'function' };
 if (out.handlers) {
   els.dagTopScroll.scrollLeft = 50; els.dagTopScroll.onscroll(); out.wrapFollowsTop = els.dagWrap.scrollLeft;
   els.dagWrap.scrollLeft = 70; els.dagWrap.onscroll(); out.topFollowsWrap = els.dagTopScroll.scrollLeft;
+  // A smooth scroll moves on before the other side reports the position it was given; that late echo must not pull it back.
+  els.dagWrap.scrollLeft = 90; els.dagTopScroll.onscroll(); out.wrapKeepsMoving = els.dagWrap.scrollLeft; els.dagWrap.onscroll();
+  els.dagTopScroll.scrollLeft = 40; els.dagTopScroll.onscroll(); els.dagTopScroll.scrollLeft = 20; els.dagWrap.onscroll();
+  out.topKeepsMoving = els.dagTopScroll.scrollLeft; els.dagTopScroll.onscroll(); out.wrapCaughtUp = els.dagWrap.scrollLeft;
+  els.dagWrap.scrollLeft = 0; els.dagWrap.onscroll();
 }
-if (rows.length) { rows[0]._l.click[0](); out.focused = vm.runInContext('selectedId', ctx); }
+// The other scope of the DAG button, then back.
+els.btnDagScope._l.click[0](); out.dagOther = els.dagWrap.innerHTML; out.buttonOther = els.btnDagScope.textContent; els.btnDagScope._l.click[0]();
+out.viewAtLoad = [mk('boardView').hidden, mk('dagView').hidden, mk('boardHero').hidden];
+if (rows.length) { rows[0]._l.click[0](); out.focused = vm.runInContext('selectedId', ctx); out.viewAfterRow = [mk('boardView').hidden, mk('dagView').hidden, mk('boardHero').hidden]; }
 const hide = mk('gHideDone'); hide.checked = false; hide._l.change[0]({ target: hide }); out.toggled = mk('wbsChart')._toggled;
+out.treeLabels = vm.runInContext('Object.fromEntries(DATA.nodes.filter(n => !n.isGroup).map(n => [n.id, statusLabel(n)[0]]))', ctx);
+const pick = process.argv[2];
+if (pick) {
+  vm.runInContext('selectedId = null', ctx);
+  vm.runInContext(`selectNode(${JSON.stringify(pick)}); selectNode(${JSON.stringify(pick)});`, ctx);
+  out.selectedTwice = vm.runInContext('selectedId', ctx);
+  vm.runInContext(`laneDetailFill(${JSON.stringify(pick)})`, ctx);
+  out.panel = els.laneDetail.innerHTML; out.panelHidden = els.laneDetail.hidden;
+  els.btnClearSel._l.click[0]();
+  out.cleared = vm.runInContext('selectedId', ctx); out.panelHiddenAfterClear = els.laneDetail.hidden;
+  vm.runInContext(`selectNode(${JSON.stringify(pick)}, false)`, ctx);
+  out.treePanelHidden = els.laneDetail.hidden;
+  vm.runInContext(`clearSelection(); focusNode(${JSON.stringify(pick)}); selectNode(${JSON.stringify(pick)})`, ctx);
+  out.focusThenCardPanel = !els.laneDetail.hidden;
+  // Leaving DAG·상세 closes the panel and keeps the selection; a later redraw keeps it closed.
+  vm.runInContext('showView("board"); renderDag()', ctx);
+  out.boardPanelHidden = els.laneDetail.hidden; out.boardKeepsSelection = vm.runInContext('selectedId', ctx);
+  vm.runInContext('showView("dag")', ctx);
+  els.btnClearSel._l.click[0]();
+}
+// Arrow keys move the view: ignored until the board was clicked and inside inputs; then left and right step a column,
+// up and down a lane, and the selection stays.
+const keyRun = JSON.parse(process.argv[3] || 'null');
+if (keyRun) {
+  const press = (key, target) => { const ev = { key, target: target || {}, defaultPrevented: false, preventDefault() { ev.defaultPrevented = true; } };
+    document._l.keydown.forEach(f => f(ev)); return ev.defaultPrevented; };
+  const wrap = els.dagWrap;
+  Object.assign(wrap, { scrollWidth: 5000, clientWidth: 800, scrollLeft: 0,
+    getBoundingClientRect: () => ({ top: 400 - win.scrollY, bottom: 3400 - win.scrollY, left: 0, right: 800, width: 800, height: 3000 }) });
+  els.dagHead.offsetHeight = 80;
+  vm.runInContext(`clearSelection(); selectNode(${JSON.stringify(keyRun.start)})`, ctx);
+  out.keyBeforeBoard = press('ArrowRight') || wrap.scrollLeft;
+  document._l.pointerdown.forEach(f => f({ target: { closest: s => (s.includes('#dagPanel') ? {} : null) } }));
+  out.keyInInput = press('ArrowRight', { closest: s => (s.includes('input') ? {} : null) }) || wrap.scrollLeft;
+  out.colSteps = ['ArrowRight', 'ArrowRight', 'ArrowLeft'].map(k => { press(k); return wrap.scrollLeft; });
+  out.laneSteps = ['ArrowDown', 'ArrowDown', 'ArrowUp'].map(k => { press(k); return win.scrollY; });
+  out.keySelection = vm.runInContext('selectedId', ctx);
+  vm.runInContext('clearSelection()', ctx);
+  for (const k of ['scrollWidth', 'clientWidth', 'getBoundingClientRect']) delete wrap[k];
+  wrap.scrollLeft = 0; win.scrollY = 0;
+}
+// A board drawn for one width is drawn again when the width changes (resize, or reopening the panel).
+const svgWidth = () => +(els.dagWrap.innerHTML.match(/<svg class="dag lanes"[^>]* width="([\d.]+)"/) || [])[1];
+const drawnW = svgWidth(); els.dagWrap.clientWidth = 4000; els.dagPanel._l.toggle[0](); out.refitWider = svgWidth() > drawnW;
 console.log(JSON.stringify(out));
 """
 
@@ -1099,29 +1160,55 @@ def read_spec_tables() -> dict[str, list[list[str]]]:
     return tables
 
 
-def run_page_script(page: str, rows: list[str] | None = None) -> dict:
+def run_page_script(page: str, rows: list[str] | None = None, pick: str = "", keys: dict | None = None) -> dict:
     node = shutil.which("node")
     if node is None:
         raise AssertionError("node is required to run the page script")
-    run = subprocess.run([node, "-e", STUB_RUNNER, json.dumps(rows or [])], input=page, capture_output=True, text=True, timeout=30)
+    argv = [node, "-e", STUB_RUNNER, json.dumps(rows or []), pick, json.dumps(keys)]
+    run = subprocess.run(argv, input=page, capture_output=True, text=True, timeout=30)
     if run.returncode != 0:
         raise AssertionError(f"page script failed: {run.stderr[-400:]}")
     return json.loads(run.stdout)
 
 
-def parse_dag(svg: str) -> dict:
-    cards = []
+def parse_dag(svg: str, head: str = "") -> dict:
+    """Cards, finished cards, edges, column heads and lane titles of the lane board."""
+    cards, done = [], []
     for nid, state, col, x, y, inner in NODE_RE.findall(svg):
-        shape = re.search(r'<(?:rect|polygon) [^>]*?fill="([^"]+)" stroke="([^"]+)"[^>]*>', inner)
-        dash = re.search(r'stroke-dasharray="([^"]+)"', shape.group(0)) if shape else None
-        tag = re.search(r'<rect class="stale-tag"[^>]*stroke="([^"]+)"/><text[^>]*>([^<]*)</text>', inner)
-        cards.append({"id": nid, "state": state, "col": col, "x": int(x), "y": int(y), "fill": shape.group(1), "stroke": shape.group(2),
-                      "dash": dash.group(1) if dash else "", "stale": tag.group(2) if tag else None, "stale_stroke": tag.group(1) if tag else None})
-    heads = [(int(x), t) for x, t in re.findall(r'<text class="col-head" x="(\d+)"[^>]*>([^<]*)</text>', svg)]
-    cur = re.findall(r'<rect class="cur-col" x="(-?\d+)" y="[^"]+" width="[^"]+" height="[^"]+" rx="10" fill="([^"]+)" stroke="([^"]+)"', svg)
-    band = re.search(r'<rect class="hold-band" x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)" rx="10" fill="([^"]+)" stroke="([^"]+)" stroke-dasharray="([^"]+)"/>', svg)
-    band_head = re.search(r'<text class="hold-head"[^>]*>([^<]*)</text>', svg)
-    return {"cards": cards, "heads": heads, "cur": cur, "band": band, "band_head": band_head.group(1) if band_head else None}
+        body = re.search(r'<rect class="(card-body|done-card)" width="([\d.]+)" height="([\d.]+)" rx="([\d.]+)" fill="([^"]+)" stroke="([^"]+)"', inner)
+        item = {"id": nid, "state": state, "col": col, "x": float(x), "y": float(y), "w": float(body.group(2)), "h": float(body.group(3)),
+                "fill": body.group(5), "stroke": body.group(6), "text": " ".join(re.findall(r">([^<>]+)<", inner))}
+        if body.group(1) == "done-card":
+            item["indirect"] = body.group(4) == "6"
+            done.append(item)
+            continue
+        stripe = re.search(r'<rect class="stripe"[^>]* fill="([^"]+)"', inner)
+        badge = re.search(r'<rect class="badge"[^>]* fill="([^"]+)"', inner)
+        tag = re.search(r'<rect class="stale-tag" x="([\d.-]+)" y="[^"]+" width="([\d.]+)"[^>]* fill="([^"]+)" stroke="([^"]+)"/><text[^>]*>([^<]*)</text>', inner)
+        badge_x = re.search(r'<rect class="badge" x="([\d.-]+)"', inner)
+        item.update(stripe=stripe.group(1), badge=badge.group(1), stale=tag.group(5) if tag else None,
+                    stale_fill=tag.group(3) if tag else None, stale_stroke=tag.group(4) if tag else None,
+                    stale_right=float(tag.group(1)) + float(tag.group(2)) if tag else None, badge_x=float(badge_x.group(1)),
+                    wait=' class="wait-mark"' in inner, xref=inner.count('class="xref"'))
+        cards.append(item)
+    edges = [{"cls": set(c.split()), "from": f, "to": t, "items": i.split() if i else None, "d": d} for c, f, t, i, d in EDGE_RE.findall(svg)]
+    heads = sorted((float(x), t) for x, t in re.findall(r'<text class="col-head" x="([\d.]+)"[^>]*>([^<]*)</text>', head))
+    cur = re.findall(r'<rect class="cur-col" x="(-?[\d.]+)" y="[^"]+" width="[^"]+" height="[^"]+" rx="12" fill="([^"]+)"', svg + head)
+    lanes = [(float(y), g) for g, y in re.findall(r'<text class="lane-title" data-lane="([^"]*)" x="[\d.]+" y="([\d.]+)"', svg)]
+    return {"cards": cards, "done": done, "edges": edges, "heads": heads, "cur": cur, "lanes": lanes,
+            "standalone": svg.count('class="standalone"'), "svg": svg, "head": head}
+
+
+def path_segments(d: str) -> list[tuple[float, float, float, float]]:
+    """Straight pieces of an edge path (M/L); curves only move the pen."""
+    segs, cur = [], (0.0, 0.0)
+    for cmd, args in re.findall(r"([MLQC])([^MLQC]*)", d):
+        nums = [float(v) for v in re.findall(r"-?[\d.]+", args)]
+        end = (nums[-2], nums[-1])
+        if cmd == "L":
+            segs.append((cur[0], cur[1], end[0], end[1]))
+        cur = end
+    return segs
 
 
 class _TextCollector(HTMLParser):
@@ -1191,15 +1278,24 @@ class ViewDesignTest(unittest.TestCase):
         failed = copy.deepcopy(cls.after_data)
         next(n for n in failed["nodes"] if n["id"] == "1.8")["status"] = "failed"
         cls.failed = render(failed)
+        cls.quiet = render_views.render_html(cls.after_data, wbs.analyze_wbs(cls.after_data, now=now, stale_hours=1000.0))
+        cls.quiet_run = run_page_script(cls.quiet)
         broken = copy.deepcopy(cls.after_data)
         broken["meta"]["current_wave"] = 4
         cls.broken = render(broken)
         cls.rows = [n["id"] for n in cls.after_data["nodes"] if "status" in n]
-        cls.after_run = run_page_script(cls.after, cls.rows)
-        cls.after_dag = parse_dag(cls.after_run["dag"])
-        cls.before_dag = parse_dag(run_page_script(cls.before)["dag"])
-        cls.advanced_dag = parse_dag(run_page_script(cls.advanced)["dag"])
-        cls.failed_dag = parse_dag(run_page_script(cls.failed)["dag"])
+        cls.ready_ids = set(wbs.analyze_wbs(cls.after_data, now=now, stale_hours=2.0)["ready_tasks"])
+        cls.after_run = run_page_script(cls.after, cls.rows, pick="1.8")
+        # The board opens on the full view; the scope button switches to "active only" (D11).
+        cls.after_dag = parse_dag(cls.after_run["dagOther"], cls.after_run["head"])
+        cls.after_all = parse_dag(cls.after_run["dag"], cls.after_run["head"])
+        before_run = run_page_script(cls.before)
+        cls.before_dag = parse_dag(before_run["dag"], before_run["head"])
+        advanced_run = run_page_script(cls.advanced)
+        cls.advanced_dag = parse_dag(advanced_run["dag"], advanced_run["head"])
+        failed_run = run_page_script(cls.failed)
+        cls.failed_dag = parse_dag(failed_run["dagOther"], failed_run["head"])
+        cls.failed_all = parse_dag(failed_run["dag"], failed_run["head"])
 
     # --- spec against code ---
     def test_spec_tables_equal_the_code_tables(self) -> None:
@@ -1215,15 +1311,15 @@ class ViewDesignTest(unittest.TestCase):
         CHECKED_RULES.update({"C1"})
 
     def test_no_status_colour_is_written_twice(self) -> None:
-        # Status colours and the stale / current-wave / hold / invariant-box accents. Neutral greys (muted, edge,
+        # Status colours and the current-wave / hold / invariant-box accents. Neutral greys (muted, edge,
         # subtext, row_hover, box_none_*) legitimately recur in unrelated CSS rules, so they are not guarded here.
-        guarded = ("stale", "current", "hold", "box_ok", "box_bad")
+        guarded = ("current", "hold", "box_ok", "box_bad")
         values = {v for style in render_views.STATUS_STYLE.values() for v in style[:2]} | {
             v for k, v in render_views.ACCENT.items() if k.startswith(guarded)}
         sources = {
             name: inspect.getsource(obj) if not isinstance(obj, str) else obj
             for name, obj in {
-                "gantt": render_views._gantt_html, "mermaid": render_views._mermaid_classdefs, "legend": render_views._legend_html,
+                "gantt": render_views._gantt_html, "mermaid": render_views._mermaid_classdefs,
                 "dag_script": render_views._JS_RENDER_DAG, "extra_css": render_views._EXTRA_CSS,
             }.items()
         }
@@ -1238,7 +1334,7 @@ class ViewDesignTest(unittest.TestCase):
     # --- S: section order and defaults ---
     def test_sections_follow_the_spec_order_and_panels_start_open(self) -> None:
         ids = [r[1] for r in self.tables["sections"]]
-        self.assertEqual(ids, ["kpis", "dagPanel", "wbsChart", "wbsTree", "metaBox", "alerts"])
+        self.assertEqual(ids, ["kpis", "readyQueue", "wbsChart", "dagPanel", "wbsTree", "metaBox", "alerts"])
         for page in (self.after, self.broken, self.failed):
             pos = [page.index(f'id="{i}"') for i in ids]
             self.assertEqual(pos, sorted(pos), "section order")
@@ -1247,84 +1343,200 @@ class ViewDesignTest(unittest.TestCase):
         self.assertLess(self.after.index('id="dagTopScroll"'), self.after.index('id="dagWrap"'))
         CHECKED_RULES.update({"S1", "S2"})
 
-    # --- D: DAG ---
-    def test_dag_columns_current_marker_and_done_column(self) -> None:
+    def test_progress_board_and_dag_detail_are_two_views(self) -> None:
         T = render_views.UI_TEXT
-        heads = [t for _, t in self.after_dag["heads"]]
-        self.assertEqual(heads[0], T["dag_done_col"])
-        self.assertEqual(heads[1:], [T["dag_wave_current"].format(k=0)] + [T["dag_wave"].format(k=k) for k in range(1, 6)])
-        xs = [x for x, _ in self.after_dag["heads"]]
-        self.assertEqual(xs, sorted(xs))
-        done_x = {c["x"] for c in self.after_dag["cards"] if c["col"] == "done"}
-        wave_x = {c["x"] for c in self.after_dag["cards"] if c["col"] == "wave"}
-        self.assertEqual(len(done_x), 1)
-        self.assertLess(max(done_x), min(wave_x))
-        self.assertTrue(all(c["state"] == "done" for c in self.after_dag["cards"] if c["col"] == "done"))
-        self.assertTrue(all(c["state"] != "done" for c in self.after_dag["cards"] if c["col"] == "wave"))
+        page = self.after
+        self.assertIn(f'<nav class="view-nav" id="viewNav" aria-label="{T["nav_label"]}">', page)
+        # The header is a coloured band holding the mark, the title and the menu.
+        accent = render_views.ACCENT
+        head = page[page.index('<header class="hero" id="pageHead">'):page.index("</header>")]
+        title = html.escape(self.after_data["meta"]["title"], quote=True)
+        self.assertIn(f'<span class="product-mark" aria-hidden="true"></span><span class="product-name">{title}</span>', head)
+        self.assertLess(head.index('class="product-name"'), head.index('id="viewNav"'))
+        # Below the top line, the progress board has a large title, the goal and the plan time in KST.
+        hero = head[head.index('id="boardHero"'):]
+        self.assertIn(f"<h1>{T['hero_title']}</h1>", hero)
+        self.assertIn(f'<p class="scope">{html.escape(self.after_data["meta"]["goal"], quote=True)}</p>', hero)
+        self.assertIn(f"<span>{T['hero_snapshot']}</span><strong>2026.12.08 19:56 KST</strong>", hero)
+        self.assertEqual(render_views._snapshot_time("2026-12-08T10:56:32Z"), "2026.12.08 19:56 KST")
+        self.assertEqual(render_views._snapshot_time("어제"), "어제")
+        self.assertIn(f'.hero {{ background: linear-gradient(112deg, {accent["header_from"]}, {accent["header_to"]}); color: #f3faf5; }}', page)
+        self.assertIn(f'background: {accent["header_mark"]}; transform: rotate(45deg);', page)
+        self.assertLess(page.index("</header>"), page.index('id="boardView"'))
+        self.assertIn(f'<a href="#board" data-view="board" aria-current="page">{T["nav_board"]}</a>', page)
+        self.assertIn(f'<a href="#dag" data-view="dag">{T["nav_dag"]}</a>', page)
+        # Rows 1-3 of the section table live in the progress board, the rest in DAG·상세.
+        ids = [r[1] for r in self.tables["sections"]]
+        board, dag = page.index('id="boardView"'), page.index('id="dagView"')
+        self.assertLess(board, dag)
+        for i in ids[:3]:
+            self.assertTrue(board < page.index(f'id="{i}"') < dag, i)
+        for i in ids[3:]:
+            self.assertLess(dag, page.index(f'id="{i}"'), i)
+        self.assertLess(page.index('id="alerts"'), page.index('<aside class="lane-detail" id="laneDetail"'))
+        # The progress board shows first; a Gantt row opens DAG·상세 and its tree row.
+        run = self.after_run
+        self.assertEqual(run["viewAtLoad"], [False, True, False])
+        self.assertEqual(run["viewAfterRow"], [True, False, True])
+        self.assertTrue(run["boardPanelHidden"])
+        self.assertEqual(run["boardKeepsSelection"], "1.8")
+        self.assertIn('tr.addEventListener("click", () => { goView("dag"); focusNode(tr.dataset.focus); });', page)
+        self.assertIn('ev.preventDefault();\n  goView("dag");', page)
+        # Showing DAG·상세 refits the board drawn while hidden; leaving it closes the detail panel; print shows both.
+        self.assertIn("if (!dag && detailOpen()) laneDetail(null);\n  // The board was drawn while hidden; fit it to the width it has now.\n  if (dag) laneRefit();", page)
+        self.assertIn('window.addEventListener("hashchange", () => { if (showView(hashView())) window.scrollTo(0, 0); });', page)
+        self.assertIn("@media print { .view[hidden] { display: block !important; } .view-nav { display: none; } }", page)
+        # Framed by a project board with its own menu: no second header, DAG·상세 first.
+        self.assertIn("try { return typeof window !== \"undefined\" && window.top !== undefined && window.self !== window.top; } catch (e) { return true; }", page)
+        self.assertIn('if (viewEmbedded) document.getElementById("pageHead").hidden = true;', page)
+        self.assertIn('return viewEmbedded || (typeof location !== "undefined" && location.hash === "#dag") ? "dag" : "board";', page)
+        CHECKED_RULES.update({"V1"})
+
+    # --- D: DAG lane board ---
+    def lane_of(self, data: dict):
+        pm = wbs.compute_parent_map(data["nodes"])
+
+        def top(nid: str) -> str:
+            p = pm.get(nid)
+            while p and pm.get(p):
+                p = pm[p]
+            return p or nid
+        return top
+
+    def render_doc(self, doc: dict, pick: str = "", keys: dict | None = None) -> tuple[dict, dict]:
+        run = run_page_script(render_views.render_html(doc, wbs.analyze_wbs(doc)), pick=pick, keys=keys)
+        return parse_dag(run["dag"], run["head"]), run
+
+    def test_dag_lanes_columns_heads_and_current_wash(self) -> None:
+        T = render_views.UI_TEXT
+        dag, data = self.after_dag, self.after_data
+        top = self.lane_of(data)
+        pm = wbs.compute_parent_map(data["nodes"])
+        order = [n["id"] for n in wbs.tree_order(data["nodes"], pm) if not pm.get(n["id"]) and "status" not in n]
+        lane_ids = [g for _, g in dag["lanes"]]
+        self.assertGreaterEqual(len(lane_ids), 5)
+        self.assertEqual(lane_ids, [g for g in order if g in lane_ids], "lanes follow the WBS order")
+        # Every card sits inside its top-level group's lane band.
+        titles = [y for y, _ in dag["lanes"]] + [float("inf")]
+        band = {g: (titles[i] - 15, titles[i + 1] - 36) for i, (_, g) in enumerate(dag["lanes"])}
+        for c in dag["cards"] + dag["done"]:
+            lo, hi = band[top(c["id"])]
+            self.assertTrue(lo <= c["y"] < hi, c["id"])
+        self.assertTrue(all(c["state"] == "done" and c["col"] == "done" for c in dag["done"]))
+        self.assertTrue(all(c["state"] != "done" for c in dag["cards"]))
+        self.assertLess(max(c["x"] + c["w"] for c in dag["done"]), min(c["x"] for c in dag["cards"]), "finished column left of the waves")
+        # Top-level tasks outside any group share one lane; "즉시" counts only work that can start or be raised now.
+        loose, _ = self.render_doc(plan_doc(card("A"), card("B", after=("A",)), {"id": "G", "title": "그룹", "kind": "group"},
+                                            card("G.1"), card("G.2", after=("G.1",), kind="gate"), card("C", after=("B",))))
+        self.assertEqual([g for _, g in loose["lanes"]], ["", "G"])
+        self.assertIn(T["dag_lane_loose"], loose["svg"])
+        self.assertIn(">" + T["dag_count_ready"].format(n=1) + "<", loose["svg"])
+        self.assertNotIn(">" + T["dag_count_ready"].format(n=2) + "<", loose["svg"])
         CHECKED_RULES.update({"D1"})
-        # past and current headers after advance
-        adv = [t for _, t in self.advanced_dag["heads"]]
-        self.assertEqual(adv[1:3], [T["dag_wave_past"].format(k=0), T["dag_wave_current"].format(k=1)])
-        self.assertEqual(adv[3:], [T["dag_wave"].format(k=k) for k in range(2, 6)])
-        # no plan: plain headers, no current marker
-        before_heads = [t for _, t in self.before_dag["heads"]]
-        self.assertTrue(all("현재" not in h and "지남" not in h for h in before_heads))
+        # Heads: the two frozen labels, then every wave from the first to the last.
+        heads = [t for _, t in dag["heads"]]
+        self.assertEqual(heads[:2], [T["dag_wbs_col"], T["dag_done_col"]])
+        self.assertEqual(heads[2:], [T["dag_wave_current"].format(k=0)] + [T["dag_wave"].format(k=k) for k in range(1, 6)])
+        adv = [t for _, t in self.advanced_dag["heads"]][2:]
+        self.assertEqual(adv[:2], [T["dag_wave_past"].format(k=0), T["dag_wave_current"].format(k=1)])
+        self.assertEqual(adv[2:], [T["dag_wave"].format(k=k) for k in range(2, 6)])
+        self.assertTrue(all("현재" not in t and "지남" not in t for _, t in self.before_dag["heads"]))
+        gap, _ = self.render_doc(plan_doc(card("a", plan_wave=0), card("b", after=("a",), plan_wave=3), current_wave=0))
+        self.assertEqual([t for _, t in gap["heads"]][2:], [T["dag_wave_current"].format(k=0), "Wave 1", "Wave 2", "Wave 3"], "empty waves keep a column")
         CHECKED_RULES.update({"D2"})
-        # the current-column highlight
-        a = render_views.ACCENT
-        self.assertEqual(len(self.after_dag["cur"]), 1)
-        rect_x, fill, stroke = self.after_dag["cur"][0]
-        self.assertEqual((fill, stroke), (a["current_fill"], a["current_border"]))
-        current_head_x = next(x for x, t in self.after_dag["heads"] if t == T["dag_wave_current"].format(k=0))
-        self.assertEqual(int(rect_x), current_head_x - 12)
-        self.assertEqual(self.before_dag["cur"], [])
-        self.assertEqual(len(self.advanced_dag["cur"]), 1)
+        # The current wave is a wash (no frame) in the head and the body, over the wave-0 cards.
+        waves_of = {n["id"]: n.get("plan_wave") for n in data["nodes"]}
+        self.assertEqual(len(dag["cur"]), 2)
+        self.assertTrue(all(fill == render_views.ACCENT["current_fill"] for _, fill in dag["cur"]))
+        wave0_x = {c["x"] for c in dag["cards"] if c["col"] == "wave" and waves_of.get(c["id"]) == 0}
+        self.assertEqual(wave0_x, {float(x) + 16 for x, _ in dag["cur"]})
+        self.assertNotIn('class="cur-col"', self.before_dag["svg"] + self.before_dag["head"])
+        self.assertEqual(len(self.advanced_dag["cur"]), 2)
         CHECKED_RULES.update({"D3"})
 
-    def test_dag_hold_band_below_the_waves_with_its_label(self) -> None:
-        T = render_views.UI_TEXT
-        for dag, label in ((self.after_dag, "blocked"), (self.before_dag, "blocked"), (self.failed_dag, "blocked·failed")):
-            band = dag["band"]
-            self.assertIsNotNone(band)
-            bx, by, bw, bh = (int(band.group(i)) for i in range(1, 5))
-            self.assertEqual((band.group(5), band.group(6), band.group(7)), (render_views.ACCENT["hold_fill"], render_views.ACCENT["hold_border"], "6,4"))
-            hold = [c for c in dag["cards"] if c["col"] == "hold"]
-            self.assertEqual(dag["band_head"], T["dag_hold_band"].format(label=label, n=len(hold)))
-            wave = [c for c in dag["cards"] if c["col"] in ("wave", "unplanned")]
-            done = [c for c in dag["cards"] if c["col"] == "done"]
-            self.assertGreaterEqual(by, max(c["y"] + BOX_H for c in wave), "band starts below every wave card")
-            self.assertGreater(bx, max(c["x"] + BOX_W for c in done), "band stays right of the done column")
-            for c in hold:
-                self.assertTrue(bx <= c["x"] and c["x"] + BOX_W <= bx + bw and by <= c["y"] and c["y"] + BOX_H <= by + bh, c["id"])
-            self.assertTrue(all(c["state"] in ("blocked", "failed") for c in hold))
-            self.assertTrue(all(c["state"] not in ("blocked", "failed") for c in dag["cards"] if c["col"] != "hold"))
-        self.assertEqual(self.failed_dag["band_head"], "보류: blocked·failed (5장)")
-        self.assertEqual(self.after_dag["band_head"], "보류: blocked (5장)")
-        CHECKED_RULES.update({"D4", "D5"})
+    def blocked_doc(self) -> dict:
+        return plan_doc(
+            {"id": "1", "title": "그룹", "kind": "group"},
+            card("1.1", "done"), card("1.2", after=("1.1",), plan_wave=0), card("1.3", after=("1.2",), plan_wave=1),
+            card("1.4", "blocked", after=("1.3",)), card("1.5", after=("1.3",), plan_wave=2), card("1.6", after=("1.4",), plan_wave=3),
+            current_wave=0)
 
-    def test_dag_column_order_puts_blocked_last_and_colours_follow_the_table(self) -> None:
-        order = [r[1] for r in self.tables["cards-rank"]]
-        for dag in (self.after_dag, self.before_dag):
-            by_x: dict[int, list[dict]] = {}
-            for c in dag["cards"]:
-                if c["col"] == "wave":
-                    by_x.setdefault(c["x"], []).append(c)
-            for column in by_x.values():
-                ranks = [order.index("waiting_gate" if c["state"] == "waiting_gate" else c["state"]) for c in sorted(column, key=lambda c: c["y"])]
-                self.assertEqual(ranks, sorted(ranks))
+    def test_dag_blocked_cards_stay_in_the_flow_and_chains_run_along_a_row(self) -> None:
+        dag, _ = self.render_doc(self.blocked_doc())
+        at = {c["id"]: c for c in dag["cards"] + dag["done"]}
+        # D4: a held card takes the column after its latest unfinished predecessor (1.3 is in Wave 1, so Wave 2).
+        self.assertEqual(at["1.4"]["col"], "hold")
+        self.assertEqual(at["1.4"]["x"], at["1.5"]["x"])
+        for sample in (self.after_dag, self.failed_dag, self.before_dag):
+            self.assertNotIn("hold-band", sample["svg"])
+            held = [c for c in sample["cards"] if c["col"] == "hold"]
+            self.assertTrue(held and all(c["state"] in ("blocked", "failed") for c in held))
+            self.assertTrue(all(c["state"] not in ("blocked", "failed") for c in sample["cards"] if c["col"] != "hold"))
+        # D4: when that column is not before the card waiting on it, the held card gets a column just before its wave.
+        squeezed, _ = self.render_doc(plan_doc(
+            {"id": "1", "title": "그룹", "kind": "group"},
+            card("1.1", "done"), card("1.2", "blocked", after=("1.1",)), card("1.3", after=("1.2",))))
+        sq = {c["id"]: c for c in squeezed["cards"]}
+        self.assertLess(sq["1.2"]["x"], sq["1.3"]["x"])
+        self.assertIn(render_views.UI_TEXT["dag_wave_before"].format(k=0), [t for _, t in squeezed["heads"]])
+        for sample in (squeezed, dag, self.after_all, self.failed_all, self.before_dag):
+            self.assertTrue(all(re.search(r"L[\d.]+,[\d.]+$", e["d"]) for e in sample["edges"]), "no line runs backwards")
+        CHECKED_RULES.update({"D4"})
+        # D5: lines leaving a held card carry the blocking style.
+        block = [e for e in dag["edges"] if e["from"] == "1.4"]
+        self.assertTrue(block and all("block" in e["cls"] for e in block))
+        self.assertTrue(all("block" not in e["cls"] for e in dag["edges"] if e["from"] != "1.4"))
+        for sample in (self.after_all, self.failed_all):
+            held = {c["id"] for c in sample["cards"] if c["col"] == "hold"}
+            self.assertTrue(all(("block" in e["cls"]) == (e["from"] in held) for e in sample["edges"] if e["items"] is None))
+        CHECKED_RULES.update({"D5"})
+        # D6: a chain reads along one row, its finished prerequisite beside it, joined by straight lines.
+        self.assertEqual(at["1.2"]["y"], at["1.3"]["y"])
+        self.assertEqual(at["1.3"]["y"], at["1.5"]["y"])
+        self.assertEqual(at["1.4"]["y"], at["1.6"]["y"])
+        self.assertGreater(at["1.4"]["y"], at["1.3"]["y"])
+        self.assertGreaterEqual(at["1.1"]["y"], at["1.2"]["y"])
+        self.assertLess(at["1.1"]["y"], at["1.2"]["y"] + at["1.2"]["h"])
+        straight = next(e for e in dag["edges"] if (e["from"], e["to"]) == ("1.2", "1.3"))
+        self.assertNotRegex(straight["d"], r"[QC]")
+        fed = next(e for e in dag["edges"] if e["to"] == "1.2" and e["items"] and "1.1" in e["items"])
+        self.assertNotRegex(fed["d"], r"[QC]")
+        for sample in (self.after_all, self.before_dag, self.failed_all):
+            cards = {c["id"]: c for c in sample["cards"]}
+            xs = sorted({c["x"] for c in cards.values()})
+            step = min(b - a for a, b in zip(xs, xs[1:]))
+            for e in sample["edges"]:
+                a, b = cards.get(e["from"]), cards.get(e["to"])
+                if e["items"] is None and a and b and a["y"] == b["y"] and abs(b["x"] - a["x"] - step) < 0.5:
+                    self.assertNotRegex(e["d"], r"[QC]", (e["from"], e["to"]))
         CHECKED_RULES.update({"D6"})
-        style = render_views.STATUS_STYLE
-        for dag in (self.after_dag, self.before_dag, self.advanced_dag, self.failed_dag):
-            for c in dag["cards"]:
-                fill, border, _label, dash = style[c["state"]]
-                self.assertEqual(c["fill"], fill, c["id"])
-                self.assertEqual(c["stroke"], render_views.ACCENT["stale"] if c["stale"] else border, c["id"])
-                self.assertEqual(c["dash"], dash, c["id"])
-        gate = next(c for c in self.after_dag["cards"] if c["id"] == "6.6")  # an open card of kind gate
-        self.assertEqual(gate["state"], "waiting_gate")
-        CHECKED_RULES.update({"D10"})
 
-    def test_dag_invariant_box_and_stale_marks_and_scrollbars(self) -> None:
+    def test_dag_lines_never_run_behind_a_card(self) -> None:
+        cross = copy.deepcopy(self.blocked_doc())
+        cross["nodes"] += [{"id": "2", "title": "다른 그룹", "kind": "group"}, card("2.1", after=("1.2",), plan_wave=3), card("2.2", plan_wave=0)]
+        cross_dag, _ = self.render_doc(cross)
+        checked = 0
+        for dag in (self.after_dag, self.after_all, self.before_dag, self.failed_all, cross_dag):
+            boxes = [(c["id"], c["x"], c["y"], c["w"], c["h"]) for c in dag["cards"] + dag["done"]]
+            for e in dag["edges"]:
+                own = {e["from"], e["to"], *(e["items"] or [])}
+                for x0, y0, x1, y1 in path_segments(e["d"]):
+                    for nid, bx, by, bw, bh in boxes:
+                        if nid in own:
+                            continue
+                        if abs(y0 - y1) < 0.5 and by < y0 < by + bh:
+                            self.assertFalse(max(min(x0, x1), bx) < min(max(x0, x1), bx + bw) - 1, f"{e['from']}->{e['to']} crosses {nid}")
+                        if abs(x0 - x1) < 0.5 and bx < x0 < bx + bw:
+                            self.assertFalse(max(min(y0, y1), by) < min(max(y0, y1), by + bh) - 1, f"{e['from']}->{e['to']} crosses {nid}")
+                        checked += 1
+        self.assertGreater(checked, 1000)
+        # Two edges into one card arrive at different heights; a card in another group is named on the card.
+        into = [e for e in self.after_all["edges"] if e["to"] == "6.5"]
+        self.assertGreater(len(into), 1)
+        self.assertEqual(len({float(re.findall(r"-?[\d.]+", e["d"])[-1]) for e in into}), len(into))
+        CHECKED_RULES.update({"D12"})
+
+    def test_dag_invariant_box_stale_marks_scrolling_and_frozen_columns(self) -> None:
         T = render_views.UI_TEXT
         ok = re.search(r'<div class="wave-box wb-ok">([^<]*)</div>', self.after)
         self.assertEqual(ok.group(1), T["wave_ok"].format(k=0))
@@ -1335,42 +1547,191 @@ class ViewDesignTest(unittest.TestCase):
         count = int(re.search(r"위반 (\d+)건", bad.group(1)).group(1))
         self.assertEqual(count, bad.group(2).count("<li>"))
         CHECKED_RULES.update({"D7"})
-        stale = {c["id"]: c for c in self.after_dag["cards"] if c["stale"]}
+        # A stalled wip card carries its idle hours as a tag left of the status badge; borders stay plain.
+        accent, style = render_views.ACCENT, render_views.STATUS_STYLE
+        stale = {c["id"]: c for c in self.after_all["cards"] if c["stale"]}
         self.assertEqual(sorted(stale), ["2.6", "4.5"])
-        for c in stale.values():
-            self.assertRegex(c["stale"], r"^정체 \d+\.\dh$")
-            self.assertEqual(c["stale_stroke"], render_views.ACCENT["stale"])
         self.assertEqual(stale["2.6"]["stale"], "정체 59.5h")
-        fresh_wip = next(c for c in self.after_dag["cards"] if c["id"] == "3.1.5")
-        self.assertIsNone(fresh_wip["stale"])
-        self.assertEqual(fresh_wip["stroke"], render_views.STATUS_STYLE["wip"][1])
+        fresh_wip = next(c for c in self.after_all["cards"] if c["id"] == "3.1.5")
+        failed = [c for c in self.failed_all["cards"] if c["state"] == "failed"]
+        self.assertTrue(failed)
+        for c in stale.values():
+            self.assertEqual((c["stale_fill"], c["stale_stroke"]), (accent["stale_badge_fill"], style["failed"][1]), c["id"])
+            self.assertLess(c["stale_right"], c["badge_x"], c["id"])
+        for c in [fresh_wip, *failed]:
+            self.assertIsNone(c["stale"], c["id"])
+        for c in [*stale.values(), *failed]:
+            self.assertEqual(c["stroke"], fresh_wip["stroke"], c["id"])
+        # The wip summary card carries a red "정체 의심 N" line; with nothing stalled neither mark appears.
+        wip = self.kpi_cards(self.after)["wip"]
+        self.assertEqual(wip["subs"][0], f'<span class="kpi-stale"><span class="nw">{render_views.UI_TEXT["kpi_stale"]} 2</span></span>')
+        self.assertIn(".kpi .sub .kpi-stale { color: var(--err);", self.after)
+        self.assertEqual(self.kpi_cards(self.quiet)["wip"]["subs"], [])
+        self.assertNotIn('class="stale-tag"', self.quiet_run["dag"])
+        self.assertIn('class="badge"', self.quiet_run["dag"])
         CHECKED_RULES.update({"D8"})
-        css = self.after
+        css, run = self.after, self.after_run
         self.assertIn(".dag-wrap, .dag-topscroll, .wc-scroll { overflow-x: scroll; }", css)
         self.assertRegex(css, r"\.dag-wrap::-webkit-scrollbar[^{]*\{ height: 12px; \}")
-        run = self.after_run
-        svg_w = int(re.search(r'<svg class="dag"[^>]* width="(\d+)"', run["dag"]).group(1))
+        svg_w = int(re.search(r'<svg class="dag lanes"[^>]* width="(\d+)"', run["dag"]).group(1))
         self.assertEqual(run["topWidth"], f"{svg_w}px")
         self.assertTrue(run["handlers"])
         self.assertEqual((run["wrapFollowsTop"], run["topFollowsWrap"]), (50, 70))
+        self.assertEqual((run["wrapKeepsMoving"], run["topKeepsMoving"], run["wrapCaughtUp"]), (90, 20, 20))
+        self.assertTrue(run["refitWider"])  # cards are sized for the width the board has now
+        self.assertIn(".lane-head { position: sticky; top: 0;", css)
+        self.assertIn(".dag-wrap.can-pan { cursor: grab; }", css)
+        self.assertLess(self.after.index('id="dagHead"'), self.after.index('id="dagWrap"'))
+        board, head = self.after_dag["svg"], self.after_dag["head"]
+        # Only the WBS column stays put; the finished column scrolls with the waves.
+        frozen_head = head[head.index('<g id="laneFrozenHead">'):]
+        self.assertIn(">" + T["dag_wbs_col"] + "<", frozen_head)
+        self.assertNotIn(T["dag_done_col"], frozen_head)
+        self.assertIn(">" + T["dag_done_col"] + "<", head)
+        frozen = board.index('<g id="laneFrozen">')
+        self.assertTrue(all(board.index(f'data-id="{c["id"]}" data-state="done"') < frozen for c in self.after_dag["done"]))
+        self.assertGreater(board.index('class="lane-title"'), frozen)
+        frozen_w = float(re.search(r'<g id="laneFrozen"><rect x="0" y="0" width="([\d.]+)"', board).group(1))
+        self.assertLessEqual(frozen_w, min(c["x"] for c in self.after_dag["done"]))
+        self.assertNotIn('class="hid-', board)  # no hidden-card counters; arrow keys and dragging move the view
         CHECKED_RULES.update({"D9"})
 
-    def test_dag_panel_controls_and_grid_fallback(self) -> None:
-        self.assertIn('id="btnClearSel"', self.after)
+    def test_dag_card_colours_follow_the_table(self) -> None:
+        style = render_views.STATUS_STYLE
+        for dag in (self.after_all, self.before_dag, self.advanced_dag, self.failed_all):
+            for c in dag["cards"]:
+                border = style[c["state"]][1]
+                self.assertEqual(c["fill"], "#fff", c["id"])
+                if c["state"] == "open":
+                    self.assertNotIn(c["stripe"], {v[1] for v in style.values()}, c["id"])
+                else:
+                    self.assertEqual(c["stripe"], border, c["id"])
+                if c["state"] not in ("open", "cancelled"):
+                    self.assertEqual(c["badge"], border, c["id"])
+            for d in dag["done"]:
+                if not d["indirect"] and dag["standalone"] == 0:
+                    self.assertEqual(d["fill"], style["done"][0], d["id"])
+        gate = next(c for c in self.after_all["cards"] if c["id"] == "6.6")  # an open card of kind gate
+        self.assertEqual(gate["state"], "waiting_gate")
+        self.assertIn("◆", gate["text"])
+        CHECKED_RULES.update({"D10"})
+
+    def test_dag_panel_controls_and_active_scope(self) -> None:
         T = render_views.UI_TEXT
-        self.assertEqual(self.after_run["button"], T["dag_scope_active"])
+        self.assertIn('id="btnClearSel"', self.after)
+        # The full view comes first even on a large plan; the button offers "active only".
+        self.assertGreater(len(self.after_data["nodes"]), 36)
+        self.assertEqual(self.after_run["button"], T["dag_scope_all"])
+        self.assertEqual(self.after_run["buttonOther"], T["dag_scope_active"])
+        self.assertIn("let dagActiveOnly = false;", self.after)
+        # Active only: finished prerequisites stop at the direct ones; the full view adds indirect and standalone work.
+        self.assertFalse(any(d["indirect"] for d in self.after_dag["done"]))
+        self.assertEqual(self.after_dag["standalone"], 0)
+        self.assertTrue(any(d["indirect"] for d in self.after_all["done"]))
+        self.assertGreater(len(self.after_all["done"]), len(self.after_dag["done"]))
         CHECKED_RULES.update({"D11"})
-        edgeless = plan_doc(*[card(f"e{i}") for i in range(8)])
-        grid = parse_dag(run_page_script(render_views.render_html(edgeless, wbs.analyze_wbs(edgeless)))["dag"])
-        self.assertEqual(grid["heads"], [])
-        grid_title = T["dag_grid_title"].format(n=8)
-        self.assertIn(grid_title, run_page_script(render_views.render_html(edgeless, wbs.analyze_wbs(edgeless)))["dag"])
-        planned = copy.deepcopy(edgeless)
-        wbs.assign_plan_waves(planned, width=3)
-        columns = parse_dag(run_page_script(render_views.render_html(planned, wbs.analyze_wbs(planned)))["dag"])
-        self.assertEqual(len(columns["heads"]), 3)
-        self.assertNotIn(grid_title, run_page_script(render_views.render_html(planned, wbs.analyze_wbs(planned)))["dag"])
-        CHECKED_RULES.update({"D12"})
+
+    def test_dag_finished_prerequisites_are_grouped_once_per_lane(self) -> None:
+        data, dag = self.after_data, self.after_all
+        top = self.lane_of(data)
+        status = {n["id"]: wbs.normalize_status(n["status"]) for n in data["nodes"] if "status" in n}
+        after = {n["id"]: [e["id"] for e in wbs.normalize_edges(n)] for n in data["nodes"] if "status" in n}
+        done_ids = sorted(nid for nid, s in status.items() if s == "done")
+        shown = [d["id"] for d in dag["done"]]
+        self.assertEqual(sorted(shown), done_ids, "every finished card once, in its own lane")
+        groups = [e for e in dag["edges"] if e["items"] is not None]
+        self.assertTrue(groups and all(e["cls"] == {"sat"} for e in groups))
+        for t in {e["to"] for e in groups}:
+            direct = {p for p in after[t] if status.get(p) == "done" and top(p) == top(t)}
+            fed = set().union(*[set(e["items"]) for e in groups if e["to"] == t])
+            self.assertTrue(direct <= fed, t)
+        for nid, s in status.items():
+            if s in ("done", "cancelled") or nid not in {c["id"] for c in dag["cards"]}:
+                continue
+            direct = {p for p in after[nid] if status.get(p) == "done" and top(p) == top(nid)}
+            if direct:
+                self.assertIn(nid, {e["to"] for e in groups}, nid)
+        no_successor = [d for d in done_ids if not any(d in deps for deps in after.values())]
+        self.assertGreaterEqual(dag["standalone"], 1 if no_successor else 0)
+        self.assertIn(render_views.UI_TEXT["dag_standalone"], dag["svg"] if no_successor else render_views.UI_TEXT["dag_standalone"])
+        # Finished work that unlocks a card in another group stays in its own lane, with a faint line across (both scopes).
+        xdoc = plan_doc({"id": "1", "title": "완료 그룹", "kind": "group"}, card("1.1", "done"), card("1.2", "done", after=("1.1",)),
+                        {"id": "2", "title": "남은 그룹", "kind": "group"}, card("2.1", after=("1.2",)), card("2.2", after=("2.1",)))
+        xdag, xrun = self.render_doc(xdoc)
+        for view in (xdag, parse_dag(xrun["dagOther"], xrun["head"])):
+            line = [e for e in view["edges"] if e["to"] == "2.1" and e["items"] and "1.2" in e["items"]]
+            self.assertTrue(line and "xlane" in line[0]["cls"])
+            self.assertIn("1.2", {d["id"] for d in view["done"]})
+        self.assertEqual(xdag["standalone"], 0)
+        self.assertRegex(html.unescape(next(c for c in xdag["cards"] if c["id"] == "2.1")["text"]), r"←\s+1\.2\s+완료 그룹")
+        CHECKED_RULES.update({"D14"})
+
+    def test_dag_line_meanings_legend_and_card_contents(self) -> None:
+        T = render_views.UI_TEXT
+        data, dag = self.after_data, self.after_all
+        top = self.lane_of(data)
+        for e in dag["edges"]:
+            if e["items"] is None:
+                self.assertEqual("xlane" in e["cls"], top(e["from"]) != top(e["to"]), (e["from"], e["to"]))
+        self.assertTrue(any("xlane" in e["cls"] for e in dag["edges"]))
+        head = self.after_run["head"]
+        for key in ("dag_done_col", "dag_legend_open", "dag_legend_block", "dag_hint", "dag_hint_keys"):
+            self.assertIn(T[key], head, key)
+        CHECKED_RULES.update({"D15"})
+        # Card contents: whole titles and owners (never cut), what a card waits for, and cards in other groups.
+        self.assertNotIn("…", dag["svg"])
+        nodes = {n["id"]: n for n in data["nodes"]}
+        squeeze = lambda t: re.sub(r"\s+", "", html.unescape(t))
+        for c in dag["cards"]:
+            n = nodes[c["id"]]
+            self.assertIn(squeeze(n["title"]), squeeze(c["text"]), c["id"])
+            if n.get("owner"):
+                self.assertIn(squeeze(n["owner"]), squeeze(c["text"]), c["id"])
+            self.assertEqual(c["wait"], bool((n.get("waits_on") or {}).get("what")), c["id"])
+        self.assertGreaterEqual(next(c for c in dag["cards"] if c["id"] == "3.2.7")["xref"], 1)
+        # A number in a text field shows as text; an id too long for its row ends in "…" and the tooltip keeps it whole.
+        long_id = "BACKEND.AUTH-SSO-02-EXTRA-LONG-NAME"
+        odd, _ = self.render_doc(plan_doc(card("1", title=2024, owner=7), card(long_id, after=("1",))))
+        texts = {c["id"]: c["text"] for c in odd["cards"]}
+        self.assertIn("2024", texts["1"])
+        self.assertIn("…", texts[long_id])
+        self.assertIn(long_id, texts[long_id])
+        CHECKED_RULES.update({"D16"})
+
+    def test_dag_selection_keeps_on_a_second_click_and_opens_the_detail_panel(self) -> None:
+        T = render_views.UI_TEXT
+        run = self.after_run
+        self.assertEqual(run["selectedTwice"], "1.8")
+        self.assertFalse(run["panelHidden"])
+        for key in ("state_schedule", "detail_waits_for", "detail_from", "detail_to"):
+            self.assertIn(T[key], run["panel"], key)
+        picked = next(n for n in self.after_data["nodes"] if n["id"] == "1.8")
+        self.assertEqual(T["detail_acceptance"] in run["panel"], bool(picked.get("acceptance")))
+        self.assertIsNone(run["cleared"])
+        self.assertTrue(run["panelHiddenAfterClear"])
+        # A tree row selects without opening the panel; a card clicked after its Gantt row opens it.
+        self.assertTrue(run["treePanelHidden"])
+        self.assertTrue(run["focusThenCardPanel"])
+        self.assertIn('<aside class="lane-detail" id="laneDetail" hidden></aside>', self.after)
+        self.assertIn("body.lane-detail-open { padding-right: 360px; }", self.after)
+        ready = next(n["id"] for n in self.after_data["nodes"] if n.get("status") == "open" and n["id"] in self.ready_ids)
+        _, rrun = self.render_doc(self.after_data, pick=ready)
+        self.assertIn(T["state_ready"], rrun["panel"])
+        # The selected card stands out: an indigo border with a glow, and a tint.
+        accent = render_views.ACCENT
+        self.assertIn(f"svg.lanes .node-g.sel rect.done-card {{ stroke: {accent['selected']} !important;", self.after)
+        self.assertIn(f"svg.lanes .node-g.sel rect.card-body {{ fill: {accent['selected_fill']}; }}", self.after)
+        # Arrow keys move the view, a column or a lane at a time, once the board was clicked; the selection stays.
+        kdoc = plan_doc({"id": "G", "title": "그룹", "kind": "group"}, card("G.1", "done", evidence=["ok"]), card("G.2", after=("G.1",)),
+                        card("G.3", after=("G.2",)), {"id": "H", "title": "다른 그룹", "kind": "group"}, card("H.1", after=("G.3",)))
+        _, krun = self.render_doc(kdoc, keys={"start": "G.2"})
+        self.assertEqual((krun["keyBeforeBoard"], krun["keyInInput"]), (0, 0))
+        a, b, c = krun["colSteps"]
+        self.assertTrue(0 < a < b and c == a, krun["colSteps"])
+        d, e, f = krun["laneSteps"]
+        self.assertTrue(0 < d < e and f == d, krun["laneSteps"])
+        self.assertEqual(krun["keySelection"], "G.2")
+        CHECKED_RULES.update({"D17"})
 
     # --- D13, G8: an unsaved plan is shown as the layout `plan` would store ---
     def test_unsaved_plan_is_shown_as_computed_layout_not_a_flat_column(self) -> None:
@@ -1404,7 +1765,8 @@ class ViewDesignTest(unittest.TestCase):
         # the DAG: wave columns 0..n, no current marker, grey box, no violations
         heads = [t for _, t in self.before_dag["heads"]]
         top = max(plan["by_wave"])
-        self.assertEqual(heads, [render_views.UI_TEXT["dag_done_col"]] + [f"Wave {k}" for k in range(top + 1)])
+        T = render_views.UI_TEXT
+        self.assertEqual(heads, [T["dag_wbs_col"], T["dag_done_col"]] + [f"Wave {k}" for k in range(top + 1)])
         wave_cards: dict[int, list[dict]] = {}
         for c in self.before_dag["cards"]:
             if c["col"] == "wave":
@@ -1415,7 +1777,7 @@ class ViewDesignTest(unittest.TestCase):
         self.assertNotIn('class="wave-box wb-bad"', self.before)
         # G8: the Gantt spreads over the same waves
         head, rows = self.gantt_rows(self.before)
-        self.assertEqual(head[4:], ["완료", *[f"W{k}" for k in range(top + 1)], "보류"])
+        self.assertEqual(head[4:], ["완료", *[f"W{k}" for k in range(top + 1)], render_views.UI_TEXT["gantt_hold"]])
         per_col = [0] * len(head[4:])
         for r in rows:
             for k, cell in enumerate(r["cells"][4:]):
@@ -1461,14 +1823,16 @@ class ViewDesignTest(unittest.TestCase):
     def expected_columns(self, data: dict) -> list[str]:
         plan = wbs.compute_wave_plan(data)
         waves = sorted(set(plan["wave_of"].values()) | {plan["current"]})
-        return ["완료", *[f"W{k}" + (" · 현재" if k == plan["current"] else "") for k in range(waves[0], waves[-1] + 1)], "보류"]
+        return ["완료", *[f"W{k}" + (" · 현재" if k == plan["current"] else "") for k in range(waves[0], waves[-1] + 1)],
+                render_views.UI_TEXT["gantt_hold"]]
 
     def test_gantt_columns_rows_bars_and_toggle(self) -> None:
         head, rows = self.gantt_rows(self.after)
         self.assertEqual(head, [*render_views.GANTT_FIXED_HEAD, *self.expected_columns(self.after_data)])
         self.assertEqual([r[1] for r in self.tables["gantt-columns"][:4]], head[:4])
         self.assertEqual(head[4], "완료")
-        self.assertEqual(head[-1], "보류")
+        self.assertEqual(head[-1], render_views.UI_TEXT["gantt_hold"])
+        self.assertEqual(self.tables["gantt-columns"][6][1], render_views.UI_TEXT["gantt_hold"])
         self.assertEqual(sum(1 for h in head if h.endswith("· 현재")), 1)
         self.assertEqual(self.tables["gantt-columns"][4][1], "완료")
         CHECKED_RULES.update({"G1"})
@@ -1522,10 +1886,14 @@ class ViewDesignTest(unittest.TestCase):
                 bar = wave_cells[bars[0]][2]
                 self.assertIn(f"background:{fill};border-color:{border};", bar, nid)
                 self.assertEqual("border-style:dashed;" in bar, bool(dash), nid)
+                if st == "blocked":
+                    label = render_views.UI_TEXT["wait_" + render_views._wait_reason(nodes[nid])]
                 self.assertIn(label, r["cells"][3][2], nid)
-                stale = nid in {x["id"] for x in info["stale_wip"]}
-                self.assertEqual("g-stale" in bar, stale, nid)
-                self.assertEqual("g-stale-tag" in r["cells"][3][2], stale, nid)
+                # Idle hours stay in the bar's tooltip only (D8).
+                stale = {x["id"]: x for x in info["stale_wip"]}.get(nid)
+                self.assertNotIn("stale", bar + r["cells"][3][2], nid)
+                if stale:
+                    self.assertIn(f" · {render_views._stale_text(stale)}\"", bar, nid)
         self.assertGreaterEqual(groups_seen, 8)
         CHECKED_RULES.update({"G3", "G4", "G5"})
         self.assertIn('<input type="checkbox" id="gHideDone" checked> 완료 항목 숨기기', self.after)
@@ -1563,6 +1931,166 @@ class ViewDesignTest(unittest.TestCase):
         for row in self.tables["ui-text"]:
             self.assertEqual(row[1], render_views.UI_TEXT[row[0]])
         CHECKED_RULES.update({"U1", "U2"})
+
+    # --- W, R: why blocked cards wait, and the ready queue ---
+    def wait_doc(self) -> dict:
+        wait = lambda kind: {"kind": kind, "what": f"{kind} 기다림", "since": "2026-12-07 10:00"}  # noqa: E731
+        return plan_doc(
+            {"id": "G", "title": "첫 그룹", "kind": "group"},
+            card("G.1", "done", evidence=["ok"]),
+            card("G.2", "blocked", after=("G.1",), waits_on=wait("decision")),
+            card("G.3", "blocked", after=("G.1",), waits_on=wait("embargo")),
+            card("G.4", "blocked", after=("G.1",), waits_on=wait("code")),
+            card("G.5", "blocked", after=("G.1",)),
+            card("G.6", "blocked", after=("G.1",), hold=True, waits_on=wait("decision")),
+            card("G.7", "failed", after=("G.1",)),
+            card("G.8", after=("G.2",)),
+            card("G.9", after=("G.1",), owner="lane-a"),
+            card("G.10", after=("G.1",), waits_on=wait("schedule")),
+            {"id": "H", "title": "둘째 그룹", "kind": "group"},
+            card("H.1", "wip", exclusive_resources=["db"], workspace="wt/h", workspace_mode="write"),
+            card("H.2", after=("H.1:builds-on",)),
+            card("H.3", kind="gate", after=("G.1",)),
+            card("H.4", exclusive_resources=["cache"]),
+            card("H.5", exclusive_resources=["cache"]),
+            card("L.1"),
+        )
+
+    def test_blocked_cards_say_why_they_wait(self) -> None:
+        T = render_views.UI_TEXT
+        rows = self.tables["wait-reasons"]
+        self.assertEqual([r[0] for r in rows], list(render_views.WAIT_REASON_ORDER))
+        kinds = {r[0]: {k.strip().strip("`") for k in r[2].split(",") if k.strip()} for r in rows}
+        inverse: dict[str, set[str]] = defaultdict(set)
+        for kind, reason in render_views.WAIT_REASON_OF_KIND.items():
+            inverse[reason].add(kind)
+        self.assertEqual({k: v for k, v in kinds.items() if v}, dict(inverse))
+        self.assertEqual(set(render_views.WAIT_REASON_OF_KIND), set(wbs.VALID_WAIT_KINDS))
+        expected = {"G.2": "decision", "G.3": "schedule", "G.4": "code", "G.5": "stuck", "G.6": "hold"}
+        doc = self.wait_doc()
+        by_id = {n["id"]: n for n in doc["nodes"]}
+        self.assertEqual({k: render_views._wait_reason(by_id[k]) for k in expected}, expected)
+        dag, run = self.render_doc(doc, pick="G.6")
+        cards = {c["id"]: c for c in dag["cards"]}
+        for nid, reason in expected.items():
+            self.assertIn(T["wait_" + reason], cards[nid]["text"], nid)
+            self.assertEqual(cards[nid]["badge"], render_views.STATUS_STYLE["blocked"][1], nid)
+            self.assertEqual(run["treeLabels"][nid], T["wait_" + reason], nid)
+        self.assertNotIn("차단/보류", run["dag"] + run["head"])
+        # The detail panel names the reason in its state chip and first line.
+        self.assertIn(T["state_hold"], run["panel"])
+        self.assertIn(f'</i>{T["wait_hold"]}</span>', run["panel"])
+        for nid, reason in expected.items():
+            if reason != "hold":
+                _, prun = self.render_doc(doc, pick=nid)
+                self.assertIn(T["state_blocked" if reason == "stuck" else "state_" + reason], prun["panel"], nid)
+        # The lane head counts held cards apart from the other blocked and failed ones.
+        self.assertIn(">" + T["dag_count_hold"].format(n=1) + "<", run["dag"])
+        self.assertIn(">" + T["dag_count_stuck"].format(n=5) + "<", run["dag"])
+        # Gantt and Markdown use the same labels.
+        info = wbs.analyze_wbs(doc)
+        page = render_views.render_html(doc, info)
+        _, grows = self.gantt_rows(page)
+        status = {r["cells"][0][2]: r["cells"][3][2] for r in grows}
+        for nid, reason in expected.items():
+            self.assertEqual(status[nid], T["wait_" + reason], nid)
+        md = render_views.render_markdown(doc, info)
+        for nid, reason in expected.items():
+            self.assertIn(f"`blocked` ({T['wait_' + reason]})", md)
+        self.assertIn(f"| {T['wait_decision']} (`blocked`) | `G.2` |", md)
+        self.assertIn(f"| {T['wait_hold']} (`blocked`) | `G.6` |", md)
+        self.assertIn(f"| {T['kpi_failed']} (`failed`) | `G.7` |", md)
+        CHECKED_RULES.update({"W1"})
+
+    @staticmethod
+    def kpi_cards(page: str) -> dict[str, dict]:
+        """Summary cards in order, keyed by data-kpi (or label): label, big value and its colour, sub-lines."""
+        start = page.index('id="kpis"')
+        kpis = page[start:page.index("</section>", start)]
+        cards = {}
+        for attrs, label, colour, value, rest in re.findall(
+                r'<div class="kpi[^"]*"((?: data-kpi="\w+")?)><div class="lbl">([^<]*)</div><div class="val"(?: style="color:([^"]+)")?>(\d+)(.*?)(?=<div class="kpi|$)', kpis, re.S):
+            key = attrs.split('"')[1] if attrs else label
+            cards[key] = {"label": label, "value": int(value), "colour": colour,
+                          "subs": re.findall(r'<div class="sub">(.*?)</div>', rest)}
+        return cards
+
+    def test_summary_cards_count_each_wait_reason(self) -> None:
+        # Replaces the one-card-per-reason checks: reasons are now one line under a single blocked-work total.
+        T = render_views.UI_TEXT
+        page = render_views.render_html(self.wait_doc(), wbs.analyze_wbs(self.wait_doc()))
+        cards = self.kpi_cards(page)
+        self.assertEqual([c["label"] for c in cards.values()],
+                         [T["kpi_progress"], T["kpi_ready"], T["kpi_wip"], T["kpi_gate"], T["kpi_blocked"]])
+        blocked = cards["blocked"]
+        self.assertEqual(blocked["value"], 6)  # five blocked cards (one per reason) and one failed card
+        self.assertEqual(blocked["colour"], "var(--warn)")
+        line = re.sub(r"<[^>]+>", "", blocked["subs"][0])
+        self.assertEqual(line, " · ".join(f"{T['kpi_' + r]} 1" for r in (*render_views.WAIT_REASON_ORDER, "failed")))
+        self.assertEqual(len(blocked["subs"]), 1)  # no star waits, so no star line
+        self.assertEqual(cards["wip"]["subs"], [])  # nothing stalled or clashing
+        # The sample: only decision and schedule waits, no failure; star waits and clashes are zero, so absent.
+        sample = self.kpi_cards(self.after)
+        self.assertEqual(len(sample), 5)
+        self.assertEqual(sample["blocked"]["value"], 5)
+        self.assertEqual(sample["blocked"]["subs"], [f'<span class="nw">{T["kpi_decision"]} 2</span> · <span class="nw">{T["kpi_schedule"]} 3</span>'])
+        self.assertNotIn(T["kpi_star"], "".join(c["label"] + "".join(c["subs"]) for c in sample.values()))
+        self.assertNotIn(T["kpi_clash"], "".join(sample["wip"]["subs"]))
+        # Star waits and clashes appear only above zero, under the blocked and wip cards.
+        info = wbs.analyze_wbs(self.wait_doc())
+        info["star_wait_warnings"] = [{"id": "G.2", "age_hours": 30.0, "via": None, "waiters": ["G.8", "G.9"], "kind": "decision", "what": "x"}]
+        info["clashes"] = [{"a": "H.4", "b": "H.5", "areas": ["x"]}, {"a": "H.1", "b": "H.2", "areas": ["y"]}]
+        busy = self.kpi_cards(render_views.render_html(self.wait_doc(), info))
+        self.assertEqual(busy["blocked"]["subs"][1], f'<span class="nw">{T["kpi_star"]} 1</span>')
+        self.assertEqual(busy["wip"]["subs"], [f'<span class="nw">{T["kpi_clash"]} 2</span>'])
+        # Zero gates and zero blocked work drop those cards.
+        calm = plan_doc({"id": "G", "title": "그룹", "kind": "group"}, card("G.1", "done", evidence=["ok"]), card("G.2"))
+        self.assertEqual(list(self.kpi_cards(render_views.render_html(calm, wbs.analyze_wbs(calm)))),
+                         [T["kpi_progress"], T["kpi_ready"], "wip"])
+        # At most five cards that wrap rather than stretch; labels and number pairs never split.
+        self.assertIn("word-break: keep-all", self.after)
+        self.assertIn(".kpi .sub .nw { white-space: nowrap; }", self.after)
+        self.assertRegex(self.after, r"\.kpi \{ flex: 1 1 170px; max-width: 260px;")
+        CHECKED_RULES.update({"W2"})
+
+    def test_ready_queue_lists_startable_work_first(self) -> None:
+        T = render_views.UI_TEXT
+        doc = self.wait_doc()
+        info = wbs.analyze_wbs(doc)
+        page = render_views.render_html(doc, info)
+        queue = page[page.index('id="readyQueue"'):page.index("</section>", page.index('id="readyQueue"'))]
+        items = re.findall(r'<li><a class="rq-item( wait)?" href="#dagPanel" data-go="([^"]+)">(.*?)</a></li>', queue)
+        ids = [i[1] for i in items]
+        self.assertEqual(set(ids), set(info["ready_tasks"]) | set(info["ready_gates"]))
+        # Cards waiting on something outside the plan come last.
+        self.assertEqual(ids[-1], "G.10")
+        self.assertEqual([i[1] for i in items if i[0]], ["G.10"])
+        text = {i[1]: re.sub(r"<[^>]+>", "|", i[2]) for i in items}
+        self.assertIn(f"{T['wait_schedule']} · schedule 기다림", text["G.10"])
+        self.assertIn("|첫 그룹|", text["G.9"])
+        self.assertIn("|lane-a|", text["G.9"])
+        self.assertIn(f"|{T['dag_lane_loose']}|", text["L.1"])
+        self.assertIn(T["queue_gate"], text["H.3"])
+        self.assertIn(f"{T['queue_overlap']} · H.1", text["H.2"])
+        for nid in ("H.4", "H.5"):
+            self.assertIn(T["queue_clash"].format(r="cache"), text[nid])
+        self.assertIn(f'<h2 id="rqTitle">{T["queue_title"]} <span class="rq-n">{len(ids)}</span></h2>', queue)
+        # Current-wave items are tagged when a plan is stored; otherwise the wave number shows.
+        plan = info["plan"]
+        self.assertFalse(plan["stored"])
+        self.assertIn(T["dag_wave"].format(k=plan["wave_of"]["G.9"]), text["G.9"])
+        sq = self.after[self.after.index('id="readyQueue"'):self.after.index("</section>", self.after.index('id="readyQueue"'))]
+        self.assertIn(f'<span class="rq-tag cur">{T["queue_current"]}</span>', sq)
+        # Clicking an item opens the DAG panel and selects the card.
+        self.assertIn('document.querySelectorAll("#readyQueue .rq-item").forEach(a => a.addEventListener("click", ev => {', page)
+        self.assertIn("if (panel && panel.open === false) panel.open = true;\n  selectNode(a.dataset.go);", page)
+        # Nothing startable: the empty line. Nothing left: no section.
+        none_ready = plan_doc(card("A.1", "wip"), card("A.2", after=("A.1",)))
+        empty = render_views.render_html(none_ready, wbs.analyze_wbs(none_ready))
+        self.assertIn(f'<p class="rq-empty">{T["queue_empty"]}</p>', empty)
+        finished = plan_doc(card("A.1", "done", evidence=["ok"]))
+        self.assertNotIn('id="readyQueue"', render_views.render_html(finished, wbs.analyze_wbs(finished)))
+        CHECKED_RULES.update({"R1"})
 
     def test_zz_every_rule_in_the_spec_has_a_check(self) -> None:
         # The zz prefix makes unittest run this last, after every other check has recorded its rule numbers.

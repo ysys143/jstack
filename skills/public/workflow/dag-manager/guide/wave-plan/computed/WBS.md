@@ -15,9 +15,10 @@
 | 진행 중 (`wip`) | `3.1.5`, `4.5`(정체 50.8h), `5.4`, `2.6`(정체 59.5h) |
 | 즉시 착수 가능 (`ready`) | `1.6`, `2.9`, `3.1.6`, `3.1.7`, `4.6`, `4.7`, `4.8`, `5.5`, `2.7`, `1.7`, `3.2.4` |
 | 정체 의심 (`wip`, `>= 2h`) | `2.6`(정체 59.5h), `4.5`(정체 50.8h) |
-| 승인/결정 대기 (`waiting_gate` / `ready_gate`) | `1.9`, `6.4`, `5.6` |
+| 승인 대기 (`waiting_gate` / `ready_gate`) | `1.9`, `6.4`, `5.6` |
 | 별 모양 대기 경보 (`>= 12h`) | 없음 |
-| 차단/실패 (`blocked` / `failed`) | `4.9`[blocked], `5.8`[blocked], `6.3`[blocked], `3.2.5`[blocked], `1.8`[blocked] |
+| 결정 대기 (`blocked`) | `5.8`, `3.2.5` |
+| 일정 대기 (`blocked`) | `4.9`, `6.3`, `1.8` |
 
 ### 기준 축
 
@@ -184,16 +185,16 @@ flowchart TD
 | Wave 3 | `2.9`, `3.1.6`, `3.1.7`, `3.2.4`, `6.6` |
 | Wave 4 | `4.6`, `5.5`, `6.7` |
 | Wave 5 | `3.2.6`, `3.2.7`, `4.10`, `5.9`, `6.8` |
-| 보류: blocked (5장) | `1.8`, `3.2.5`, `4.9`, `5.8`, `6.3` |
+| Wave 미배정 (5장) | `1.8`, `3.2.5`, `4.9`, `5.8`, `6.3` |
 
 ## 3. WBS 간트 (Wave 축)
 
-| WBS | 항목 | 담당 | 상태 · 진척 | 완료 | W0 | W1 | W2 | W3 | W4 | W5 | 보류 |
+| WBS | 항목 | 담당 | 상태 · 진척 | 완료 | W0 | W1 | W2 | W3 | W4 | W5 | Wave 미배정 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `1` | **기반 · 인프라** |  | **5/9** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
 | `1.6` | &nbsp;&nbsp;비용 알림 설정 | lane-ops | `open` |  |  |  | ██ |  |  |  |  |
 | `1.7` | &nbsp;&nbsp;백업 · 복구 리허설 | lane-ops | `open` |  |  |  | ██ |  |  |  |  |
-| `1.8` | &nbsp;&nbsp;부하 시험 환경 구축 | lane-ops | `blocked` |  |  |  |  |  |  |  | ██ |
+| `1.8` | &nbsp;&nbsp;부하 시험 환경 구축 | lane-ops | `blocked` (일정 대기) |  |  |  |  |  |  |  | ██ |
 | `1.9` | &nbsp;&nbsp;데이터 보존 기간 결정 | human:pm | `waiting_gate` |  |  |  | ██ |  |  |  |  |
 | `2` | **계정 · 동기화** |  | **5/9** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |  |  |  |
 | `2.6` | &nbsp;&nbsp;오프라인 쓰기 대기열 | lane-sync | `wip` (정체 59.5h) |  | ██ |  |  |  |  |  |  |
@@ -207,7 +208,7 @@ flowchart TD
 | `3.1.7` | &nbsp;&nbsp;&nbsp;&nbsp;서식 단축키 | lane-editor | `open` |  |  |  |  | ██ |  |  |  |
 | `3.2` | &nbsp;&nbsp;**협업** |  | **3/7** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
 | `3.2.4` | &nbsp;&nbsp;&nbsp;&nbsp;멘션 알림 | lane-editor | `open` |  |  |  |  | ██ |  |  |  |
-| `3.2.5` | &nbsp;&nbsp;&nbsp;&nbsp;편집 이력 보기 | lane-editor | `blocked` |  |  |  |  |  |  |  | ██ |
+| `3.2.5` | &nbsp;&nbsp;&nbsp;&nbsp;편집 이력 보기 | lane-editor | `blocked` (결정 대기) |  |  |  |  |  |  |  | ██ |
 | `3.2.6` | &nbsp;&nbsp;&nbsp;&nbsp;이력 복원 | lane-editor | `open` |  |  |  |  |  |  | ██ |  |
 | `3.2.7` | &nbsp;&nbsp;&nbsp;&nbsp;협업 부하 시험 | lane-editor | `open` |  |  |  |  |  |  | ██ |  |
 | `4` | **모바일 앱** |  | **4/10** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
@@ -215,17 +216,17 @@ flowchart TD
 | `4.6` | &nbsp;&nbsp;Android 위젯 | lane-mobile | `open` |  |  |  |  |  | ██ |  |  |
 | `4.7` | &nbsp;&nbsp;접근성 점검 | lane-mobile | `open` |  |  | ██ |  |  |  |  |  |
 | `4.8` | &nbsp;&nbsp;스토어 메타데이터 | lane-mobile | `open` |  |  | ██ |  |  |  |  |  |
-| `4.9` | &nbsp;&nbsp;모바일 딥링크 | lane-mobile | `blocked` |  |  |  |  |  |  |  | ██ |
+| `4.9` | &nbsp;&nbsp;모바일 딥링크 | lane-mobile | `blocked` (일정 대기) |  |  |  |  |  |  |  | ██ |
 | `4.10` | &nbsp;&nbsp;딥링크 시험 | lane-mobile | `open` |  |  |  |  |  |  | ██ |  |
 | `5` | **검색 · AI** |  | **3/9** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
 | `5.4` | &nbsp;&nbsp;태그 추천 | lane-ai | `wip` |  | ██ |  |  |  |  |  |  |
 | `5.5` | &nbsp;&nbsp;의미 검색 | lane-ai | `open` |  |  |  |  |  | ██ |  |  |
 | `5.6` | &nbsp;&nbsp;AI 비용 상한 결정 | human:pm | `waiting_gate` |  |  | ██ |  |  |  |  |  |
 | `5.7` | &nbsp;&nbsp;AI 기능 기본 노출 | lane-ai | `open` |  |  |  | ██ |  |  |  |  |
-| `5.8` | &nbsp;&nbsp;개인정보 검토 | lane-ai | `blocked` |  |  |  |  |  |  |  | ██ |
+| `5.8` | &nbsp;&nbsp;개인정보 검토 | lane-ai | `blocked` (결정 대기) |  |  |  |  |  |  |  | ██ |
 | `5.9` | &nbsp;&nbsp;AI 약관 문구 | lane-ai | `open` |  |  |  |  |  |  | ██ |  |
 | `6` | **출시 준비** |  | **2/8** | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ | ▬▬ |
-| `6.3` | &nbsp;&nbsp;문서 사이트 번역 | lane-ops | `blocked` |  |  |  |  |  |  |  | ██ |
+| `6.3` | &nbsp;&nbsp;문서 사이트 번역 | lane-ops | `blocked` (일정 대기) |  |  |  |  |  |  |  | ██ |
 | `6.4` | &nbsp;&nbsp;가격 정책 확정 | human:pm | `waiting_gate` |  |  | ██ |  |  |  |  |  |
 | `6.5` | &nbsp;&nbsp;스토어 심사 제출 | lane-mobile | `open` |  |  |  | ██ |  |  |  |  |
 | `6.6` | &nbsp;&nbsp;출시 승인 | human:pm | `open` |  |  |  |  | ██ |  |  |  |
