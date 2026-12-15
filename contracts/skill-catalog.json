@@ -12,6 +12,7 @@
       "owner": "plan",
       "name": "plan",
       "label": "Plan and spec",
+      "labelKo": "계획과 명세",
       "visibility": "public",
       "category": "workflow",
       "aliases": [],
@@ -21,6 +22,7 @@
       "owner": "reframe",
       "name": "reframe",
       "label": "Learn the expert terms",
+      "labelKo": "전문 용어로 다시 쓰기",
       "visibility": "public",
       "category": "workflow",
       "purpose": "Teach the expert words for what the user is building and rewrite the request with them.",
@@ -30,6 +32,7 @@
       "owner": "in-your-own-words",
       "name": "in-your-own-words",
       "label": "Play back the brief",
+      "labelKo": "목표를 내 말로 되짚기",
       "visibility": "public",
       "category": "workflow",
       "purpose": "Play back the user's goal, problem, and success check in your own words before work starts.",
@@ -40,6 +43,7 @@
       "owner": "requirements-interview",
       "name": "requirements-interview",
       "label": "Interview for requirements",
+      "labelKo": "요구 사항 인터뷰",
       "visibility": "public",
       "category": "workflow",
       "aliases": [
@@ -51,6 +55,7 @@
       "owner": "tdd",
       "name": "test-driven-development",
       "label": "Test-driven development",
+      "labelKo": "테스트 주도 개발",
       "visibility": "public",
       "category": "workflow",
       "aliases": [
@@ -62,6 +67,7 @@
       "owner": "audit",
       "name": "review",
       "label": "Find defects",
+      "labelKo": "결함 찾기",
       "visibility": "public",
       "category": "workflow",
       "aliases": [
@@ -73,6 +79,7 @@
       "owner": "verify",
       "name": "verify",
       "label": "Verify against requirements",
+      "labelKo": "완료 검증",
       "visibility": "public",
       "category": "workflow",
       "aliases": [],
@@ -82,6 +89,7 @@
       "owner": "consult",
       "name": "second-opinion",
       "label": "Get an independent challenge",
+      "labelKo": "2차 의견",
       "visibility": "public",
       "category": "workflow",
       "aliases": [
@@ -93,6 +101,7 @@
       "owner": "decide",
       "name": "record-decision",
       "label": "Record a decision",
+      "labelKo": "결정 기록(ADR)",
       "visibility": "public",
       "category": "workflow",
       "aliases": [
@@ -104,6 +113,7 @@
       "owner": "journey-qa",
       "name": "journey-qa",
       "label": "Test onboarding journeys",
+      "labelKo": "온보딩 따라 해 보기",
       "visibility": "public",
       "category": "workflow",
       "purpose": "Walk a product's install and onboarding journeys as a fictitious team in a clean environment and record defects with publishable evidence.",
@@ -113,6 +123,7 @@
       "owner": "create-verification-skill",
       "name": "create-verification-skill",
       "label": "Create a verification skill",
+      "labelKo": "검증 스킬 만들기",
       "visibility": "public",
       "category": "workflow",
       "purpose": "Generate a project-local skill that drives the real app and proves behavior, after the user approves the target path.",
@@ -123,6 +134,7 @@
       "owner": "maintain-verification-skill",
       "name": "maintain-verification-skill",
       "label": "Audit a verification skill",
+      "labelKo": "검증 스킬 점검",
       "visibility": "public",
       "category": "workflow",
       "purpose": "Audit a project-local verification skill and its feature map against the app, and correct proven drift with approval.",
@@ -133,6 +145,7 @@
       "owner": "sdlc",
       "name": "sdlc",
       "label": "Deliver a change end to end",
+      "labelKo": "변경 하나를 릴리스까지",
       "visibility": "public",
       "category": "workflow",
       "aliases": [],
@@ -143,6 +156,7 @@
       "owner": "dag-manager",
       "name": "dag-manager",
       "label": "Coordinate parallel workers",
+      "labelKo": "WBS로 여러 작업 조율",
       "visibility": "public",
       "category": "workflow",
       "aliases": [],
@@ -153,6 +167,7 @@
       "owner": "cleanup",
       "name": "refactor",
       "label": "Refactor safely",
+      "labelKo": "동작을 지키며 리팩터링",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -164,6 +179,7 @@
       "owner": "setup",
       "name": "repository-setup",
       "label": "Set up repository conventions",
+      "labelKo": "저장소 규칙 설정",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -175,6 +191,7 @@
       "owner": "language-runbook",
       "name": "language-runbook",
       "label": "Per-stack coding rules",
+      "labelKo": "스택별 코딩 규칙",
       "visibility": "public",
       "category": "engineering",
       "purpose": "Load per-stack coding rules chosen from the project's manifests, with the user's runbooks applied first.",
@@ -184,6 +201,7 @@
       "owner": "ui",
       "name": "web-interface",
       "label": "Review web interfaces",
+      "labelKo": "웹 화면과 접근성 검토",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -195,6 +213,7 @@
       "owner": "how",
       "name": "how",
       "label": "Explain how code works",
+      "labelKo": "코드 동작 설명",
       "visibility": "public",
       "category": "engineering",
       "purpose": "Explain how code works and where things live, smallest complete answer first.",
@@ -205,6 +224,7 @@
       "owner": "author",
       "name": "skill-creator",
       "label": "Create and maintain skills",
+      "labelKo": "스킬 만들기와 관리",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -220,6 +240,7 @@
       "owner": "prune",
       "name": "remove-capability",
       "label": "Remove a capability",
+      "labelKo": "기능 제거",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -231,6 +252,7 @@
       "owner": "upstream",
       "name": "upstream-maintenance",
       "label": "Integrate upstream changes",
+      "labelKo": "업스트림 변경 반영",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -242,6 +264,7 @@
       "owner": "secrets",
       "name": "credential-response",
       "label": "Respond to leaked credentials",
+      "labelKo": "유출된 자격 증명 대응",
       "visibility": "public",
       "category": "engineering",
       "aliases": [
@@ -253,6 +276,7 @@
       "owner": "benchmark-checklist",
       "name": "benchmark-checklist",
       "label": "Vet a benchmark result",
+      "labelKo": "성능 측정 결과 점검",
       "visibility": "public",
       "category": "engineering",
       "purpose": "Vet a performance measurement with seven evidence questions before reporting or acting on it.",
@@ -263,6 +287,7 @@
       "owner": "statechart",
       "name": "statechart",
       "label": "Check a state model",
+      "labelKo": "TLA+ 상태 모델 검사",
       "visibility": "public",
       "category": "engineering",
       "purpose": "Check a TLA+ model with TLC and draw it as a Mermaid statechart in the reader's words, with the shortest path to each state that breaks a rule.",
@@ -273,6 +298,7 @@
       "owner": "create-formal-verification-skill",
       "name": "create-formal-verification-skill",
       "label": "Create formal verification",
+      "labelKo": "형식 검증 만들기",
       "visibility": "public",
       "category": "engineering",
       "purpose": "Formally verify the code where a bug costs the most and tests reach the least, and leave a project-local skill that checks later changes against that property.",
@@ -283,6 +309,7 @@
       "owner": "maintain-formal-verification-skill",
       "name": "maintain-formal-verification-skill",
       "label": "Re-align formal verification",
+      "labelKo": "형식 검증 다시 맞추기",
       "visibility": "public",
       "category": "engineering",
       "purpose": "Re-align a project's formal verification with code that changed after it was last checked, and tell drift in the verification from bugs in the code.",
@@ -293,6 +320,7 @@
       "owner": "dag-it",
       "name": "dag-it",
       "label": "Automate runs as a DAG",
+      "labelKo": "반복 실행을 DAG로",
       "visibility": "public",
       "category": "engineering",
       "purpose": "Decide whether repeated, deterministic runs should leave the agent's loop, and move them into a Dagster DAG that calls an agent only for design, additions, analysis, or exceptions.",
@@ -302,6 +330,7 @@
       "owner": "humanize",
       "name": "humanize",
       "label": "Edit and humanize prose",
+      "labelKo": "글 다듬기",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [],
@@ -311,6 +340,7 @@
       "owner": "proof",
       "name": "korean-proofread",
       "label": "Proofread Korean",
+      "labelKo": "한국어 맞춤법 검사",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -322,6 +352,7 @@
       "owner": "office",
       "name": "office-documents",
       "label": "Edit DOCX, XLSX and PPTX",
+      "labelKo": "DOCX, XLSX, PPTX 편집",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -333,6 +364,7 @@
       "owner": "hwpx",
       "name": "hwpx-document",
       "label": "Create HWPX documents",
+      "labelKo": "HWPX 문서 만들기",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -344,6 +376,7 @@
       "owner": "deck",
       "name": "slides",
       "label": "Design slides",
+      "labelKo": "발표 슬라이드 디자인",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -355,6 +388,7 @@
       "owner": "diagram",
       "name": "svg-diagram",
       "label": "Draw SVG diagrams",
+      "labelKo": "SVG 다이어그램 그리기",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -366,6 +400,7 @@
       "owner": "image",
       "name": "image-generation",
       "label": "Generate images",
+      "labelKo": "이미지 생성과 편집",
       "visibility": "public",
       "category": "artifacts",
       "aliases": [
@@ -377,6 +412,7 @@
       "owner": "research",
       "name": "research",
       "label": "Research with citations",
+      "labelKo": "출처를 갖춘 조사",
       "visibility": "public",
       "category": "research",
       "aliases": [],
@@ -386,6 +422,7 @@
       "owner": "science",
       "name": "scientific-tools",
       "label": "Scientific methods and tools",
+      "labelKo": "과학 방법과 도구",
       "visibility": "public",
       "category": "research",
       "aliases": [
@@ -397,6 +434,7 @@
       "owner": "recall",
       "name": "session-memory",
       "label": "Recall past sessions",
+      "labelKo": "지난 세션 찾기",
       "visibility": "public",
       "category": "operations",
       "aliases": [
@@ -408,6 +446,7 @@
       "owner": "wrapup",
       "name": "wrapup",
       "label": "Personal period reports",
+      "labelKo": "개인 업무 기간 보고",
       "visibility": "public",
       "category": "operations",
       "aliases": [],
@@ -417,6 +456,7 @@
       "owner": "workspace",
       "name": "google-workspace",
       "label": "Operate Google Workspace",
+      "labelKo": "Google Workspace 작업",
       "visibility": "public",
       "category": "operations",
       "aliases": [
@@ -428,6 +468,7 @@
       "owner": "dashboard",
       "name": "dashboard",
       "label": "Usage and status display",
+      "labelKo": "사용량과 상태 표시",
       "visibility": "public",
       "category": "operations",
       "aliases": [
@@ -439,6 +480,7 @@
       "owner": "disk-manager",
       "name": "disk-manager",
       "label": "Reclaim disk space",
+      "labelKo": "디스크 공간 확보",
       "visibility": "public",
       "category": "operations",
       "purpose": "Diagnose disk growth, track storage history, and reclaim approved space without deleting persistent data.",
@@ -448,6 +490,7 @@
       "owner": "agent-maintenance",
       "name": "agent-maintenance",
       "label": "Maintain host profiles",
+      "labelKo": "호스트 프로필 관리",
       "visibility": "public",
       "category": "operations",
       "aliases": [],
@@ -457,6 +500,7 @@
       "owner": "issue-report",
       "name": "issue-report",
       "label": "Report jstack issues",
+      "labelKo": "jstack 문제 보고",
       "visibility": "public",
       "category": "operations",
       "purpose": "Record jstack malfunction candidates and submit redacted issue drafts only after the user approves each exact draft.",
@@ -466,6 +510,7 @@
       "owner": "help",
       "name": "jstack-help",
       "label": "Find the right skill",
+      "labelKo": "맞는 스킬 찾기",
       "visibility": "support",
       "aliases": [
         "help",
@@ -481,6 +526,7 @@
       "owner": "host-audit",
       "name": "host-audit",
       "label": "Audit the host setup",
+      "labelKo": "호스트 설정 점검",
       "visibility": "support",
       "aliases": [],
       "usedBy": [
@@ -492,6 +538,7 @@
       "owner": "gitrules",
       "name": "git-conventions",
       "label": "Git conventions",
+      "labelKo": "Git 규칙",
       "visibility": "support",
       "aliases": [
         "gitrules"
@@ -508,6 +555,7 @@
       "owner": "delegate",
       "name": "task-delegation",
       "label": "Delegate a subtask",
+      "labelKo": "하위 작업 위임",
       "visibility": "support",
       "aliases": [
         "delegate"
@@ -523,6 +571,7 @@
       "owner": "team",
       "name": "parallel-execution",
       "label": "Run work in parallel",
+      "labelKo": "작업 병렬 실행",
       "visibility": "support",
       "aliases": [
         "team"
@@ -538,6 +587,7 @@
       "owner": "models",
       "name": "model-selection",
       "label": "Choose a model",
+      "labelKo": "모델 고르기",
       "visibility": "support",
       "aliases": [
         "models"
@@ -553,6 +603,7 @@
       "owner": "bridge",
       "name": "runtime-adaptation",
       "label": "Cross runtime boundaries",
+      "labelKo": "런타임 차이 맞추기",
       "visibility": "support",
       "aliases": [
         "bridge"
@@ -568,6 +619,7 @@
       "owner": "emoji",
       "name": "emoji-policy",
       "label": "Emoji rules",
+      "labelKo": "이모지 규칙",
       "visibility": "support",
       "aliases": [
         "emoji"
@@ -582,6 +634,7 @@
       "owner": "handdrawn-figures",
       "name": "handdrawn-figures",
       "label": "Hand-drawn figures",
+      "labelKo": "손그림 스타일 그림",
       "visibility": "support",
       "aliases": [],
       "usedBy": [

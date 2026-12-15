@@ -30,11 +30,15 @@ test('catalog rejects ambiguous names, lost owners, path injection and dangling 
     (c: SkillCatalog) => { c.entries.push({ ...c.entries[0], name: 'another', aliases: [] }); },
     (c: SkillCatalog) => { delete (c.entries[0] as Partial<SkillCatalog['entries'][0]>).label; },
     (c: SkillCatalog) => { c.entries[0].label = 'x'.repeat(35); },
+    (c: SkillCatalog) => { delete (c.entries[0] as Partial<SkillCatalog['entries'][0]>).labelKo; },
+    (c: SkillCatalog) => { c.entries[0].labelKo = ' 결함 찾기'; },
+    (c: SkillCatalog) => { c.entries[0].labelKo = '가'.repeat(13); },
   ]) { const changed = contract(); mutate(changed); assert.throws(() => validateCatalog(changed, owners)); }
   assert.throws(() => validateCatalog(contract(), [...owners, 'unclassified']));
   const twin = contract(); twin.entries.push({ ...twin.entries[0], owner: 'another', name: 'another', aliases: [] });
   assert.throws(() => validateCatalog(twin, [...owners, 'another']), /label/);
-  twin.entries[2].label = 'Find other defects'; assert.equal(validateCatalog(twin, [...owners, 'another']).entries.length, 3);
+  twin.entries[2].label = 'Find other defects'; assert.throws(() => validateCatalog(twin, [...owners, 'another']), /labelKo/);
+  twin.entries[2].labelKo = '다른 결함 찾기'; assert.equal(validateCatalog(twin, [...owners, 'another']).entries.length, 3);
   assert.deepEqual(catalogExports(contract()), [{ owner: 'audit', name: 'review', path: 'workflow/review' }]);
   assert.equal(resolveSkill(contract(), '$jstack:audit').invocation, 'jstack:review');
   assert.equal(resolveSkill(contract(), 'bridge').invocation, null);

@@ -150,6 +150,8 @@ Every entry carries `label`: a short English title of two to five words, at most
 34 characters, unique within its category (support entries form one category).
 The label names what the skill does in the reader's words; `purpose` and `when`
 remain the authoritative descriptions. Validation rejects a missing, padded,
-overlong, or duplicate label. Entry order within a category is the reading order
+overlong, or duplicate label. Every entry also carries `labelKo`, the Korean counterpart
+shown in the Korean skill map, at most 12 em wide (`measure_em`: Hangul 1 em, Latin 0.55 em)
+and unique within its category; validation rejects it missing, padded, overlong, or duplicated. Entry order within a category is the reading order
 of the generated README skill map; discovery
 exports sort by name and do not depend on it.
