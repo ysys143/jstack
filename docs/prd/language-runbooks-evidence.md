@@ -60,8 +60,13 @@ from the contract suite.
 
 The design's gate says a runbook that does not change the outcome on its own target
 tasks is not shipped. By that gate Rust shows no effect in this sample and C a
-marginal one. They are shipped in this change and left to the maintainer's decision,
-as instructed; nothing was removed on the strength of one sample.
+marginal one. The maintainer's decision on that result is recorded under
+"Decision on Rust and C" below.
+
+Note: the Rust and C tables above describe the runbooks as they were when the
+evidence was taken. After the decision below, `runbooks/rust.md` keeps two of its
+seven rules and `runbooks/c.md` three of its eight; the rest moved to the lint
+setup reference.
 
 ## User runbook precedence
 
@@ -89,3 +94,19 @@ with a settings dependency.
 
 The overlay, the disable-with-reason rule and the one-line announcement behaved as
 specified in this sample. Path expansion of `~` was not exercised.
+
+## Decision on Rust and C
+
+- **Result.** With the runbook in the prompt, Rust output did not differ on any
+  targeted rule, and C differed in one narrow case (`c.bounded-strings`: a
+  constant `strcpy` replaced by `snprintf`).
+- **Limit.** Each task ran once per condition. The sample cannot separate an effect
+  from run-to-run variation, so it does not show that the runbooks have no effect.
+- **Decision.** Made by the user on 2026-12-15 on the strength of this result: keep
+  `runbooks/rust.md` and `runbooks/c.md`, but move every rule whose check is a lint
+  ID or a compiler flag to the Rust and C sections of `repository-setup`'s lint
+  setup reference, and keep in the runbooks only rules about judgment while writing
+  code. This departs from the design's "a runbook that does not change the outcome
+  is not shipped" gate by the user's decision, not by the implementer's.
+- **Review condition.** Judge again after the next release, from a recount of the
+  skill usage records described in the design's Rollout section.
