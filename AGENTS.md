@@ -43,12 +43,14 @@ locked statechart test environment.
 Do not install optional user integrations during tests. Missing checkers and zero
 suites are failures. Bind validation evidence to the tested input hash.
 
-The `deck`, `diagram`, `hwpx` and `statechart` suites fail by design until their
-checkers exist, so a plain run reports four failures. Provide them, never skip them:
-`node dist/runtime/specialists.js setup <feature> --home <temporary home>` for `deck`,
-`deck-image`, `image`, `diagram-fonts` and `hwpx`, then `JSTACK_SPECIALIST_HOME=<home>`;
-`JSTACK_STATECHART_NODE` (Node 22.18+), `TLA2TOOLS` (`tla2tools.jar` 1.7.4, pinned
-sha256) and `java` for `statechart`. Install only into a temporary home. A suite
+When the `deck`, `diagram`, `hwpx` or `statechart` suites are selected, the contract
+runner installs their checkers once into a disposable home, passes it only to those
+suites, and deletes it afterwards: the locked `deck`, `diagram-fonts` and `hwpx`
+environments, and `tla2tools.jar` 1.7.4 checked against its pinned sha256. Statechart
+also needs `java` and a Node 22.18+, taken from this Node or an installed nvm version.
+A supplied `JSTACK_SPECIALIST_HOME`, `JSTACK_STATECHART_NODE` or `TLA2TOOLS` is used
+as given instead. A failed install or missing tool fails the suite as not measured
+and names the cause; it is never skipped. A suite
 that reports all its checks passed yet FAILS has a run file that exited non-zero;
 the `[FAIL] <file> exited ...` line names the cause.
 
