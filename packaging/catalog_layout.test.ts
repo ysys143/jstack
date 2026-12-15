@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildPackage, checkPackage, discoverMembership, writeJson } from './build.js';
-import { CATALOG_PATH, authoredSkillPath, type SkillCatalog } from '../runtime/skill_catalog.js';
+import { CATALOG_PATH, authoredSkillPath, loadCatalog, type SkillCatalog } from '../runtime/skill_catalog.js';
 import { memoryTemporaryRoot } from '../runtime/fixtures/memory_tmp.js';
 import { contract } from './catalog_fixture.js';
 
@@ -67,4 +67,28 @@ test('hierarchical source maps to one stable payload without compatibility sourc
   assert.match(readFileSync(join(output, 'payload/skills/audit/SKILL.md'), 'utf8'), /^name: audit$/m);
   assert.equal(readFileSync(join(output, 'payload/skills/audit/tests/refs/SKILL.md.lines'), 'utf8'), `# blob:${blob(readFileSync(join(output, 'payload/skills/audit/SKILL.md')))}\nPreserved audit behavior.`);
   assert.match(readFileSync(join(output, 'entries/codex/workflow/review/SKILL.md'), 'utf8'), /^name: review$/m);
+});
+
+test('loadCatalog requires labels in a source tree and accepts a packaged catalog that predates them', t => {
+  const box = realpathSync(mkdtempSync(join(memoryTemporaryRoot(), 'jstack-legacy-labels-')));
+  t.after(() => rmSync(box, { recursive: true, force: true }));
+  const unlabelled = (layout: 'hierarchical' | 'flat'): SkillCatalog => {
+    const catalog = contract(); if (layout === 'hierarchical') catalog.sourceLayout = 'hierarchical';
+    for (const entry of catalog.entries) { delete (entry as Partial<SkillCatalog['entries'][0]>).label; delete (entry as Partial<SkillCatalog['entries'][0]>).labelKo; }
+    return catalog;
+  };
+  const tree = (name: string, layout: 'hierarchical' | 'flat', catalog: SkillCatalog) => {
+    const root = join(box, name);
+    for (const entry of catalog.entries) {
+      const dir = join(root, layout === 'hierarchical' ? authoredSkillPath(entry) : `skills/${entry.owner}`); mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${layout === 'hierarchical' ? entry.name : entry.owner}\ndescription: Fixture\n---\nBody.\n`);
+    }
+    writeJson(join(root, CATALOG_PATH), catalog);
+    writeJson(join(root, 'packaging/product.json'), { name: 'jstack', version: '0.0.1', description: 'Fixture', author: { name: 'jstack' }, skillCatalog: CATALOG_PATH });
+    return root;
+  };
+  assert.throws(() => loadCatalog(tree('source', 'hierarchical', unlabelled('hierarchical'))), /label/);
+  assert.equal(loadCatalog(tree('package', 'flat', unlabelled('flat')))?.entries.length, 2);
+  const partial = unlabelled('flat'); partial.entries[0].label = 'Find defects';
+  assert.throws(() => loadCatalog(tree('partial', 'flat', partial)), /label/);
 });

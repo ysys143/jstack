@@ -155,3 +155,8 @@ shown in the Korean skill map, at most 12 em wide (`measure_em`: Hangul 1 em, La
 and unique within its category; validation rejects it missing, padded, overlong, or duplicated. Entry order within a category is the reading order
 of the generated README skill map; discovery
 exports sort by name and do not depend on it.
+
+The labels are required for the source catalog. A packaged catalog (flat layout)
+may predate them: when no entry carries `label` or `labelKo` it loads as a legacy
+catalog, so the release probes can check the previous release with the current
+tools. A catalog with some labels but not all of them is invalid in either layout.
