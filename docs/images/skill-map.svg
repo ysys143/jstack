@@ -1,199 +1,187 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="932" viewBox="0 0 1440 932" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="840" viewBox="0 0 1280 840" role="img" aria-labelledby="title desc">
 <title id="title">jstack skill map</title>
 <desc id="desc">53 jstack skills by category: workflow 14, engineering 14, artifacts 7, research 2, operations 7, support 9. 44 are public workflows and 9 are support procedures. Skills marked direct run only when named explicitly.</desc>
-<rect width="1440" height="932" fill="#ffffff"/>
-<text x="24" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1f2328">jstack skills</text>
-<text x="24" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#4b535d">53 skills: 44 public workflows and 9 support procedures. Generated from contracts/skill-catalog.json.</text>
-<rect x="24" y="72" width="368" height="14" fill="#2f7de1"/>
-<rect x="392" y="72" width="368" height="14" fill="#2da44e"/>
-<rect x="760" y="72" width="184" height="14" fill="#8250df"/>
-<rect x="944" y="72" width="53" height="14" fill="#1b9aaa"/>
-<rect x="997" y="72" width="184" height="14" fill="#e16f24"/>
-<rect x="1181" y="72" width="235" height="14" fill="#8c959f"/>
-<rect x="24" y="98" width="10" height="10" rx="2" fill="#2f7de1"/>
-<text x="40" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">workflow 14</text>
-<rect x="139" y="98" width="10" height="10" rx="2" fill="#2da44e"/>
-<text x="155" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">engineering 14</text>
-<rect x="276" y="98" width="10" height="10" rx="2" fill="#8250df"/>
-<text x="292" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">artifacts 7</text>
-<rect x="391" y="98" width="10" height="10" rx="2" fill="#1b9aaa"/>
-<text x="407" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">research 2</text>
-<rect x="499" y="98" width="10" height="10" rx="2" fill="#e16f24"/>
-<text x="515" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">operations 7</text>
-<rect x="621" y="98" width="10" height="10" rx="2" fill="#8c959f"/>
-<text x="637" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">support 9</text>
+<rect width="1280" height="840" fill="#ffffff"/>
+<text x="19" y="36" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#1f2328">jstack skills</text>
+<text x="19" y="62" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#4b535d">53 skills: 44 public workflows and 9 support procedures. A direct badge marks skills that run only when named.</text>
+<rect x="10" y="76" width="333" height="14" fill="#2f7de1"/>
+<rect x="343" y="76" width="333" height="14" fill="#2da44e"/>
+<rect x="676" y="76" width="166" height="14" fill="#8250df"/>
+<rect x="842" y="76" width="48" height="14" fill="#1b9aaa"/>
+<rect x="890" y="76" width="166" height="14" fill="#e16f24"/>
+<rect x="1056" y="76" width="214" height="14" fill="#8c959f"/>
+<rect x="19" y="105" width="12" height="12" rx="2" fill="#2f7de1"/>
+<text x="37" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">workflow 14</text>
+<rect x="152" y="105" width="12" height="12" rx="2" fill="#2da44e"/>
+<text x="170" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">engineering 14</text>
+<rect x="309" y="105" width="12" height="12" rx="2" fill="#8250df"/>
+<text x="327" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">artifacts 7</text>
+<rect x="442" y="105" width="12" height="12" rx="2" fill="#1b9aaa"/>
+<text x="460" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">research 2</text>
+<rect x="566" y="105" width="12" height="12" rx="2" fill="#e16f24"/>
+<text x="584" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">operations 7</text>
+<rect x="707" y="105" width="12" height="12" rx="2" fill="#8c959f"/>
+<text x="725" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">support 9</text>
 <g>
-<rect x="24" y="130" width="336" height="582" rx="8" fill="#eef5ff" stroke="#2f7de1" stroke-opacity="0.45"/>
-<rect x="24" y="130" width="336" height="4" fill="#2f7de1"/>
-<text x="38" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a4f99">workflow</text>
-<text x="346" y="158" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#0a4f99">14</text>
-<text x="38" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Generate a project-local skill</text>
-<text x="38" y="197" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">create-verification-skill</text>
-<rect x="211" y="187" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.8"/>
-<text x="231" y="196.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0a4f99">direct</text>
-<text x="38" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Coordinate parallel workers</text>
-<text x="38" y="233" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">dag-manager</text>
-<rect x="119" y="223" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.8"/>
-<text x="139" y="232.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0a4f99">direct</text>
-<text x="38" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Play back the user's goal, problem</text>
-<text x="38" y="269" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">in-your-own-words</text>
-<rect x="159" y="259" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.8"/>
-<text x="179" y="268.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0a4f99">direct</text>
-<text x="38" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Walk a product's install</text>
-<text x="38" y="305" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">journey-qa</text>
-<text x="38" y="326" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Audit a project-local verification skill</text>
-<text x="38" y="341" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">maintain-verification-skill</text>
-<rect x="225" y="331" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.8"/>
-<text x="245" y="340.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0a4f99">direct</text>
-<text x="38" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Turn a request into an executable specification</text>
-<text x="38" y="377" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">plan</text>
-<text x="38" y="398" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Compare alternatives and preserve a reasoned</text>
-<text x="38" y="413" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">decision</text>
-<text x="38" y="428" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">record-decision</text>
-<text x="38" y="449" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Teach the expert words</text>
-<text x="38" y="464" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">reframe</text>
-<text x="38" y="485" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Surface the assumptions behind a request</text>
-<text x="38" y="500" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">requirements-interview</text>
-<text x="38" y="521" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Find defects and contract violations</text>
-<text x="38" y="536" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">review</text>
-<text x="38" y="557" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Clarify and deliver one explicitly selected</text>
-<text x="38" y="572" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">software change through scoped release</text>
-<text x="38" y="587" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">sdlc</text>
-<rect x="73" y="577" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.8"/>
-<text x="93" y="586.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0a4f99">direct</text>
-<text x="38" y="608" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Obtain an independent challenge with evidence</text>
-<text x="38" y="623" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">second-opinion</text>
-<text x="38" y="644" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Implement thin slices with red-green-refactor</text>
-<text x="38" y="659" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">test-driven-development</text>
-<text x="38" y="680" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Assess completion against requirements</text>
-<text x="38" y="695" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">verify</text>
+<rect x="10" y="134" width="309" height="638" rx="6" fill="#eef5ff" stroke="#2f7de1" stroke-opacity="0.45"/>
+<rect x="10" y="134" width="309" height="4" fill="#2f7de1"/>
+<text x="19" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#0a4f99">workflow</text>
+<text x="310" y="164" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#0a4f99">14</text>
+<text x="19" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Plan and spec</text>
+<text x="19" y="210" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">plan</text>
+<text x="19" y="234" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Learn the expert terms</text>
+<text x="19" y="252" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">reframe</text>
+<text x="19" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Play back the brief</text>
+<text x="19" y="294" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">in-your-own-words</text>
+<rect x="249" y="263" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.9"/>
+<text x="279.5" y="276" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0a4f99">direct</text>
+<text x="19" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Interview for requirements</text>
+<text x="19" y="336" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">requirements-interview</text>
+<text x="19" y="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Test-driven development</text>
+<text x="19" y="378" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">test-driven-development</text>
+<text x="19" y="402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Find defects</text>
+<text x="19" y="420" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">review</text>
+<text x="19" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Verify against requirements</text>
+<text x="19" y="462" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">verify</text>
+<text x="19" y="486" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Get an independent challenge</text>
+<text x="19" y="504" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">second-opinion</text>
+<text x="19" y="528" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Record a decision</text>
+<text x="19" y="546" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">record-decision</text>
+<text x="19" y="570" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Test onboarding journeys</text>
+<text x="19" y="588" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">journey-qa</text>
+<text x="19" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Create a verification skill</text>
+<text x="19" y="630" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">create-verification-skill</text>
+<rect x="249" y="599" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.9"/>
+<text x="279.5" y="612" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0a4f99">direct</text>
+<text x="19" y="654" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Audit a verification skill</text>
+<text x="19" y="672" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">maintain-verification-skill</text>
+<rect x="249" y="641" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.9"/>
+<text x="279.5" y="654" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0a4f99">direct</text>
+<text x="19" y="696" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Deliver a change end to end</text>
+<text x="19" y="714" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">sdlc</text>
+<rect x="249" y="683" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.9"/>
+<text x="279.5" y="696" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0a4f99">direct</text>
+<text x="19" y="738" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Coordinate parallel workers</text>
+<text x="19" y="756" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">dag-manager</text>
+<rect x="249" y="725" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0a4f99" stroke-width="0.9"/>
+<text x="279.5" y="738" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0a4f99">direct</text>
 </g>
 <g>
-<rect x="376" y="130" width="336" height="597" rx="8" fill="#edf8ef" stroke="#2da44e" stroke-opacity="0.45"/>
-<rect x="376" y="130" width="336" height="4" fill="#2da44e"/>
-<text x="390" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#0f5c26">engineering</text>
-<text x="698" y="158" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#0f5c26">14</text>
-<text x="390" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Vet a performance measurement</text>
-<text x="390" y="197" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">benchmark-checklist</text>
-<rect x="524" y="187" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.8"/>
-<text x="544" y="196.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0f5c26">direct</text>
-<text x="390" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Formally verify the code</text>
-<text x="390" y="233" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">create-formal-verification-skill</text>
-<rect x="610" y="223" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.8"/>
-<text x="630" y="232.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0f5c26">direct</text>
-<text x="390" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Detect and respond to exposed credentials</text>
-<text x="390" y="269" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">credential-response</text>
-<text x="390" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Decide whether repeated, deterministic runs</text>
-<text x="390" y="305" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">should leave the agent's loop, and move them</text>
-<text x="390" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">into a Dagster DAG that calls an agent only for</text>
-<text x="390" y="335" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">design, additions, analysis, or exceptions</text>
-<text x="390" y="350" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">dag-it</text>
-<text x="390" y="371" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Explain how code works</text>
-<text x="390" y="386" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">how</text>
-<rect x="418" y="376" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.8"/>
-<text x="438" y="385.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0f5c26">direct</text>
-<text x="390" y="407" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Load per-stack coding rules chosen</text>
-<text x="390" y="422" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">language-runbook</text>
-<text x="390" y="443" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Re-align a project's formal verification</text>
-<text x="390" y="458" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">maintain-formal-verification-skill</text>
-<rect x="623" y="448" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.8"/>
-<text x="643" y="457.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0f5c26">direct</text>
-<text x="390" y="479" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Improve implementation structure</text>
-<text x="390" y="494" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">refactor</text>
-<text x="390" y="515" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Remove obsolete plugin capabilities</text>
-<text x="390" y="530" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">remove-capability</text>
-<text x="390" y="551" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Apply project instructions</text>
-<text x="390" y="566" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">repository-setup</text>
-<text x="390" y="587" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Author and maintain skills, commands, agents</text>
-<text x="390" y="602" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">skill-creator</text>
-<text x="390" y="623" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Check a TLA+ model with TLC and draw it</text>
-<text x="390" y="638" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">statechart</text>
-<rect x="464" y="628" width="40" height="13" rx="6.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.8"/>
-<text x="484" y="637.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="9.5" fill="#0f5c26">direct</text>
-<text x="390" y="659" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Review and integrate upstream changes</text>
-<text x="390" y="674" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">upstream-maintenance</text>
-<text x="390" y="695" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Review interface behavior and accessibility</text>
-<text x="390" y="710" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">web-interface</text>
+<rect x="327" y="134" width="309" height="638" rx="6" fill="#edf8ef" stroke="#2da44e" stroke-opacity="0.45"/>
+<rect x="327" y="134" width="309" height="4" fill="#2da44e"/>
+<text x="336" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#0f5c26">engineering</text>
+<text x="627" y="164" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#0f5c26">14</text>
+<text x="336" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Refactor safely</text>
+<text x="336" y="210" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">refactor</text>
+<text x="336" y="234" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Set up repository conventions</text>
+<text x="336" y="252" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">repository-setup</text>
+<text x="336" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Per-stack coding rules</text>
+<text x="336" y="294" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">language-runbook</text>
+<text x="336" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Review web interfaces</text>
+<text x="336" y="336" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">web-interface</text>
+<text x="336" y="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Explain how code works</text>
+<text x="336" y="378" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">how</text>
+<rect x="566" y="347" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.9"/>
+<text x="596.5" y="360" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0f5c26">direct</text>
+<text x="336" y="402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Create and maintain skills</text>
+<text x="336" y="420" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">skill-creator</text>
+<text x="336" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Remove a capability</text>
+<text x="336" y="462" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">remove-capability</text>
+<text x="336" y="486" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Integrate upstream changes</text>
+<text x="336" y="504" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">upstream-maintenance</text>
+<text x="336" y="528" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Respond to leaked credentials</text>
+<text x="336" y="546" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">credential-response</text>
+<text x="336" y="570" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Vet a benchmark result</text>
+<text x="336" y="588" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">benchmark-checklist</text>
+<rect x="566" y="557" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.9"/>
+<text x="596.5" y="570" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0f5c26">direct</text>
+<text x="336" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Check a state model</text>
+<text x="336" y="630" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">statechart</text>
+<rect x="566" y="599" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.9"/>
+<text x="596.5" y="612" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0f5c26">direct</text>
+<text x="336" y="654" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Create formal verification</text>
+<text x="336" y="672" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">create-formal-verification-skill</text>
+<rect x="566" y="641" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.9"/>
+<text x="596.5" y="654" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0f5c26">direct</text>
+<text x="336" y="696" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Re-align formal verification</text>
+<text x="336" y="714" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">maintain-formal-verification-skill</text>
+<rect x="566" y="683" width="61" height="17" rx="8.5" fill="#ffffff" stroke="#0f5c26" stroke-width="0.9"/>
+<text x="596.5" y="696" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.6" fill="#0f5c26">direct</text>
+<text x="336" y="738" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Automate runs as a DAG</text>
+<text x="336" y="756" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">dag-it</text>
 </g>
 <g>
-<rect x="728" y="130" width="336" height="300" rx="8" fill="#f5f0ff" stroke="#8250df" stroke-opacity="0.45"/>
-<rect x="728" y="130" width="336" height="4" fill="#8250df"/>
-<text x="742" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#5a2fa8">artifacts</text>
-<text x="1050" y="158" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#5a2fa8">7</text>
-<text x="742" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Revise writing while preserving meaning</text>
-<text x="742" y="197" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">humanize</text>
-<text x="742" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Create and validate HWPX documents</text>
-<text x="742" y="233" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">hwpx-document</text>
-<text x="742" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Generate and edit raster images</text>
-<text x="742" y="269" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">image-generation</text>
-<text x="742" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Check Korean spelling, language constraints</text>
-<text x="742" y="305" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">korean-proofread</text>
-<text x="742" y="326" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Create, edit, and inspect DOCX, XLSX</text>
-<text x="742" y="341" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">office-documents</text>
-<text x="742" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Design and render slide presentations</text>
-<text x="742" y="377" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">slides</text>
-<text x="742" y="398" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Create structured SVG diagrams</text>
-<text x="742" y="413" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">svg-diagram</text>
+<rect x="644" y="134" width="309" height="344" rx="6" fill="#f5f0ff" stroke="#8250df" stroke-opacity="0.45"/>
+<rect x="644" y="134" width="309" height="4" fill="#8250df"/>
+<text x="653" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#5a2fa8">artifacts</text>
+<text x="944" y="164" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#5a2fa8">7</text>
+<text x="653" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Edit and humanize prose</text>
+<text x="653" y="210" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">humanize</text>
+<text x="653" y="234" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Proofread Korean</text>
+<text x="653" y="252" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">korean-proofread</text>
+<text x="653" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Edit DOCX, XLSX and PPTX</text>
+<text x="653" y="294" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">office-documents</text>
+<text x="653" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Create HWPX documents</text>
+<text x="653" y="336" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">hwpx-document</text>
+<text x="653" y="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Design slides</text>
+<text x="653" y="378" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">slides</text>
+<text x="653" y="402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Draw SVG diagrams</text>
+<text x="653" y="420" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">svg-diagram</text>
+<text x="653" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Generate images</text>
+<text x="653" y="462" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">image-generation</text>
 </g>
 <g>
-<rect x="728" y="446" width="336" height="135" rx="8" fill="#eaf7f7" stroke="#1b9aaa" stroke-opacity="0.45"/>
-<rect x="728" y="446" width="336" height="4" fill="#1b9aaa"/>
-<text x="742" y="474" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a5f66">research</text>
-<text x="1050" y="474" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#0a5f66">2</text>
-<text x="742" y="498" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Investigate questions and build a verifiable</text>
-<text x="742" y="513" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">evidence and citation trail</text>
-<text x="742" y="528" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">research</text>
-<text x="742" y="549" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Load scientific methods and tools conditionally</text>
-<text x="742" y="564" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">scientific-tools</text>
+<rect x="644" y="486" width="309" height="344" rx="6" fill="#fff3e8" stroke="#e16f24" stroke-opacity="0.45"/>
+<rect x="644" y="486" width="309" height="4" fill="#e16f24"/>
+<text x="653" y="516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#8a3300">operations</text>
+<text x="944" y="516" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#8a3300">7</text>
+<text x="653" y="544" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Recall past sessions</text>
+<text x="653" y="562" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">session-memory</text>
+<text x="653" y="586" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Personal period reports</text>
+<text x="653" y="604" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">wrapup</text>
+<text x="653" y="628" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Operate Google Workspace</text>
+<text x="653" y="646" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">google-workspace</text>
+<text x="653" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Usage and status display</text>
+<text x="653" y="688" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">dashboard</text>
+<text x="653" y="712" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Reclaim disk space</text>
+<text x="653" y="730" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">disk-manager</text>
+<text x="653" y="754" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Maintain host profiles</text>
+<text x="653" y="772" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">agent-maintenance</text>
+<text x="653" y="796" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Report jstack issues</text>
+<text x="653" y="814" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">issue-report</text>
 </g>
 <g>
-<rect x="1080" y="130" width="336" height="315" rx="8" fill="#fff3e8" stroke="#e16f24" stroke-opacity="0.45"/>
-<rect x="1080" y="130" width="336" height="4" fill="#e16f24"/>
-<text x="1094" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#8a3300">operations</text>
-<text x="1402" y="158" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#8a3300">7</text>
-<text x="1094" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Maintain host profiles, plugin entries, project</text>
-<text x="1094" y="197" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">names, and both Claude and Codex sessions</text>
-<text x="1094" y="212" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">agent-maintenance</text>
-<text x="1094" y="233" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Inspect and configure host usage</text>
-<text x="1094" y="248" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">dashboard</text>
-<text x="1094" y="269" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Diagnose disk growth, track storage history</text>
-<text x="1094" y="284" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">disk-manager</text>
-<text x="1094" y="305" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Operate Google Workspace integrations</text>
-<text x="1094" y="320" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">google-workspace</text>
-<text x="1094" y="341" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Record jstack malfunction candidates</text>
-<text x="1094" y="356" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">issue-report</text>
-<text x="1094" y="377" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Recall relevant session history</text>
-<text x="1094" y="392" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">session-memory</text>
-<text x="1094" y="413" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">Provide an optional convenience surface</text>
-<text x="1094" y="428" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">wrapup</text>
+<rect x="961" y="134" width="309" height="134" rx="6" fill="#eaf7f7" stroke="#1b9aaa" stroke-opacity="0.45"/>
+<rect x="961" y="134" width="309" height="4" fill="#1b9aaa"/>
+<text x="970" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#0a5f66">research</text>
+<text x="1261" y="164" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#0a5f66">2</text>
+<text x="970" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Research with citations</text>
+<text x="970" y="210" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">research</text>
+<text x="970" y="234" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Scientific methods and tools</text>
+<text x="970" y="252" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">scientific-tools</text>
 </g>
 <g>
-<rect x="1080" y="461" width="336" height="447" rx="8" fill="#f3f4f6" stroke="#8c959f" stroke-opacity="0.45"/>
-<rect x="1080" y="461" width="336" height="4" fill="#8c959f"/>
-<text x="1094" y="489" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#3d444d">support</text>
-<text x="1402" y="489" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#3d444d">9</text>
-<text x="1094" y="513" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When checking applicable output</text>
-<text x="1094" y="528" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">emoji-policy</text>
-<text x="1094" y="549" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When preparing branches, commits</text>
-<text x="1094" y="564" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">git-conventions</text>
-<text x="1094" y="585" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When the requested figure</text>
-<text x="1094" y="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">handdrawn-figures</text>
-<text x="1094" y="621" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When installing or updating jstack</text>
-<text x="1094" y="636" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">host-audit</text>
-<text x="1094" y="657" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When the user asks which jstack skill fits a</text>
-<text x="1094" y="672" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">situation or what jstack can do, or when</text>
-<text x="1094" y="687" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">resolving a previous skill name</text>
-<text x="1094" y="702" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">jstack-help</text>
-<text x="1094" y="723" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When selecting a model for an authorized task</text>
-<text x="1094" y="738" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">model-selection</text>
-<text x="1094" y="759" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When authorized independent work can run</text>
-<text x="1094" y="774" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">concurrently and needs reconciliation</text>
-<text x="1094" y="789" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">parallel-execution</text>
-<text x="1094" y="810" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When a needed capability crosses runtime</text>
-<text x="1094" y="825" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">boundaries</text>
-<text x="1094" y="840" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">runtime-adaptation</text>
-<text x="1094" y="861" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">When authorized work has a bounded independent</text>
-<text x="1094" y="876" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">subtask and delegation is appropriate</text>
-<text x="1094" y="891" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#4b535d">task-delegation</text>
+<rect x="961" y="276" width="309" height="428" rx="6" fill="#f3f4f6" stroke="#8c959f" stroke-opacity="0.45"/>
+<rect x="961" y="276" width="309" height="4" fill="#8c959f"/>
+<text x="970" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#3d444d">support</text>
+<text x="1261" y="306" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#3d444d">9</text>
+<text x="970" y="334" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Find the right skill</text>
+<text x="970" y="352" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">jstack-help</text>
+<text x="970" y="376" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Audit the host setup</text>
+<text x="970" y="394" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">host-audit</text>
+<text x="970" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Git conventions</text>
+<text x="970" y="436" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">git-conventions</text>
+<text x="970" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Delegate a subtask</text>
+<text x="970" y="478" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">task-delegation</text>
+<text x="970" y="502" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Run work in parallel</text>
+<text x="970" y="520" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">parallel-execution</text>
+<text x="970" y="544" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Choose a model</text>
+<text x="970" y="562" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">model-selection</text>
+<text x="970" y="586" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Cross runtime boundaries</text>
+<text x="970" y="604" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">runtime-adaptation</text>
+<text x="970" y="628" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Emoji rules</text>
+<text x="970" y="646" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">emoji-policy</text>
+<text x="970" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328">Hand-drawn figures</text>
+<text x="970" y="688" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.6" fill="#4b535d">handdrawn-figures</text>
 </g>
 </svg>
