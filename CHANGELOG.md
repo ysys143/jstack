@@ -2,6 +2,61 @@
 
 ## [Unreleased]
 
+### Added
+
+- `dag-manager`'s `WBS.html` has two views behind a menu in a dark green page header: 진행 보드 (a
+  large title with the goal and plan time, summary cards, "지금 착수할 일" and the Gantt) and DAG·상세
+  (the lane board with its detail panel, the tree and the alerts). "지금 착수할 일" lists startable
+  cards and gates that can be raised, those not waiting on anything first, then by wave, each
+  with its group, wave, owner and anything it still waits for; clicking one opens DAG·상세 with
+  that card selected. `#dag` in the address opens DAG·상세, and a page framed by a project board
+  that has its own menu opens DAG·상세 without the header.
+
+### Changed
+
+- `dag-manager`'s `WBS.html` DAG panel is a lane board: one horizontal lane per top-level WBS
+  group (top-level tasks outside a group share one lane), columns from finished prerequisites
+  through every wave (empty waves included). A chain of work runs along one row on straight
+  lines; other lines bend at most once in a column gap, never pass behind a card and get their
+  own track. Blocked and failed cards stay in the flow, one column after their latest unfinished
+  predecessor or in a "Wave k 전" column just before the work waiting on them, and the lines they
+  hold up are drawn in the blocked colour. Finished prerequisites are green cards grouped by the
+  cards they unlock, each shown once per lane, with indirect ones indented, standalone ones
+  listed apart and those unlocking another group's cards joined to them by a faint line; the
+  board opens on the full view, and "active only" keeps the direct ones. Cards show what they
+  wait for and the cards they depend on in other groups, never cut titles (text is measured in
+  the browser, so any script fits) and are compact (160 to 244 px wide) so more waves fit on
+  screen; a stalled `wip` card adds a "정체 Nh" tag left of its status badge, and failed cards
+  carry no extra mark beyond their status badge. The board
+  redraws when its width changes. The header row and the WBS column stay put while scrolling,
+  and the empty board can be dragged. Clicking a card keeps it selected on a second click and
+  opens a docked detail panel (state summary, the flow before and after it, acceptance, notes,
+  evidence) while the board narrows so nothing is covered; the selected card has an indigo
+  border, glow and tint. After a click on the board, arrow keys move the view: left and right a
+  column, up and down a lane, leaving the selection as it is. Tree rows select without moving
+  the page. `view-design.md` rules D1 to D17 and the page-script tests describe the new panel;
+  the hold band and the edgeless grid are gone.
+- `dag-manager`'s `WBS.html` has at most five summary cards: progress, startable, in progress,
+  awaiting approval (only when some) and blocked work (only when some). Each card shows one big
+  number with faint lines below: the in-progress card adds a red "정체 의심 N" line for stalled
+  `wip` work and an "영역 겹침 N" line for code-area clashes, and the blocked-work total (blocked
+  and failed cards) lists its reasons on one line ("결정 2 · 일정 3") and star waits below.
+  Lines and reasons with a zero count are left out. Cards wrap rather than stretch, and labels
+  never break inside a word.
+- `dag-manager`'s `WBS.html` marks a stalled `wip` card with a "정체 Nh" tag left of its DAG
+  status badge and lists it in the alerts at the bottom. The Gantt and tree stall marks and the
+  red stalled-card border are gone; Gantt bars keep the idle hours in their tooltip.
+- `dag-manager`'s `WBS.html` text is one step larger throughout (board, detail panel, Gantt,
+  tree and notes), and the summary cards at the top show their numbers at 30 px with bolder
+  labels; the progress card keeps its percentage on the same line in smaller type.
+- `dag-manager` names why a blocked card waits: held on purpose, a decision, a schedule, code
+  from elsewhere, or nothing recorded. The DAG badge, lane head, detail panel, tree, Gantt and
+  `WBS.md` use that name, and the blocked-work summary card counts each reason. The gate
+  label becomes "승인 대기" and the Gantt hold column "Wave 미배정", so neither collides with a wait
+  reason.
+
+## 0.9.26 — 2026-12-08
+
 ## 0.0.11 — 2026-12-08
 
 ### Added

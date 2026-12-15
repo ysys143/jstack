@@ -111,7 +111,8 @@ check('The computed sample says its plan is unsaved and the after sample passes 
   read('guide/wave-plan/after/WBS.html').includes('wave-box wb-ok'));
 check('The after sample marks the idle lanes and holds the blocked cards',
   read('guide/wave-plan/after/WBS.md').includes('`2.6`(정체 59.5h)') &&
-  read('guide/wave-plan/after/WBS.md').includes('보류: blocked (5장)') &&
+  read('guide/wave-plan/after/WBS.md').includes('Wave 미배정 (5장)') &&
+  read('guide/wave-plan/after/WBS.md').includes('| 결정 대기 (`blocked`) | `5.8`, `3.2.5` |') &&
   read('guide/wave-plan/after/WBS.html').includes('정체 59.5h'));
 check('The sample README names the 0.0.10 renderer, links all three views and the advance demonstration',
   read('guide/wave-plan/README.md').includes('jstack 0.0.10 렌더러') && read('guide/wave-plan/README.md').includes('git show 64bed93') &&
@@ -119,7 +120,7 @@ check('The sample README names the 0.0.10 renderer, links all three views and th
   read('guide/wave-plan/README.md').includes('(after/WBS.html)') &&
   read('guide/wave-plan/README.md').includes('exit=5') && read('guide/README.md').includes('(wave-plan/README.md)'));
 const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-for (const shot of ['before-dag', 'computed-dag', 'after-dag', 'after-wbs']) {
+for (const shot of ['before-dag', 'computed-dag', 'after-dag', 'after-wbs', 'after-top']) {
   const path = sample(`screenshots/${shot}.png`);
   const bytes = existsSync(path) ? readFileSync(path) : Buffer.alloc(0);
   check(`Screenshot ${shot}.png is a non-trivial PNG`, bytes.length > 20_000 && bytes.subarray(0, 8).equals(pngMagic), `${bytes.length} bytes`);
@@ -154,6 +155,7 @@ check_contract_coverage(check, suite, root, {
     'guide/wave-plan/screenshots/computed-dag.png': 1,
     'guide/wave-plan/screenshots/after-dag.png': 1,
     'guide/wave-plan/screenshots/after-wbs.png': 1,
+    'guide/wave-plan/screenshots/after-top.png': 1,
     'SKILL.md': 4,
     'references/cases-and-limits.md': 1,
     'references/schema-and-cli.md': 3,
