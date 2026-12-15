@@ -200,6 +200,7 @@ UI_TEXT: dict[str, str] = {
     "queue_gate": "◆ 승인 올리기",
     "queue_overlap": "앞 일과 겹쳐 착수",
     "queue_clash": "같이 하면 자원 겹침: {r}",
+    "queue_chain": "뒤 사슬 {n}",
     "stale_tag": "정체 {h}h",
     "kpi_progress": "전체 진척률 (잎 기준)",
     "kpi_ready": "즉시 착수 가능",
@@ -418,13 +419,15 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
 
 
 def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], info: dict[str, Any]) -> str:
-    """"지금 착수할 일" (R1): startable cards and gates that can be raised, free ones first, then by wave and WBS order."""
+    """"지금 착수할 일" (R1): startable cards and gates that can be raised, free ones first, then by
+    the longest remaining chain, then topological + WBS order (the `ready` ranking). Waves only label."""
     by_id = {n["id"]: n for n in nodes}
     lids = set(info["leaf_ids"])
     if all(wbs.normalize_status(by_id[x].get("status") or "open") in wbs.FINISHED_STATUSES for x in lids if x in by_id):
         return ""
     plan = info["plan"]
-    order = {n["id"]: i for i, n in enumerate(nodes)}
+    order = {nid: i for i, nid in enumerate(info["order"])}
+    chain = info["ready_chain"]
     gates = set(info["ready_gates"])
     clash: dict[str, list[str]] = defaultdict(list)
     for mc in info["ready_mutual_conflicts"]:
@@ -438,8 +441,7 @@ def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], 
         return _t("dag_lane_loose") if root == nid else _text(by_id[root].get("title")) or root
 
     def sort_key(nid: str) -> tuple[int, int, int]:
-        wave = plan["wave_of"].get(nid)
-        return (1 if by_id[nid].get("waits_on") else 0, 10**6 if wave is None else wave, order.get(nid, 0))
+        return (1 if by_id[nid].get("waits_on") else 0, -chain.get(nid, 0), order.get(nid, 0))
 
     items: list[str] = []
     for nid in sorted([*info["ready_tasks"], *info["ready_gates"]], key=sort_key):
@@ -470,6 +472,7 @@ def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], 
             f'<span class="rq-tag{" cur" if is_cur and nid not in gates else ""}">{_esc(tag)}</span></span>'
             f'<span class="rq-title"><code>{_esc(nid)}</code> {_esc(_text(n.get("title")))}</span>'
             + (f'<span class="rq-owner">{_esc(owner)}</span>' if owner else "")
+            + f'<span class="rq-chain">{_esc(_t("queue_chain", n=chain.get(nid, 0)))}</span>'
             + f"{note_html}</a></li>"
         )
     body = f'<ul class="rq-grid">{"".join(items)}</ul>' if items else f'<p class="rq-empty">{_esc(_t("queue_empty"))}</p>'
@@ -615,6 +618,7 @@ _EXTRA_CSS = """
 .rq-title { display: block; margin: 5px 0 3px; font-weight: 700; font-size: 15px; line-height: 1.4; color: #0f172a; }
 .rq-title code { font-size: 13px; color: @muted@; margin-right: 2px; }
 .rq-owner { display: block; font-size: 13px; color: @muted@; }
+.rq-chain { display: block; font-size: 12px; color: @muted@; opacity: .8; }
 .rq-note { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.4; color: #92400e; }
 .rq-empty { margin: 0; color: @muted@; font-size: 14px; }
 details.panel > summary { cursor: pointer; list-style: none; }
@@ -1719,7 +1723,8 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
     ready_items = []
     for x in info["ready_tasks"]:
         pipe = info["pipelined_ready"].get(x)
-        ready_items.append(f"`{x}`(겹침:{','.join(pipe)})" if pipe else f"`{x}`")
+        extra = f"뒤 사슬 {info['ready_chain'][x]}" + (f", 겹침:{','.join(pipe)}" if pipe else "")
+        ready_items.append(f"`{x}`({extra})")
     ready_cell = ", ".join(ready_items) or "없음"
 
     lines += [
