@@ -451,6 +451,13 @@ deliberate or documented rather than fixed.
   `<name>.log`) is read as one longer name. Most such names are unknown to the
   database and pass; a name covered by one of the database's prefix rules is
   still recognised.
+- A bare name that only a prefix pattern finds, that the database does not list
+  and that has no version digit is not reported as unknown. Product, tool and
+  repository names share the model prefixes (`claude-code`, `gemini-cli`,
+  `owner/claude-skills`); every model the database lists without a digit is
+  listed, so it is still judged, and a name given through a model setting or
+  flag is still named. The cost: a new model whose id has no digit, written only
+  as a bare name, is not named until the database lists it.
 - Code given to an interpreter (`python -c`, `node -e`, `perl -ne`,
   `python - <<EOF`) is judged like code in a file, so a bare name blocks even
   inside `print(...)` or a search pattern.
