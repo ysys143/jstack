@@ -27,6 +27,11 @@ export interface SuiteOptions {
    * this runner as a fixture do not inherit the caller's mode.
    */
   deferFloorParity?: boolean;
+  /**
+   * Waits for a suite's optional checkers. Its environment reaches only that
+   * suite; an `unmeasured` reason fails the suite without running it.
+   */
+  prepare?: (label: string) => Promise<{ env?: NodeJS.ProcessEnv; unmeasured?: string } | undefined>;
 }
 
 interface RunEnvironment { nodeVersion: string; platform: string; architecture: string }
@@ -367,6 +372,8 @@ export async function runSuitesConcurrent(options: SuiteOptions, concurrency = 4
         let box = '';
         let output = '', failed = false, copyMs = 0, runMs = 0, cleanupMs = 0, status: number | null = 2;
         try {
+          const preparation = await options.prepare?.(label);
+          if (preparation?.unmeasured) throw new Error(`not measured: ${preparation.unmeasured}`);
           box = mkdtempSync(join(tmpdir(), 'jstack-suite-worker-'));
           const copy = join(box, 'jstack'), logs = join(box, 'evidence');
           mkdirSync(logs, { recursive: true });
@@ -377,7 +384,7 @@ export async function runSuitesConcurrent(options: SuiteOptions, concurrency = 4
           const result = await new Promise<{ status: number | null; output: string }>(resolveResult => {
             const selector = label.startsWith('skills/') ? basename(label) : label;
             const args = [join(copy, 'scripts/run_suites.js'), CHILD_FLAG, selector];
-            const child = spawn(process.execPath, args, { cwd: copy, env: { ...childIdentityEnv, JSTACK_RUNTIME_ROOT: copy, JSTACK_SUITE_EVIDENCE_DIR: logs, JSTACK_DELETION_TIMING_DIR: deletionTimingDir }, windowsHide: true });
+            const child = spawn(process.execPath, args, { cwd: copy, env: { ...childIdentityEnv, ...preparation?.env, JSTACK_RUNTIME_ROOT: copy, JSTACK_SUITE_EVIDENCE_DIR: logs, JSTACK_DELETION_TIMING_DIR: deletionTimingDir }, windowsHide: true });
             let text = '', bytes = 0, overflow = false;
             const receive = (data: Buffer) => {
               bytes += data.length;

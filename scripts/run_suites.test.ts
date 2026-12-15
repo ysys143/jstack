@@ -285,3 +285,19 @@ console.log(fs.existsSync(process.env.JSTACK_RELEASE)?'1/1 passed':'0/1 passed')
   assert.deepEqual(partial?.suites.map((row: { label: string }) => row.label), ['skills/a']);
   assert.equal(JSON.parse(readFileSync(join(evidence, 'timings.json'), 'utf8')).complete, true);
 });
+
+test('prepared environments reach only their suite and an unmeasured suite fails without running', async t => {
+  const { root, base } = fixture(t);
+  put(root, 'contracts/ts-migration/deletion-floors.json', '{"floors":{"skills/a":0,"skills/b":0,"skills/c":0}}');
+  installWorkerLauncher(root);
+  installMetaCheckers(root);
+  const seen = join(base, 'seen.txt'), ran = join(base, 'ran.txt');
+  for (const name of ['a', 'b', 'c']) put(root, `skills/${name}/tests/run.js`, `import fs from 'node:fs';fs.appendFileSync(${JSON.stringify(ran)},'${name}\\n');fs.appendFileSync(${JSON.stringify(seen)},'${name}='+(process.env.JSTACK_SPECIALIST_HOME??'unset')+'\\n');console.log('1/1 passed');`);
+  const prepare = async (label: string) => label === 'skills/a' ? { env: { JSTACK_SPECIALIST_HOME: '/disposable' } } : label === 'skills/c' ? { unmeasured: 'the deck optional environment is missing; uv failed' } : undefined;
+  const evidence = join(base, 'evidence');
+  assert.equal(await runSuitesConcurrent({ root, evidence, prepare }, 2), 1);
+  assert.deepEqual(readFileSync(seen, 'utf8').trim().split('\n').sort(), ['a=/disposable', 'b=unset']);
+  assert.equal(readFileSync(ran, 'utf8').includes('c'), false);
+  assert.match(readFileSync(join(evidence, 'c.out'), 'utf8'), /\[FAIL\].*not measured: the deck optional environment is missing; uv failed/);
+  assert.equal(JSON.parse(readFileSync(join(evidence, 'timings.json'), 'utf8')).suites.find((row: { label: string }) => row.label === 'skills/c').failed, true);
+});
