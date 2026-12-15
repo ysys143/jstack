@@ -651,7 +651,7 @@ def compute_ready(
 ) -> dict[str, Any]:
     """Compute ready tasks, ready gates, resource-blocked ready tasks, and mutual conflicts.
     `ready_tasks` and `ready_gates` are ranked by `ready_chain` (unfinished successors on the
-    longest chain each card releases), longest first, ties in topological + WBS order.
+    longest chain each card releases), longest first, then the earlier wave, then topological + WBS order.
     Cards with a recorded `waits_on` go last. Waves never gate or reorder this list."""
     nodes = data.get("nodes") or []
     by_id = {n["id"]: n for n in nodes}
@@ -724,8 +724,11 @@ def compute_ready(
                 pipelined_ready[nid] = piped
 
     ready_chain = {nid: max(rem_len[nid] - 1, 0) for nid in [*ready_tasks, *ready_gates]}
-    def rank(nid: str) -> tuple[int, int]:
-        return (1 if by_id[nid].get("waits_on") else 0, -ready_chain[nid])
+    # Ties: the earlier wave first (stored `plan_wave`, else the computed display wave); no wave goes last.
+    wave_of = compute_wave_plan(data)["wave_of"] if ready_chain else {}
+
+    def rank(nid: str) -> tuple[int, int, int]:
+        return (1 if by_id[nid].get("waits_on") else 0, -ready_chain[nid], wave_of.get(nid, 10**9))
 
     ready_tasks.sort(key=rank)
     ready_gates.sort(key=rank)
@@ -1946,7 +1949,7 @@ def cmd_ready(args: argparse.Namespace) -> int:
         print(json.dumps(r, ensure_ascii=False, indent=2))
     else:
         for nid in r["ready_tasks"] + r["ready_gates"]:
-            print(f"{nid}\t뒤 사슬 {r['ready_chain'][nid]}")
+            print(f"{nid}\t뒤 사슬 {r['ready_chain'][nid]}" if args.chain else nid)
     return 0
 
 
@@ -2224,6 +2227,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rd = sub.add_parser("ready", help="즉시 실행 가능한 잎 노드 출력")
     p_rd.add_argument("file")
     p_rd.add_argument("--json", action="store_true")
+    p_rd.add_argument("--chain", action="store_true", help="ID 뒤에 탭과 '뒤 사슬 N'(남은 사슬 길이)을 붙여 출력")
     p_rd.add_argument("--phase", help="쉼표로 구분한 단계(phase) 값. 해당 단계 노드만 출력 (예: S 또는 S,M1)")
     p_rd.set_defaults(func=cmd_ready)
 

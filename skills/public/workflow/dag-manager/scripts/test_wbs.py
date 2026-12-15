@@ -680,7 +680,7 @@ q = "ship?"
             r = subprocess.run([sys.executable, "-I", str(Path(wbs.__file__)), "ready", str(out), "--phase", "S"],
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertEqual([ln.split("\t")[0] for ln in r.stdout.splitlines()], ["1.1"])
+            self.assertEqual(r.stdout.split(), ["1.1"])
 
 
 NOW = "2026-12-08 12:00"
@@ -1254,7 +1254,8 @@ class ReadyRankingTest(unittest.TestCase):
         self.assertEqual([x for x in old if x in r["ready_tasks"]], ["B", "D", "A"])
         durations = {"A": 1, "B": 5, "C": 10, "D": 5}
         # Old rule: B and D first, 16. New rule: A first, 15. The issue's 11 also needs C before D once
-        # A is done; both then have chain 0, and a card-count rule without durations cannot tell them apart.
+        # A is done; both then have chain 0, and a card-count rule without durations cannot pick C before D
+        # (known limit, documented in references/schema-and-cli.md).
         self.assertEqual(self.two_worker_makespan(d, durations, rank=False), 16)
         self.assertEqual(self.two_worker_makespan(d, durations, rank=True), 15)
 
@@ -1263,6 +1264,24 @@ class ReadyRankingTest(unittest.TestCase):
         self.assertEqual(wbs.compute_ready(d)["ready_tasks"], ["P", "R", "Q"])
         flat = plan_doc(card("z"), card("y"), card("x"))
         self.assertEqual(wbs.compute_ready(flat)["ready_tasks"], ["z", "y", "x"])
+
+    def test_equal_chains_follow_the_earlier_wave(self) -> None:
+        # Stored plan: the current-wave card beats a later-wave card that comes first in WBS order.
+        d = plan_doc(card("L", plan_wave=2), card("E", plan_wave=0), card("M", plan_wave=1), current_wave=0)
+        self.assertEqual(wbs.compute_ready(d)["ready_tasks"], ["E", "M", "L"])
+        # Partial plan: an unstored card uses its computed display wave.
+        part = plan_doc(card("L", plan_wave=3), card("N"), current_wave=0)
+        self.assertEqual(wbs.compute_wave_plan(part)["wave_of"]["N"], 0)
+        self.assertEqual(wbs.compute_ready(part)["ready_tasks"], ["N", "L"])
+        # No stored plan: computed waves still break ties, and a held card with no wave goes last.
+        free = plan_doc(card("X"), card("Y"), card("Z", after=("X",)), card("H", hold=True))
+        self.assertFalse(wbs.compute_wave_plan(free)["stored"])
+        r = wbs.compute_ready(free)
+        self.assertEqual(set(r["ready_tasks"]), {"X", "Y", "H"})
+        self.assertEqual(r["ready_tasks"][-1], "H")
+        # Chain length still beats wave.
+        d2 = plan_doc(card("A", plan_wave=0), card("B", plan_wave=4), card("B1", after=("B",), plan_wave=5), current_wave=0)
+        self.assertEqual(wbs.compute_ready(d2)["ready_tasks"], ["B", "A"])
 
     def test_finished_and_cancelled_cards_do_not_count(self) -> None:
         d = plan_doc(
@@ -1324,7 +1343,10 @@ class ReadyRankingTest(unittest.TestCase):
             run = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPT_DIR / "wbs.py"), *a], capture_output=True, text=True)
             text = run("ready", str(path))
             self.assertEqual(text.returncode, 0, text.stderr)
-            self.assertEqual(text.stdout.splitlines(), ["A\t뒤 사슬 1", "B\t뒤 사슬 0", "D\t뒤 사슬 0"])
+            # Default output keeps one ID per line; only the order changed.
+            self.assertEqual(text.stdout.splitlines(), ["A", "B", "D"])
+            chained = run("ready", str(path), "--chain")
+            self.assertEqual(chained.stdout.splitlines(), ["A\t뒤 사슬 1", "B\t뒤 사슬 0", "D\t뒤 사슬 0"])
             js = json.loads(run("ready", str(path), "--json").stdout)
             self.assertEqual(js["ready_tasks"], ["A", "B", "D"])
             self.assertEqual(js["ready_chain"], {"A": 1, "B": 0, "D": 0})
@@ -2188,7 +2210,8 @@ class ViewDesignTest(unittest.TestCase):
         topo = info["order"]
         chain = info["ready_chain"]
         waiting = {x for x in ids if doc_by_id(doc)[x].get("waits_on")}
-        self.assertEqual(ids, sorted(ids, key=lambda x: (x in waiting, -chain[x], topo.index(x))))
+        wave = info["plan"]["wave_of"]
+        self.assertEqual(ids, sorted(ids, key=lambda x: (x in waiting, -chain[x], wave.get(x, 10**9), topo.index(x))))
         self.assertEqual([x for x in ids if x in info["ready_tasks"]], info["ready_tasks"])
         for nid in ids:
             self.assertIn(f'<span class="rq-chain">{T["queue_chain"].format(n=chain[nid])}</span>', queue)
