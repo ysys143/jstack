@@ -15,7 +15,11 @@
   Gemini 3.8 and earlier model (including the whole 3.8 and 3.1 lines) is now deprecated
   and blocked, with patterns for their dated and variant ids. Provider retirements are
   applied: `gemini-4-argon`, the Kimi K2 series, and OpenAI's announced shutdowns. The
-  check now reads Kimi ids with a suffix such as `kimi-k3.1-pro`.
+  check now reads Kimi ids with a suffix such as `kimi-k3.1-pro`. Gemini models after 3.8
+  use the new naming (`gemini-4-<line>` and product names such as `gemini-nano-banana-<n>`,
+  `gemini-embedding-<n>`, `gemini-omni-<v>-flash`, `gemini-transcribe-<n>`); those are
+  current, the old `gemini-<major.minor>-…` names are deprecated, and the old-name
+  patterns do not match the new names.
 
 ## 0.0.11 — 2026-12-08
 

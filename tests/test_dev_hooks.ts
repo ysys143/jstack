@@ -208,6 +208,30 @@ test_the_latest_gemini_passes():any{
 this.assertEqual(run_hook("check_model_versions.js", write("m = \"gemini-4-carbon\"")).returncode, 0);
 this.assertEqual(run_hook("check_model_versions.js", write("m = \"gemini-3.8-flash\"")).returncode, 1);
 }
+test_the_gemini_four_naming_is_read_as_models():any{
+// From gemini-4 on, Google names models by line (carbon, neon, hydrogen, live) or product (nano-banana, embedding, omni, transcribe).
+for (const name of ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-live", "gemini-4-live-translate", "gemini-nano-banana-3", "gemini-nano-banana-2.1", "gemini-embedding-2", "gemini-omni-1.2-flash", "gemini-transcribe-1", "gemini-transcribe-live-1"]) {
+const result=run_hook("check_model_versions.js", write(`m = "${name}"`));
+this.assertEqual(result.returncode, 0, name);
+this.assertEqual((result.stdout + result.stderr).includes("UNKNOWN"), false, name);
+this.assertEqual((result.stdout + result.stderr).includes("DEPRECATED"), false, name);
+}
+// A suffix on a new-scheme name is not mistaken for the old scheme: it is reported as unknown, not deprecated.
+const suffixed=run_hook("check_model_versions.js", write(`m = "gemini-4-carbon-preview"`));
+this.assertEqual(suffixed.returncode, 0);
+this.assertIn("gemini-4-carbon-preview", (suffixed.stdout + suffixed.stderr));
+this.assertEqual((suffixed.stdout + suffixed.stderr).includes("DEPRECATED"), false);
+// A current name produces no output, so prove each name shape is extracted: an unseen version of it is named as unknown.
+for (const name of ["gemini-nano-banana-9", "gemini-embedding-9", "gemini-omni-9.9-flash", "gemini-transcribe-9", "gemini-9-carbon"]) {
+const result=run_hook("check_model_versions.js", write(`m = "${name}"`));
+this.assertEqual(result.returncode, 0, name);
+this.assertIn(`\`${name}\` is not in the model database`, (result.stdout + result.stderr));
+}
+// A retired new-scheme name and old-scheme names, listed or only matched by pattern, still block.
+for (const name of ["gemini-4-argon", "gemini-omni-1.1-flash", "gemini-embedding-001", "gemini-3.8-flash-lite-tts", "gemini-3.8-live-extended-thinking", "gemini-3.1-flash-image-preview-2", "gemini-2.0-pro-exp"]) {
+this.assertEqual(run_hook("check_model_versions.js", write(`m = "${name}"`)).returncode, 1, name);
+}
+}
 test_an_unknown_model_is_named():any{
 let result:any;
 (result=run_hook("check_model_versions.js", write("m = \"claude-made-up-9-9\"")));
@@ -764,6 +788,7 @@ test('TestTheEmojiBlockNamesAnExistingSupportFile.test_an_installed_payload_neve
 test('TestTheModelCheckerStillJudges.test_a_retired_model_is_blocked',()=>{const c=new TestTheModelCheckerStillJudges();c.test_a_retired_model_is_blocked();});
 test('TestTheModelCheckerStillJudges.test_the_five_five_boundary_holds',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_five_five_boundary_holds();});
 test('TestTheModelCheckerStillJudges.test_the_latest_gemini_passes',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_latest_gemini_passes();});
+test('TestTheModelCheckerStillJudges.test_the_gemini_four_naming_is_read_as_models',()=>{const c=new TestTheModelCheckerStillJudges();c.test_the_gemini_four_naming_is_read_as_models();});
 test('TestTheModelCheckerStillJudges.test_an_unknown_model_is_named',()=>{const c=new TestTheModelCheckerStillJudges();c.test_an_unknown_model_is_named();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_markdown_document_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_markdown_document_warns_without_blocking();});
 test('TestModelFindingsInDocumentsAreAdvisory.test_a_file_outside_the_project_warns_without_blocking',()=>{const c=new TestModelFindingsInDocumentsAreAdvisory();c.test_a_file_outside_the_project_warns_without_blocking();});

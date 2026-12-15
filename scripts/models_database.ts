@@ -534,6 +534,153 @@ export const CURRENT_MODELS: Record<string, ModelInfo> = {
         "cost_tier": null,
         "warn_only": false,
         "newer_version": null
+    },
+    "gemini-4-live": {
+        "name": "gemini-4-live",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "live-audio"
+        ],
+        "context_window": 128000,
+        "use_case": "Gemini 4 Live real-time audio (Live API only)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-4-live-translate": {
+        "name": "gemini-4-live-translate",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "live-translation"
+        ],
+        "context_window": 16000,
+        "use_case": "Gemini 4 Live Translate speech-to-speech (Live API only)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-transcribe-1": {
+        "name": "gemini-transcribe-1",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Transcribe 1 pre-recorded audio transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-transcribe-live-1": {
+        "name": "gemini-transcribe-live-1",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "speech-to-text"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Transcribe Live 1 streaming transcription",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-embedding-2": {
+        "name": "gemini-embedding-2",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "embedding"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Embedding 2 multimodal embeddings",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-omni-1.2-flash": {
+        "name": "gemini-omni-1.2-flash",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": [
+            "video-generation"
+        ],
+        "context_window": null,
+        "use_case": "Gemini Omni Flash video generation and editing",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-decision-1": {
+        "name": "gemini-decision-1",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini Decision 1 calibrated decisions via the Decisions API",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-robotics-er-2-preview": {
+        "name": "gemini-robotics-er-2-preview",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini Robotics ER 2 embodied reasoning (preview)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
+    },
+    "gemini-robotics-er-2-streaming-preview": {
+        "name": "gemini-robotics-er-2-streaming-preview",
+        "status": "current",
+        "provider": "Google",
+        "deprecated_date": null,
+        "replacement": null,
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": "Gemini Robotics ER 2 streaming (preview)",
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": null
     }
 };
 export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
@@ -1052,7 +1199,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-nano-banana-2.1",
+        "replacement": "gemini-nano-banana-3",
         "alternative": "Nano Banana 1 shut down Jan 15 2026. Use Nano Banana 2 (gemini-3.1-flash-image-preview)",
         "tier": null,
         "capabilities": null,
@@ -1060,14 +1207,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": "gemini-nano-banana-2.1"
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.5-flash-preview-image-generation": {
         "name": "gemini-2.5-flash-preview-image-generation",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-nano-banana-2.1",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1075,14 +1222,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": "gemini-nano-banana-2.1"
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.5-flash-image": {
         "name": "gemini-2.5-flash-image",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-nano-banana-2.1",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1090,14 +1237,14 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": "gemini-nano-banana-2.1"
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.5-pro-preview-image-generation": {
         "name": "gemini-2.5-pro-preview-image-generation",
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-01-15",
-        "replacement": "gemini-nano-banana-2.1",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -1105,7 +1252,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": "gemini-nano-banana-2.1"
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-3-pro-preview": {
         "name": "gemini-3-pro-preview",
@@ -1127,7 +1274,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-03-09",
-        "replacement": "gemini-nano-banana-2.1",
+        "replacement": "gemini-nano-banana-3",
         "alternative": "Nano Banana Pro shut down March 9 2026. Use Nano Banana 2 (gemini-3.1-flash-image-preview)",
         "tier": null,
         "capabilities": null,
@@ -1135,7 +1282,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": null,
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": "gemini-nano-banana-2.1"
+        "newer_version": "gemini-nano-banana-3"
     },
     "deepseek-chat": {
         "name": "deepseek-chat",
@@ -1976,7 +2123,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": "2026-06-25",
-        "replacement": "gemini-nano-banana-2.1",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": "balanced",
         "capabilities": [
@@ -1988,7 +2135,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Nano Banana 2 — SOTA image generation, 4K output (Feb 2026)",
         "cost_tier": "medium",
         "warn_only": false,
-        "newer_version": "gemini-nano-banana-2.1"
+        "newer_version": "gemini-nano-banana-3"
     },
     "gemini-2.0-flash": {
         "name": "gemini-2.0-flash",
@@ -2618,7 +2765,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "status": "deprecated",
         "provider": "Google",
         "deprecated_date": null,
-        "replacement": "gemini-nano-banana-2.1",
+        "replacement": "gemini-nano-banana-3",
         "alternative": null,
         "tier": null,
         "capabilities": null,
@@ -2626,7 +2773,7 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "use_case": "Nano Banana 2 image generation",
         "cost_tier": null,
         "warn_only": false,
-        "newer_version": "gemini-nano-banana-2.1"
+        "newer_version": "gemini-nano-banana-3"
     },
     "qwen3.8-max": {
         "name": "qwen3.8-max",
@@ -2702,6 +2849,111 @@ export const DEPRECATED_MODELS: Record<string, ModelInfo> = {
         "cost_tier": "medium",
         "warn_only": false,
         "newer_version": "glm-5.4"
+    },
+    "gemini-embedding-001": {
+        "name": "gemini-embedding-001",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2028-05-14",
+        "replacement": "gemini-embedding-2",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-embedding-2"
+    },
+    "gemini-embedding-2-preview": {
+        "name": "gemini-embedding-2-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-11-06",
+        "replacement": "gemini-embedding-2",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-embedding-2"
+    },
+    "gemini-omni-1.1-flash": {
+        "name": "gemini-omni-1.1-flash",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-12-10",
+        "replacement": "gemini-omni-1.2-flash",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-omni-1.2-flash"
+    },
+    "gemini-omni-flash-preview": {
+        "name": "gemini-omni-flash-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-10-22",
+        "replacement": "gemini-omni-1.2-flash",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-omni-1.2-flash"
+    },
+    "gemini-robotics-er-1.6-preview": {
+        "name": "gemini-robotics-er-1.6-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-08-31",
+        "replacement": "gemini-robotics-er-2-preview",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-robotics-er-2-preview"
+    },
+    "gemini-robotics-er-1.5-preview": {
+        "name": "gemini-robotics-er-1.5-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2026-04-30",
+        "replacement": "gemini-robotics-er-2-preview",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-robotics-er-2-preview"
+    },
+    "gemini-live-2.5-flash-preview": {
+        "name": "gemini-live-2.5-flash-preview",
+        "status": "deprecated",
+        "provider": "Google",
+        "deprecated_date": "2025-12-09",
+        "replacement": "gemini-4-live",
+        "alternative": null,
+        "tier": null,
+        "capabilities": null,
+        "context_window": null,
+        "use_case": null,
+        "cost_tier": null,
+        "warn_only": false,
+        "newer_version": "gemini-4-live"
     }
 };
 export const DEPRECATED_PATTERNS: [
@@ -2722,7 +2974,12 @@ export const DEPRECATED_PATTERNS: [
     [new RegExp("^(?:o[1-4](?:-|$))"), "gpt-6.2-sol", "OpenAI"],
     [new RegExp("^(?:gpt-6(?:\\.[0-2])?-astra(?:-|$))"), "gpt-6.3-astra", "OpenAI"],
     [new RegExp("^(?:gpt-6(?:\\.[01])?-sol(?:-|$))"), "gpt-6.2-sol", "OpenAI"],
-    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*image)"), "gemini-nano-banana-2.1", "Google"],
+    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*image)"), "gemini-nano-banana-3", "Google"],
+    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*translate)"), "gemini-4-live-translate", "Google"],
+    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-transcribe-live)"), "gemini-transcribe-live-1", "Google"],
+    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-transcribe)"), "gemini-transcribe-1", "Google"],
+    [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*(?:live|native-audio))"), "gemini-4-live", "Google"],
+    [new RegExp("^(?:gemini-live-[0-3](?:\\.\\d+)?-)"), "gemini-4-live", "Google"],
     [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-.*pro)"), "gemini-4-carbon", "Google"],
     [new RegExp("^(?:gemini-[0-3](?:\\.\\d+)?-)"), "gemini-4-hydrogen", "Google"],
     [new RegExp("^(?:deepseek-v3(?:\\.\\d+)?)"), "deepseek-v4-pro", "DeepSeek"],
