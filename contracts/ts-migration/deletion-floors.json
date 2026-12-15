@@ -37,7 +37,7 @@
     "skills/plan": 11,
     "skills/proof": 6,
     "skills/prune": 5,
-    "skills/react": 7,
+    "skills/language-runbook": 16,
     "skills/recall": 9,
     "skills/reframe": 3,
     "skills/in-your-own-words": 3,
@@ -50,7 +50,6 @@
     "skills/statechart": 2,
     "skills/tdd": 16,
     "skills/team": 11,
-    "skills/typescript-best-practices": 4,
     "skills/ui": 37,
     "skills/upstream": 3,
     "skills/verify": 37,
@@ -189,12 +188,6 @@
       "baselineRecords": 6,
       "nativeRecords": 8,
       "reason": "NOTICE and LICENSE.slopslap each have a provenance contract."
-    },
-    {
-      "suite": "skills/react",
-      "baselineRecords": 6,
-      "nativeRecords": 7,
-      "reason": "LICENSE.vercel-agent-skills records the upstream MIT declaration and has its own provenance contract."
     },
     {
       "suite": "skills/research",

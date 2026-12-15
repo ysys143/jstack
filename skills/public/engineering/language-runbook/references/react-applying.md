@@ -1,6 +1,6 @@
 # Applying the rules
 
-`SKILL.md` determines which prefixes to read. This document describes what to do after reading them. All 78 rules are verbatim Vercel sources (`NOTICE`); this procedure is local.
+`runbooks/react.md` determines which prefixes to read. This document describes what to do after reading them. All 78 rules are verbatim Vercel sources (`NOTICE`); this procedure is local.
 
 ## Sequence: inventory, fix, measure again
 
@@ -28,7 +28,7 @@ Deleting code is the cheapest way to satisfy a rule, but it evades the review. U
 
 ## Do not count non-applicable rules as failures
 
-**When the project does not use Next.js, its ten rules are out of scope.** They are not incorrect. `SKILL.md`, `NOTICE`, and the contract suite reconcile this list with the files. Conversely, the 14 `js-` rules apply without React.
+**When the project does not use Next.js, its ten rules are out of scope.** They are not incorrect. `runbooks/react.md`, `NOTICE`, and the contract suite reconcile this list with the files. Conversely, the 14 `js-` rules apply without React.
 
 State the population in the report, for example: "68 of 78 rules applied; 10 out of scope because Next.js is not used." Without a denominator, ten violations and ten non-applicable rules look identical.
 

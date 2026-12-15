@@ -1,0 +1,121 @@
+# NOTICE — language-runbook
+
+This skill holds content from three origins. Each part below keeps its own record.
+
+| Part | Origin | License |
+|---|---|---|
+| `rules/` (78 files) and `runbooks/react.md` | Vercel `vercel-labs/agent-skills` at `063bee9`; moved from `react-performance` | MIT, declared upstream (`LICENSE.vercel-agent-skills`) |
+| `runbooks/typescript.md`, `references/typescript-patterns.md` | Adapted from pstack (MIT) at `4dd1d05`; moved from `typescript-best-practices` | MIT (text below) |
+| `SKILL.md`, `runbooks/java.md`, `runbooks/spring.md`, `runbooks/python.md`, `runbooks/fastapi.md`, `runbooks/rust.md`, `runbooks/c.md`, `tests/` | Written in this repository; no external skill text copied. Each rule cites its primary source | The repository license |
+
+## Vercel React rules (`rules/`, `runbooks/react.md`)
+
+This part moved from the `react-performance` skill on 2026-12-15. Rule bytes, `LICENSE.vercel-agent-skills` and `UPSTREAM.sha256` moved unchanged; only the paths below changed.
+
+**Vercel authored all 78 rules in this skill.** We authored only `runbooks/react.md`, `references/react-applying.md`, `rules/_sections.md`, and `tests/`.
+
+### Source
+
+| Item | Value |
+|---|---|
+| Inspiration and original | **Vercel** — <https://github.com/vercel-labs/agent-skills> |
+| Version | commit `063bee9` (2026-08-28) |
+| License | **MIT**, declared in the upstream README and skill frontmatter; the repository has no `LICENSE` file (`LICENSE.vercel-agent-skills`) |
+| Imported skills | `skills/react-best-practices` (70 rules) and `skills/composition-patterns` (8 rules) |
+| Byte binding | `UPSTREAM.sha256` (78 unaltered entries) |
+
+Upstream declares MIT in prose only. `LICENSE.vercel-agent-skills` records that declaration with the MIT terms; update this table if upstream adds a license file.
+
+### Four local changes
+
+**1. We combined two skills.** Upstream publishes performance rules as `react-best-practices` and authoring patterns as `composition-patterns`. Both govern React code and their prefixes do not overlap (`async-`, `bundle-`, and so on versus `architecture-`, `state-`, and so on). Combining them avoids paying for two persistent skill descriptions in every session.
+
+**2. We authored `rules/_sections.md`.** Both upstream skills have independently numbered section files. Keeping both would create two ordering authorities. We merged them into a twelve-section table, so this file is absent from `UPSTREAM.sha256`.
+
+**3. We omitted `_template.md`.** Upstream uses it to write new rules. We import rules rather than author them, and can fetch the template if that changes.
+
+**4. We omitted `AGENTS.md`, `README.md`, and `metadata.json`.** Those are upstream packaging. Our manifest and `runbooks/react.md` fill that role.
+
+### Rule content is unaltered
+
+All 78 files preserve upstream bytes and `UPSTREAM.sha256` enforces that. Six Vercel mentions remain because inspection found only context: one Fluid Compute note and two blog citations. Platform-independent rules such as LRU caching, function-result memoization, and barrel imports do not justify breaking source fidelity.
+
+### Known coupling: ten Next.js rules
+
+Ten of the 78 rules assume Next.js:
+
+- `server-hoist-static-io`
+- `server-after-nonblocking`
+- `server-cache-react`
+- `server-auth-actions`
+- `bundle-dynamic-imports`
+- `bundle-analyzable-paths`
+- `bundle-barrel-imports`
+- `bundle-defer-third-party`
+- `rendering-script-defer-async`
+- `rendering-hydration-suppress-warning`
+
+When Next.js is absent, these ten rules are out of scope. The routing table in `runbooks/react.md` records the same fact, and the contract suite reconciles this list with the files. The fourteen `js-` rules are plain JavaScript performance rules and do not require React.
+
+### Upstream drift
+
+React and Next rules age with framework versions. Update them through the `upstream` skill: fetch again, diff against `UPSTREAM.sha256`, reapply the four local decisions above, then update the version and manifest together.
+
+## TypeScript runbook (`runbooks/typescript.md`)
+
+This part moved from the `typescript-best-practices` skill on 2026-12-15 without rewording; only file paths and the name of the React neighbour changed.
+
+### Adapted content
+
+`typescript-best-practices` is adapted from pstack (MIT), the Cursor plugin by Lauren Tan. It is a jstack-native rewrite, not a pinned copy: no upstream file is stored in this directory, and the text is written in jstack's own words.
+
+| Field | Value |
+|---|---|
+| Upstream | https://github.com/cursor/plugins (pstack 0.15.36) |
+| Pinned commit | 4dd1d05818d19792e7cd6e818f1667f95f7e1dbe |
+| Upstream paths | see the list below |
+| License | MIT (full text below) |
+
+Upstream paths, relative to `pstack/` in the upstream repository:
+
+- `skills/typescript-best-practices/SKILL.md`
+- `skills/typescript-best-practices/references/patterns.md`
+- `skills/principle-boundary-discipline/SKILL.md`
+- `skills/principle-type-system-discipline/SKILL.md`
+
+### What changed
+
+- Rewrote the rule table and the examples. The examples use a small task runner and cases from code like jstack's runtime (a persisted JSON file, a config parse), not the upstream examples.
+- Absorbed `principle-boundary-discipline` as the Boundary discipline section and `principle-type-system-discipline` into the rule table; the links to the pstack principle skills are gone.
+- Dropped the `paths:` frontmatter key (no jstack skill uses it) and the Cursor `disable-model-invocation` key; the trigger is stated in the description.
+- Dropped the structured-telemetry rule: jstack command-line tools print to standard output on purpose.
+- Reworded the schema rule for a repository with no schema library (jstack's runtime has none): one parse function per boundary, and no new dependency for one guard. The cast-free parse example is new.
+- Reduced the testing row to a pointer to the `test-driven-development` skill.
+
+### Added by jstack
+
+- `runbooks/typescript.md` (formerly `SKILL.md`), `references/typescript-patterns.md` (formerly `references/patterns.md`), this NOTICE part, and `tests/`.
+
+### License text
+
+MIT License
+
+Copyright (c) 2026 Lauren Tan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

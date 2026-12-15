@@ -334,13 +334,13 @@
             "skills/composition-patterns/rules"
           ],
           "localPaths": [
-            "skills/public/engineering/react-performance/rules"
+            "skills/public/engineering/language-runbook/rules"
           ],
           "pinRecordedIn": {
-            "file": "skills/public/engineering/react-performance/UPSTREAM.sha256",
+            "file": "skills/public/engineering/language-runbook/UPSTREAM.sha256",
             "form": "short7"
           },
-          "ownerSkill": "react-performance",
+          "ownerSkill": "language-runbook",
           "notes": [
             "Do not treat a missing upstream license as an implicit grant."
           ]
@@ -1254,13 +1254,14 @@
             "pstack/skills/principle-type-system-discipline"
           ],
           "localPaths": [
-            "skills/public/engineering/typescript-best-practices"
+            "skills/public/engineering/language-runbook/runbooks/typescript.md",
+            "skills/public/engineering/language-runbook/references/typescript-patterns.md"
           ],
           "pinRecordedIn": {
-            "file": "skills/public/engineering/typescript-best-practices/NOTICE",
+            "file": "skills/public/engineering/language-runbook/NOTICE",
             "form": "full"
           },
-          "ownerSkill": "typescript-best-practices",
+          "ownerSkill": "language-runbook",
           "notes": [
             "Rewritten as a jstack-native skill; see its NOTICE for what changed."
           ]

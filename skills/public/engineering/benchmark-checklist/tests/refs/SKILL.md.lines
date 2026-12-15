@@ -1,4 +1,4 @@
-# blob:7733c2e23a10a897ed109590bde7ca3bc51d5cc4
+# blob:1adf5c519351adcb3ddf1ca5ec2e765303c5643a
 # Benchmark checklist — explain the number before you ship it
 A run can produce a number without measuring the work. This skill is the check
 you make before you report or act on a measured speedup, regression, throughput,
@@ -89,11 +89,11 @@ checks questions 4 and 7 without extra effort.
 ## Boundaries
 | Task | Owner |
 |---|---|
-| Rules for faster React and Next.js code | `react` skill |
+| Rules for faster React and Next.js code | `language-runbook` skill |
 | Slow validation, CI setup cost, or whether to keep a validation change | `verify` skill |
 | Deciding whether finished work is complete | `verify` skill |
-When `react-performance` tells you to measure before and after, run this
-checklist on that measurement.
+When the `language-runbook` React rules tell you to measure before and after,
+run this checklist on that measurement.
 ## Limits (stated)
 - This skill names the gaps in a measurement. It does not make a number true
 - It supplies no benchmark harness and installs no profiler. A question that

@@ -1,4 +1,4 @@
-# blob:0bbabcec6e4ba69137ed47d700b3e95e7496ac91
+# blob:3ba173af532ee2b9c6ad6478d84d61a592e6c97f
 # TypeScript best practices — let the compiler refuse the bad state
 These are rules for production TypeScript, written for code like jstack's own
 runtime: strict compiler settings, ES modules, Node built-ins, and few
@@ -25,7 +25,7 @@ after that.** Checking again deeper in adds noise and a false sense of safety.
 | Derive, do not duplicate | When a schema, protocol file, or generated type owns a shape, use `Pick`, `Omit`, `Parameters`, `ReturnType`, `Awaited`, or `typeof` instead of declaring a parallel interface |
 | Object arguments | Pass an object when a call has several arguments of the same type, so order cannot be mixed up. Skip it on hot paths such as parsers and tokenizers |
 | Real tests over mocks | Run the real thing when it runs locally; mock only what you cannot run. The procedure is in `test-driven-development` |
-Code examples for each rule are in `references/patterns.md`.
+Code examples for each rule are in `references/typescript-patterns.md`.
 ## Boundary discipline
 Validation, narrowing, and error handling belong at the system's edges: CLI
 arguments, config files, network responses, external APIs, and anything read
@@ -55,7 +55,7 @@ calls?* If so, extract it.
 | Writing the tests for a feature | `tdd` skill |
 | Restructuring existing code under test | `cleanup` skill |
 | Whether finished work is complete | `verify` skill |
-| React and Next.js performance rules | `react` skill |
+| React and Next.js performance rules | `react.md` runbook |
 ## Limits (stated)
 - These rules are judgments about type design. The compiler enforces a few of
 them; the rest depend on whoever reads the diff
@@ -63,3 +63,35 @@ them; the rest depend on whoever reads the diff
 brand convention, or a lint rule, follow it and do not introduce a second
 convention
 - Do not add a dependency for one guard
+## Project commands
+Read `package.json` `scripts` for `build`, `typecheck`, `lint` and `test`, and
+run them with the package manager its lockfile names: `pnpm-lock.yaml` for pnpm,
+`yarn.lock` for Yarn, `bun.lock` for Bun, otherwise npm. When no type check
+script exists, run `tsc --noEmit -p <tsconfig>`. Run type check, lint and tests
+before claiming done.
+## Rule IDs
+This runbook moved without rewording, so its rules keep the table form above.
+These are their stable IDs for user runbooks.
+| ID | Rule |
+|---|---|
+| `typescript.discriminated-unions` | Discriminated unions |
+| `typescript.branded-types` | Branded types |
+| `typescript.constructive-modeling` | Constructive modeling |
+| `typescript.simplest-total-type` | Simplest total type |
+| `typescript.unknown-over-any` | `unknown` over `any` |
+| `typescript.parse-then-trust` | Parse, then trust |
+| `typescript.no-as-casts` | No `as` casts |
+| `typescript.narrowing-order` | Narrowing order |
+| `typescript.honest-guards` | Honest guards |
+| `typescript.exhaustiveness` | Exhaustiveness |
+| `typescript.derive-not-duplicate` | Derive, do not duplicate |
+| `typescript.object-arguments` | Object arguments |
+| `typescript.real-tests-over-mocks` | Real tests over mocks |
+| `typescript.boundary-parse-at-entry` | Boundary discipline: parse where data crosses in |
+| `typescript.boundary-no-revalidation` | Boundary discipline: do not re-validate deep in a call chain |
+| `typescript.boundary-domain-surface` | Boundary discipline: expose domain concepts, not the boundary's shape |
+| `typescript.boundary-pure-core` | Boundary discipline: keep logic in pure functions and the shell thin |
+| `typescript.boundary-persisted-json` | Boundary discipline: persisted JSON is a boundary too |
+## Links
+- [TypeScript test procedure (test-driven-development)](../../tdd/langs/typescript.md)
+- [Lint rule setup (repository-setup)](../../setup/references/lint-setup.md)

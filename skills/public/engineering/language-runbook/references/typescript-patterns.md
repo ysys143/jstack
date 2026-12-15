@@ -1,6 +1,6 @@
 # TypeScript patterns
 
-One short example per rule in `SKILL.md`. The examples use a small task runner
+One short example per rule in `runbooks/typescript.md`. The examples use a small task runner
 so the shapes read the same in every section. Match the repository's existing
 names and conventions before you copy any of this.
 

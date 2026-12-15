@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "eligibleSourceRoots": {
-    "react": [
-      "skills/public/engineering/react-performance"
+    "language-runbook": [
+      "skills/public/engineering/language-runbook"
     ]
   },
   "ownerConsumers": {
@@ -30,7 +30,6 @@
     "create-formal-verification-skill": [],
     "maintain-formal-verification-skill": [],
     "benchmark-checklist": [],
-    "typescript-best-practices": [],
     "how": [],
     "create-verification-skill": [],
     "maintain-verification-skill": [],
@@ -43,7 +42,7 @@
     "plan": ["sdlc"],
     "proof": [],
     "prune": [],
-    "react": [],
+    "language-runbook": [],
     "recall": [],
     "reframe": [],
     "in-your-own-words": [],
@@ -86,7 +85,6 @@
     "create-formal-verification-skill": [],
     "maintain-formal-verification-skill": [],
     "benchmark-checklist": [],
-    "typescript-best-practices": [],
     "how": [],
     "create-verification-skill": [],
     "maintain-verification-skill": [],
@@ -99,7 +97,7 @@
     "plan": [],
     "proof": ["tests/test_work_commands.py"],
     "prune": [],
-    "react": [],
+    "language-runbook": [],
     "recall": ["tests/test_session_migration.py"],
     "reframe": [],
     "in-your-own-words": [],
