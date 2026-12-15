@@ -6242,6 +6242,22 @@
       "target": "skills/image/tests/run_tests.ts"
     },
     {
+      "source": "skills/public/workflow/in-your-own-words/NOTICE",
+      "target": "skills/in-your-own-words/NOTICE"
+    },
+    {
+      "source": "skills/public/workflow/in-your-own-words/SKILL.md",
+      "target": "skills/in-your-own-words/SKILL.md"
+    },
+    {
+      "source": "skills/public/workflow/in-your-own-words/tests/refs/SKILL.md.lines",
+      "target": "skills/in-your-own-words/tests/refs/SKILL.md.lines"
+    },
+    {
+      "source": "skills/public/workflow/in-your-own-words/tests/run_tests.ts",
+      "target": "skills/in-your-own-words/tests/run_tests.ts"
+    },
+    {
       "source": "skills/public/operations/issue-report/SKILL.md",
       "target": "skills/issue-report/SKILL.md"
     },
