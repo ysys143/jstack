@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.15 — 2026-12-16
+
 ### Added
 
 - dag-manager's progress board now says what to clear when nothing can start. When no card is
