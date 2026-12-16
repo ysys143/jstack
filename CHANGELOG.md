@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.14 — 2026-12-16
+
 ### Added
 
 - The spinner cat, a Claude Code mod (`hosts/claude/mods/spinner-cat`) that draws an ASCII cat
@@ -17,6 +19,15 @@
 - Claude Code's one hooks module is now `mods/loader`, which registers each mod jstack ships
   (`stack-viewer`, unchanged, and `spinner-cat`) from its own folder. `/dashboard-setup`
   keeps the `spinnerCat` key when it rewrites the dashboard config.
+
+### Fixed
+
+- The contract runner copies the frozen reference blobs through a temporary file and bounds each
+  git call of that step at 60 seconds, so a git that never answers fails the run with its name
+  instead of stalling it. One run had waited 54 minutes on `git hash-object --stdin`; its cause
+  is not known.
+- A test keeps the `--help` text's host roots and catalog hosts in step with the code.
+- The contract suite runner no longer blocks its own event loop while its meta-checks run.
 
 ## 0.0.13 — 2026-12-15
 
