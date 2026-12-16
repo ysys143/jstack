@@ -23,7 +23,7 @@ const DECLARED:Record<string,{command:string;record:string;per_file:Record<strin
 };
 /** jstack's own mods: the upstream a part was adapted from, its pin, the file with its license, and deletion floors. */
 const OWN:Record<string,{upstream:string;pin:string;license:string;per_file:Record<string,number>}>={
-  'spinner-cat':{upstream:'felix980131/taxi-horse',pin:'f6dfd7c',license:'LICENSE.taxi-horse',per_file:{'README.md':2,'NOTICE':2,'LICENSE.taxi-horse':1,'hooks/spinner-cat.tsx':3,'hooks/cat.tsx':2}},
+  'spinner-cat':{upstream:'felix980131/taxi-horse',pin:'f6dfd7c',license:'LICENSE.taxi-horse',per_file:{'README.md':2,'NOTICE':2,'LICENSE.taxi-horse':1,'hooks/spinner-cat.tsx':4,'hooks/cat.tsx':2}},
 };
 /** The one module Claude Code loads for jstack; it registers every other mod. */
 const LOADER='loader';
