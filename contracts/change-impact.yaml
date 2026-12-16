@@ -18,7 +18,8 @@ rules:
     message: "Contract edits must update the suite that measures them; otherwise new fields begin outside measurement."
   - id: hooks_change_requires_hook_suite
     when_changed:
-      - hooks/hooks.json
+      - hooks/claude-hooks.json
+      - hooks/codex-hooks.json
       - hooks/block_emoji.js
       - hooks/emoji-pattern.js
       - hooks/check_model_versions.js

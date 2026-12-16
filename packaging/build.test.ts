@@ -190,7 +190,6 @@ function launcherFixture(codexCommand = 'node "${CLAUDE_PLUGIN_ROOT}/hooks/link-
   const f = fixture();
   for (const dir of ['hosts/claude/bin', 'hosts/claude/hooks', 'hosts/codex/hooks']) mkdirSync(join(f.source, dir), { recursive: true });
   writeFileSync(join(f.source, 'hosts/claude/bin/jst'), '#!/bin/sh\n'); chmodSync(join(f.source, 'hosts/claude/bin/jst'), 0o755);
-  writeJson(join(f.source, 'hosts/claude/hooks/hooks.json'), { hooks: {} });
   writeFileSync(join(f.source, 'hosts/codex/hooks/link-jst.ts'), 'export const linked: boolean = true;\n');
   writeFileSync(join(f.source, 'hosts/claude/hooks/jst-path.ts'), 'export const persisted: boolean = true;\n');
   writeJson(join(f.source, 'hosts/claude/hooks/claude-hooks.json'), { hooks: { SessionStart: [{ matcher: '', hooks: [{ type: 'command', command: claudeCommand }] }] } });
@@ -206,8 +205,9 @@ test('the payload launcher keeps its execute bit, the root has no bin/, and Code
     assert.equal(checkPackage(f.output).passed, true);
     assert.equal(existsSync(join(f.output, 'bin')), false, 'claude.ai and Cowork refuse a plugin with a top-level bin/');
     assert.equal(existsSync(join(f.output, 'payload/bin/jst')), true);
-    assert.deepEqual(JSON.parse(readFileSync(join(f.output, '.codex-plugin/plugin.json'), 'utf8')).hooks, ['./hooks/hooks.json', './hooks/codex-hooks.json']);
-    // Claude merges its manifest's hook file with hooks/hooks.json; Codex reads only the files its own manifest names.
+    assert.deepEqual(JSON.parse(readFileSync(join(f.output, '.codex-plugin/plugin.json'), 'utf8')).hooks, ['./hooks/codex-hooks.json']);
+    // Each host reads only the hook file its own manifest names; no package ships a shared hooks/hooks.json for AGY to warn about.
+    assert.equal(existsSync(join(f.output, 'hooks/hooks.json')), false);
     assert.equal(JSON.parse(readFileSync(join(f.output, '.claude-plugin/plugin.json'), 'utf8')).hooks, './hooks/claude-hooks.json');
     assert.match(readFileSync(join(f.output, 'hooks/claude-hooks.json'), 'utf8'), /\$\{CLAUDE_PLUGIN_ROOT\}\/payload\/hooks\/jst-path\.js/);
     assert.match(readFileSync(join(f.output, 'hooks/codex-hooks.json'), 'utf8'), /\$\{CLAUDE_PLUGIN_ROOT\}\/payload\/hooks\/link-jst\.js/);
@@ -249,7 +249,7 @@ test('a plugin hook command that runs no shipped module fails the build', async 
   }
 });
 /** launcherFixture plus a mod under hosts/claude/mods and module lists for the three hook files. */
-function modFixture(claude: unknown, shared?: unknown, codex?: unknown) {
+function modFixture(claude: unknown, codex?: unknown) {
   const f = launcherFixture();
   mkdirSync(join(f.source, 'hosts/claude/mods/viewer/hooks'), { recursive: true });
   writeFileSync(join(f.source, 'hosts/claude/mods/viewer/hooks/viewer.tsx'), "import { helper } from './helper.ts'\nexport const register = () => helper\n");
@@ -257,7 +257,6 @@ function modFixture(claude: unknown, shared?: unknown, codex?: unknown) {
   writeJson(join(f.source, 'hosts/claude/mods/viewer/hooks/hooks.json'), { modules: ['./viewer.tsx'] });
   const add = (rel: string, modules: unknown) => { const path = join(f.source, rel); writeJson(path, { ...JSON.parse(readFileSync(path, 'utf8')), modules }); };
   add('hosts/claude/hooks/claude-hooks.json', claude);
-  if (shared !== undefined) add('hosts/claude/hooks/hooks.json', shared);
   if (codex !== undefined) add('hosts/codex/hooks/codex-hooks.json', codex);
   writeJson(join(f.source, 'packaging/package-files.json'), discoverMembership(f.source));
   return f;
@@ -277,20 +276,19 @@ test('a mod ships uncompiled in the payload and the Claude hook file loads it', 
 });
 test('a hook module that is not a shipped mod file, or one that a Codex-read file declares, fails the build', async () => {
   const viewer = ['../payload/mods/viewer/hooks/viewer.tsx'];
-  const cases: [unknown, unknown, unknown, RegExp][] = [
-    [['../payload/mods/viewer/hooks/missing.tsx'], undefined, undefined, /Claude hook module is not a shipped mod file/],
-    [['../payload/hooks/jst-path.ts'], undefined, undefined, /Claude hook module is not a shipped mod file/],
-    [['../payload/mods/viewer/../../runtime/profiles.ts'], undefined, undefined, /Claude hook module is not a shipped mod file/],
+  const cases: [unknown, unknown, RegExp][] = [
+    [['../payload/mods/viewer/hooks/missing.tsx'], undefined, /Claude hook module is not a shipped mod file/],
+    [['../payload/hooks/jst-path.ts'], undefined, /Claude hook module is not a shipped mod file/],
+    [['../payload/mods/viewer/../../runtime/profiles.ts'], undefined, /Claude hook module is not a shipped mod file/],
     // A shipped file the mod does not declare as its entry point, such as a library it imports.
-    [['../payload/mods/viewer/hooks/helper.ts'], undefined, undefined, /not the entry point its mod declares/],
+    [['../payload/mods/viewer/hooks/helper.ts'], undefined, /not the entry point its mod declares/],
     // Claude Code refuses a second hooks module in one plugin.
-    [[...viewer, '../payload/mods/viewer/hooks/helper.ts'], undefined, undefined, /one hooks module per plugin/],
-    [[], undefined, undefined, /one hooks module per plugin/],
-    [undefined, viewer, undefined, /shared with Codex/],
-    [undefined, undefined, viewer, /Only the Claude hook file may declare function-hook modules/],
+    [[...viewer, '../payload/mods/viewer/hooks/helper.ts'], undefined, /one hooks module per plugin/],
+    [[], undefined, /one hooks module per plugin/],
+    [undefined, viewer, /Only the Claude hook file may declare function-hook modules/],
   ];
-  for (const [claude, shared, codex, error] of cases) {
-    const f = modFixture(claude, shared, codex);
+  for (const [claude, codex, error] of cases) {
+    const f = modFixture(claude, codex);
     try { await assert.rejects(buildPackage(f.source, f.output), error); }
     finally { rmSync(f.box, { recursive: true, force: true }); }
   }

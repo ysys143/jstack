@@ -257,7 +257,9 @@ test('the registered command runs the hook once Codex substitutes the plugin roo
     // Codex replaces ${PLUGIN_ROOT} and ${CLAUDE_PLUGIN_ROOT} in the command text, then runs it
     // through $SHELL, or COMSPEC /C on Windows; shell: true does the same here.
     const definition = JSON.parse(readFileSync(fileURLToPath(new URL('../../../../hosts/codex/hooks/codex-hooks.json', import.meta.url)), 'utf8'));
-    const [group] = definition.hooks.SessionStart;
+    // The Codex hook file carries the shared chain too; this test pins the one group that runs link-jst.
+    const group = definition.hooks.SessionStart.find((entry: any) => entry.hooks.some((hook: any) => hook.command.includes('link-jst.js')));
+    assert.ok(group, 'link-jst.js is registered at SessionStart');
     assert.equal(group.matcher, 'startup|resume'); assert.equal(group.hooks[0].timeout, 10);
     const root = join(w.box, 'plugin root');
     mkdirSync(join(root, 'payload', 'bin'), { recursive: true });

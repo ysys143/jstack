@@ -144,7 +144,7 @@ new file only when none exists.
 
 Read `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json`. This differs from
 `~/.claude/plugins`: it is the user's global configuration, and this repository's
-`hooks/hooks.json` already updates it through `register_local.js`. Follow the same
+`hooks/claude-hooks.json` already updates it through `register_local.js`. Follow the same
 convention: read first, preserve existing entries, and add only missing ones.
 
 Skip the change when `hooks.SessionEnd[0].hooks` already contains this binary
@@ -172,7 +172,7 @@ If qmd was found in Step 1, also add:
 
 Upstream used `nohup ... &` to prevent hook cancellation. Use `async: true`
 instead, expressing the same intent with a native harness field rather than a
-shell trick. This plugin's `Stop` hook in `hooks/hooks.json` already uses it.
+shell trick. This plugin's `Stop` hook in `hooks/claude-hooks.json` already uses it.
 
 ### 6. Save `CLAUDE_SESSIONS_PATH` only for a non-default path
 

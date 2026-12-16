@@ -11,7 +11,7 @@ import {EXPECTED_ORDER} from '../scripts/check_hook_order.js';
 import {POLICIES} from '../hosts/claude/hooks/hook-policies.js';
 import {truth,length,contains,repr,at,slice,strip,split,lines,search,match,findall,group,sorted,temporaryDirectory,removeTree} from '../skills/_suite_lib_native.js';
 import {exit_if_timed_out} from '../skills/_suite_lib.js';
-const ROOT=dirname(dirname(fileURLToPath(import.meta.url))),HOOKS=join(ROOT,'hooks'),HOOK=join(HOOKS,'block_emoji.js'),DISPATCH=join(HOOKS,'dispatch.js'),GUARD=join(ROOT,'skills/hwpx/hooks/hwpx_guard.js'),CONTRACT=join(HOOKS,'CONTRACT.md'),HOOKS_JSON=join(HOOKS,'hooks.json'),CHECK_LOAD=join(ROOT,'scripts/check_hook_order.js');
+const ROOT=dirname(dirname(fileURLToPath(import.meta.url))),HOOKS=join(ROOT,'hooks'),HOOK=join(HOOKS,'block_emoji.js'),DISPATCH=join(HOOKS,'dispatch.js'),GUARD=join(ROOT,'skills/hwpx/hooks/hwpx_guard.js'),CONTRACT=join(HOOKS,'CONTRACT.md'),HOOKS_JSON=join(HOOKS,'claude-hooks.json'),CHECK_LOAD=join(ROOT,'scripts/check_hook_order.js');
 const CHAIN=['dispatch.js'],EMOJI='\u2705',HEAD_NS='http://www.hancom.co.kr/hwpml/2011/head',CLEAN_HEADER=`<hh:head xmlns:hh="${HEAD_NS}"/>`,BORDERED_HEADER=`<hh:head xmlns:hh="${HEAD_NS}"><hh:borderFill id="2"><hh:leftBorder type="SOLID"/></hh:borderFill><hh:charPr borderFillIDRef="2"/></hh:head>`;
 function isfile(path:string){try{return statSync(path).isFile();}catch{return false;}}
 function pyStr(value:any):string{return typeof value==='string'?value:repr(value);}
@@ -130,8 +130,8 @@ this.assertTrue(POLICIES.some(policy=>policy.id==='hwpx'));
 }
 }
 class TestTheChainOrder extends Case {
-RELATIVE:any="hooks/hooks.json";
-expected_order(){assert.ok(isfile(CHECK_LOAD));return EXPECTED_ORDER['hooks/hooks.json'];}
+RELATIVE:any="hooks/claude-hooks.json";
+expected_order(){assert.ok(isfile(CHECK_LOAD));return EXPECTED_ORDER['hooks/claude-hooks.json'];}
 test_the_measured_order_is_the_declared_one():any{
 let name:any;
 this.assertEqual(Array.from(at(fired_order(), "PreToolUse")).filter((name: any) => truth(((contains(CHAIN, name))))).map((name: any) => (name)), CHAIN);

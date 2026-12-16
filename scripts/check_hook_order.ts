@@ -4,14 +4,14 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sourceRoot } from './doctor-work.js';
-export const EXPECTED_ORDER: Record<string, Record<string,string[]>> = {'hooks/hooks.json': {
+export const EXPECTED_ORDER: Record<string, Record<string,string[]>> = {'hooks/claude-hooks.json': {
   PreToolUse: ['dispatch.js'],
-  PostToolUse: ['dispatch.js'], Stop: ['commit-session.js'], SessionStart: ['load-recent-changes.js','ensure-statusline.mjs']
+  PostToolUse: ['dispatch.js'], Stop: ['commit-session.js'], SessionStart: ['load-recent-changes.js','ensure-statusline.mjs','jst-path.js']
 }};
 const nameOf = (command: string) => command.match(/\/([^/"'\s]+\.(?:mjs|js))["']?(?:\s|$)/)?.[1]
   ?? command.split('/').at(-1)!.replace(/^["']+|["']+$/g, '');
 export function checkHookOrder(root = sourceRoot(), expected?: typeof EXPECTED_ORDER): string[] {
-  const problems: string[] = []; const source = path.join(root, 'hosts/claude'); const base = fs.existsSync(path.join(source, 'hooks', 'hooks.json')) ? source : root;
+  const problems: string[] = []; const source = path.join(root, 'hosts/claude'); const base = fs.existsSync(path.join(source, 'hooks', 'claude-hooks.json')) ? source : root;
   const inspectAgy = expected === undefined;
   expected ??= EXPECTED_ORDER;
   for (const [relative, order] of Object.entries(expected)) {

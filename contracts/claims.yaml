@@ -121,7 +121,7 @@ claims:
     주장: "Emoji are blocked before editing, writing, and Bash; removing hook registration makes checks fail."
     검증등급: 기계
     source_refs:
-      - file: hooks/hooks.json
+      - file: hooks/claude-hooks.json
         selector: dispatch.js
       - file: hooks/hook-policies.js
         selector: id: 'emoji'

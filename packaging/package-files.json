@@ -970,10 +970,6 @@
       "target": "hooks/hooks-migration.test.ts"
     },
     {
-      "source": "hosts/claude/hooks/hooks.json",
-      "target": "hooks/hooks.json"
-    },
-    {
       "source": "hosts/claude/hooks/jst-path.test.ts",
       "target": "hooks/jst-path.test.ts"
     },

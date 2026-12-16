@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Each host's hook chain now lives in its own file: Claude Code reads `hooks/claude-hooks.json` and Codex reads `hooks/codex-hooks.json`. The shared `hooks/hooks.json` is no longer shipped. The same six hook entries run for each host, and their order is unchanged; within an event the hooks run concurrently in both layouts.
+- `/stack` (the stack-viewer mod, unchanged upstream) reads a plugin's `hooks/hooks.json` to list its hooks, so jstack's hooks no longer appear in that list.
+
+### Fixed
+
+- `agy plugin validate --strict` no longer reports that `hooks/hooks.json` is never loaded: Antigravity CLI reads only the plugin's root `hooks.json`, and the package no longer ships a second hook file for it to warn about. The package probe now requires zero Antigravity findings instead of accepting that warning.
+
 ## 0.0.14 — 2026-12-16
 
 ### Added

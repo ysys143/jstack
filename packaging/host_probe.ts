@@ -55,9 +55,8 @@ export function validateAgyDiscovery(report: any, nativeExit: number, expected: 
   if (report?.manifest !== '.antigravity-plugin/plugin.json' || report.components?.skills !== expected ||
       report.components.agents !== 0 || !report.components.hooks || !Array.isArray(report.findings)) throw new Error('Invalid AGY native validator inventory');
   const findings = report.findings.filter((row: any) => row.severity !== 'note');
-  const allowed = findings.length === 0 || findings.length === 1 && findings[0].severity === 'warning' &&
-    findings[0].file === 'hooks/hooks.json' && findings[0].message === 'never loaded: plugin hooks are read only from hooks.json at the plugin root';
-  if (!allowed || nativeExit !== Number(findings.length > 0)) throw new Error('Unexpected AGY plugin diagnostics (see command evidence)');
+  // The package ships no hooks/hooks.json, so AGY's strict validation has nothing to report.
+  if (findings.length !== 0 || nativeExit !== 0) throw new Error('Unexpected AGY plugin diagnostics (see command evidence)');
 }
 export async function probe(packageRoot: string, root: string, hosts: string[], privateValues: string[] = []): Promise<boolean> {
   packageRoot = realpathSync(packageRoot); checkPackage(packageRoot,privateValues);
@@ -119,7 +118,7 @@ export async function probe(packageRoot: string, root: string, hosts: string[], 
         row.nativeDiscoveryCount = check('Skills',[...names,...readdirSync(join(packageRoot,'hosts/claude/commands')).filter(x=>x.endsWith('.md')).map(x=>x.slice(0,-3))]);
         const agentDir = existsSync(join(packageRoot, 'hosts/claude/agents')) ? 'hosts/claude/agents' : 'agents';
         row.nativeAgents = check('Agents',readdirSync(join(packageRoot,agentDir)).filter(x=>x.endsWith('.md')).map(x=>x.slice(0,-3)));
-        row.nativeHookEvents = check('Hooks',Object.keys(JSON.parse(readFileSync(join(packageRoot,'hooks/hooks.json'),'utf8')).hooks));
+        row.nativeHookEvents = check('Hooks',Object.keys(JSON.parse(readFileSync(join(packageRoot,'hooks/claude-hooks.json'),'utf8')).hooks));
       } else if (host === 'codex') {
         const messages = await codexSkills(folder,env); write(join(folder,'discovery.json'),messages);
         const found = skillRows(messages).filter(row=>row.name.startsWith('jstack:'));
@@ -128,8 +127,8 @@ export async function probe(packageRoot: string, root: string, hosts: string[], 
         const hookMessages = await codexHooks(folder,env); write(join(folder,'hooks-discovery.json'),hookMessages);
         const hookData = hookMessages.find(message=>message.id===2)?.result?.data;
         const ownHooks = Array.isArray(hookData) ? hookData.flatMap((entry:any)=>entry.hooks??[]).filter((entry:any)=>entry.pluginId===`jstack@${marketplace}`) : [];
-        // An explicit Codex manifest hook list replaces default hooks/hooks.json discovery.
-        const hookFiles: string[] = (JSON.parse(readFileSync(join(packageRoot,'.codex-plugin','plugin.json'),'utf8')).hooks ?? ['./hooks/hooks.json']).map((path:string)=>path.replace(/^\.\//,''));
+        // The Codex manifest names its hook file; an explicit list replaces default hooks/hooks.json discovery.
+        const hookFiles: string[] = (JSON.parse(readFileSync(join(packageRoot,'.codex-plugin','plugin.json'),'utf8')).hooks ?? ['./hooks/codex-hooks.json']).map((path:string)=>path.replace(/^\.\//,''));
         const eventKey = (event:string) => event.replace(/([a-z])([A-Z])/g,'$1_$2').toUpperCase();
         const expectedEvents = hookFiles.flatMap(file=>Object.entries(JSON.parse(readFileSync(join(packageRoot,file),'utf8')).hooks).flatMap(([event, entries])=>(entries as any[]).flatMap((entry:any)=>entry.hooks.map(()=>eventKey(event))))).sort();
         const observedEvents = ownHooks.map((hook:any)=>eventKey(hook.eventName)).sort();

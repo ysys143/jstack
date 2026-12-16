@@ -29,9 +29,10 @@ function packageHosts(value: unknown): readonly PackageHost[] {
 const COMPONENTS = ['cli', 'skills', 'runtime', 'scripts', 'tests', 'evals', 'contracts', 'packaging'];
 const TOP_ASSETS = ['README.md', 'README.ko.md', 'CAPABILITIES.md', 'CHANGELOG.md', 'NOTICE.md', 'LICENSE'];
 const HOST_KINDS = ['bin', 'commands', 'agents', 'hooks', 'mods', 'output-styles'];
-// Codex reads these hook files through its manifest; Claude discovers hooks/hooks.json itself.
-const CODEX_HOOK_FILES = ['hooks/hooks.json', 'hooks/codex-hooks.json'];
-// Claude merges a hook file its manifest names with hooks/hooks.json; Codex never reads this one.
+// Codex reads these hook files through its manifest. Each host's whole hook chain lives in its own file:
+// no hooks/hooks.json is shipped, because AGY reads only the root hooks.json and warns about the other one.
+const CODEX_HOOK_FILES = ['hooks/codex-hooks.json'];
+// Claude reads the hook file its manifest names; Codex never reads this one.
 const CLAUDE_HOOK_FILE = 'hooks/claude-hooks.json';
 // Host-specific hook files whose commands must each run a shipped module.
 const HOST_HOOK_FILES: Record<string, string> = { 'hooks/codex-hooks.json': 'Codex', [CLAUDE_HOOK_FILE]: 'Claude' };
@@ -224,20 +225,6 @@ export function runtimeSkillReferences(text: string, membership: Membership): st
 }
 function runtimeText(text: string, target: string, membership: Membership, member: (target: string) => string | undefined = () => undefined): string {
   const compiled = new Set(compiledMembers(membership).map(row => row.target.replace(/\.ts$/, '.js')));
-  if (target === 'hooks/hooks.json') {
-    const value = JSON.parse(text);
-    // Codex reads this file too and has no function-hook modules.
-    if ('modules' in value) throw new BuildError('hooks/hooks.json is shared with Codex; declare modules in hooks/claude-hooks.json');
-    for (const groups of Object.values(value.hooks ?? {}) as any[]) for (const group of groups) for (const hook of group.hooks ?? []) {
-      if (typeof hook.command !== 'string') continue;
-      const match = hook.command.match(/^(?:python3|bash)\s+"\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\n]+)"(.*)$/);
-      if (!match) continue;
-      const path = match[1].replace(/\.(?:py|sh)$/, '.js');
-      if (compiled.has(path)) hook.command = `node "\${CLAUDE_PLUGIN_ROOT}/${path}"${match[2]}`;
-      else throw new BuildError(`Registered core hook is not ported: ${match[1]}`);
-    }
-    return JSON.stringify(value, null, 2) + '\n';
-  }
   if (target === AGY_HOOK_FILE) {
     const shipped = new Set([...compiled, ...runtimeMembers(membership).map(row => row.target)]);
     const groups = Object.values(JSON.parse(text)) as Record<string, unknown>[];
@@ -262,7 +249,8 @@ function runtimeText(text: string, target: string, membership: Membership, membe
     // ${CLAUDE_PLUGIN_ROOT} is rewritten to the payload, so another variable would point at nothing.
     const shipped = new Set([...compiled, ...runtimeMembers(membership).map(row => row.target)]);
     for (const groups of Object.values(JSON.parse(text).hooks ?? {}) as any[]) for (const group of groups) for (const hook of group.hooks ?? []) {
-      const match = typeof hook.command === 'string' ? /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\n]+)"$/.exec(hook.command) : null;
+      // A module may take arguments after its path, as the shared dispatch hook does (dispatch.js PreToolUse).
+      const match = typeof hook.command === 'string' ? /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\n]+)"(?: [^"\n]*)?$/.exec(hook.command) : null;
       if (!match || !shipped.has(match[1])) throw new BuildError(`Registered ${HOST_HOOK_FILES[target]} hook does not run a shipped module: ${hook.command}`);
     }
     // Function-hook modules resolve from the package-root hooks/ directory into an uncompiled mod.
@@ -382,7 +370,7 @@ export async function buildPackage(directory: string, destination: string, priva
       if (row.source.endsWith('.md') && !row.source.includes('/repos/')) writeFileSync(target, runtimeSkillReferences(readFileSync(target, 'utf8'), membership));
       const owner = catalog?.entries.find(entry => ['SKILL.md', 'SKILL.codex.md', 'SKILL.agy.md'].some(body => row.target === `skills/${entry.owner}/${body}`));
       if (owner) writeFileSync(target, readFileSync(target, 'utf8').replace(new RegExp(`^name: ${owner.name}$`, 'm'), `name: ${owner.owner}`));
-      if (['hooks/hooks.json', 'hooks/CONTRACT.md', AGY_HOOK_FILE, ...Object.keys(HOST_HOOK_FILES)].includes(row.target)) {
+      if (['hooks/CONTRACT.md', AGY_HOOK_FILE, ...Object.keys(HOST_HOOK_FILES)].includes(row.target)) {
         const member = (wanted: string) => { const found = membership.files.find(file => file.target === wanted); return found ? readFileSync(join(source, found.source), 'utf8') : undefined; };
         writeFileSync(target, runtimeText(readFileSync(target, 'utf8'), row.target, membership, member));
       }
