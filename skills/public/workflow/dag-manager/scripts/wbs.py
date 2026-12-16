@@ -1263,6 +1263,42 @@ def analyze_wbs(
         if normalize_status(by_id[nid].get("status") or "open") in ("blocked", "failed")
     ]
 
+    # Whole KST days each unfinished card has waited on its recorded `waits_on` (board status cell, W3).
+    ref_now = (now or now_kst()).astimezone(KST)
+    wait_days: dict[str, int] = {}
+    for nid in order:
+        w = by_id[nid].get("waits_on")
+        if not isinstance(w, dict) or normalize_status(by_id[nid].get("status") or "open") in FINISHED_STATUSES:
+            continue
+        try:
+            since = parse_timestamp(str(w.get("since") or ""))
+        except ValueError:
+            continue
+        wait_days[nid] = max((ref_now.date() - since.date()).days, 0)
+
+    # Blocked and failed cards that hold up unfinished work, to clear when nothing can start (R2): held cards
+    # last, then the longest unfinished chain each one holds up, then the longest wait, then topological order.
+    pos = {nid: i for i, nid in enumerate(order)}
+    unblock: list[dict[str, Any]] = []
+    for t in troubled:
+        nxt = [x for x in adj[t["id"]] if normalize_status(by_id[x].get("status") or "open") not in FINISHED_STATUSES]
+        if nxt:
+            unblock.append({
+                "id": t["id"],
+                "status": t["status"],
+                "chain": max(rem_len[t["id"]] - 1, 0),
+                "next": nxt,
+                "days": wait_days.get(t["id"]),
+            })
+    unblock.sort(
+        key=lambda r: (
+            1 if by_id[r["id"]].get("hold") else 0,
+            -r["chain"],
+            -(r["days"] if r["days"] is not None else -1),
+            pos[r["id"]],
+        ),
+    )
+
     bundles: dict[str, list[str]] = defaultdict(list)
     for nid in order:
         bg = str(by_id[nid].get("bundle_group") or "").strip()
@@ -1320,6 +1356,8 @@ def analyze_wbs(
         "plan": compute_wave_plan(data),
         "critical_path": critical_path,
         "troubled": troubled,
+        "wait_days": wait_days,
+        "unblock": unblock,
         "bundles": dict(sorted(bundles.items())),
         "active_questions": q_active,
     }

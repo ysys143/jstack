@@ -149,7 +149,8 @@ UI_TEXT: dict[str, str] = {
     "dag_lane_all_done": "전체 완료 {n}",
     "dag_lane_loose": "그룹 없는 작업",
     "dag_wave_before": "Wave {k} 전",
-    "dag_standalone": "단독 완료",
+    "dag_standalone": "단독 완료 {n}",
+    "dag_indirect": "간접 선행 {n}",
     "state_done": "✓ 끝난 일이에요",
     "state_failed": "✕ 실패했어요",
     "state_blocked": "⏸ 막혀 있어요",
@@ -193,6 +194,8 @@ UI_TEXT: dict[str, str] = {
     "wait_code": "코드 반영 대기",
     "wait_stuck": "막힘",
     "wait_hold": "보류",
+    "wait_days": "{n}일째",
+    "wait_today": "오늘부터",
     "kpi_failed": "실패",
     "queue_title": "지금 착수할 일",
     "queue_empty": "지금 바로 시작할 수 있는 일이 없어요",
@@ -201,6 +204,8 @@ UI_TEXT: dict[str, str] = {
     "queue_overlap": "앞 일과 겹쳐 착수",
     "queue_clash": "같이 하면 자원 겹침: {r}",
     "queue_chain": "뒤 사슬 {n}",
+    "queue_unblock": "먼저 풀어야 할 막힘",
+    "queue_next": "풀리면 → {ids}",
     "stale_tag": "정체 {h}h",
     "kpi_progress": "전체 진척률 (잎 기준)",
     "kpi_ready": "즉시 착수 가능",
@@ -281,6 +286,13 @@ def _blocked_by_reason(by_id: dict[str, dict[str, Any]], info: dict[str, Any]) -
     return {r: ids for r, ids in groups.items() if ids}
 
 
+def _wait_age(days: int | None) -> str:
+    """How long a card has waited on its `waits_on`, in whole KST days: "6일째", or "오늘부터" (W3)."""
+    if days is None:
+        return ""
+    return _t("wait_today") if days == 0 else _t("wait_days", n=days)
+
+
 def _status_word(node: dict[str, Any], status: str, ready: bool) -> str:
     """The status label a leaf shows in the Gantt and the Markdown: the wait reason for `blocked` cards."""
     if status == "blocked":
@@ -357,6 +369,7 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
     hold = set(plan["hold"])
     stale = _stale_by_id(info)
     ready = set(info["ready_tasks"])
+    wait_days = info.get("wait_days") or {}
 
     waves = sorted(set(wave_of.values()))
     if plan["stored"] and cur is not None:
@@ -396,12 +409,16 @@ def _gantt_model(data: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
         if nid in lids:
             st = wbs.normalize_status(n.get("status") or "open")
             key = "ready" if (st == "open" and nid in ready) else st
+            closed = st in wbs.FINISHED_STATUSES
+            w = n.get("waits_on")
             rows.append({
                 "id": nid, "title": n.get("title", ""), "depth": depth, "group": False,
                 "owner": n.get("owner") or "", "status": st, "bar": key,
                 "word": _status_word(n, st, key == "ready"),
-                "col": cols.index(col_of(nid)), "closed": st in wbs.FINISHED_STATUSES,
+                "col": cols.index(col_of(nid)), "closed": closed,
                 "stale": stale.get(nid),
+                "wait": _text(w.get("what")) if isinstance(w, dict) and not closed else "",
+                "days": None if closed else wait_days.get(nid),
             })
         else:
             lv = leaves_under(nid)
@@ -476,7 +493,35 @@ def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], 
             + f'<span class="rq-chain">{_esc(_t("queue_chain", n=chain.get(nid, 0)))}</span>'
             + f"{note_html}</a></li>"
         )
-    body = f'<ul class="rq-grid">{"".join(items)}</ul>' if items else f'<p class="rq-empty">{_esc(_t("queue_empty"))}</p>'
+    if items:
+        body = f'<ul class="rq-grid">{"".join(items)}</ul>'
+    else:
+        body = f'<p class="rq-empty">{_esc(_t("queue_empty"))}</p>'
+        blockers: list[str] = []
+        for row in info.get("unblock") or []:
+            nid = row["id"]
+            n = by_id[nid]
+            tag = _t("wait_" + _wait_reason(n)) if row["status"] == "blocked" else STATUS_STYLE["failed"][2]
+            age = _wait_age(row["days"])
+            w = n.get("waits_on") if isinstance(n.get("waits_on"), dict) else {}
+            notes = [_text(w.get("what"))]
+            if row["next"]:
+                notes.append(_t("queue_next", ids=", ".join(row["next"])))
+            owner = _text(n.get("owner"))
+            blockers.append(
+                f'<li><a class="rq-item wait" href="#dagPanel" data-go="{_esc(nid)}">'
+                f'<span class="rq-meta"><b>{_esc(top_title(nid))}</b><span class="rq-tag">{_esc(tag + (" · " + age if age else ""))}</span></span>'
+                f'<span class="rq-title"><code>{_esc(nid)}</code> {_esc(_text(n.get("title")))}</span>'
+                + (f'<span class="rq-owner">{_esc(owner)}</span>' if owner else "")
+                + f'<span class="rq-chain">{_esc(_t("queue_chain", n=row["chain"]))}</span>'
+                + "".join(f'<span class="rq-note">{_esc(x)}</span>' for x in notes if x)
+                + "</a></li>"
+            )
+        if blockers:
+            body += (
+                f'<h3 class="rq-sub" id="rqUnblock">{_esc(_t("queue_unblock"))} <span class="rq-n">{len(blockers)}</span></h3>'
+                f'<ul class="rq-grid">{"".join(blockers)}</ul>'
+            )
     count = f' <span class="rq-n">{len(items)}</span>' if items else ""
     return (
         f'<section class="rq" id="readyQueue" aria-labelledby="rqTitle">'
@@ -558,6 +603,10 @@ def _gantt_html(data: dict[str, Any], info: dict[str, Any]) -> str:
             stale = r["stale"]
             tip = _esc(f"{r['id']} {r['title']} · {word}" + (f" · {_stale_text(stale)}" if stale else ""))
             dash = "border-style:dashed;" if dash_spec else ""
+            age = _wait_age(r["days"])
+            wait_html = (f'<span class="g-age"> · {_esc(age)}</span>' if age else "") + (
+                f'<span class="g-wait" title="{_esc(r["wait"])}">{_esc(r["wait"])}</span>' if r["wait"] else ""
+            )
             cells = "".join(
                 f'<td class="{cell_cls(i)}">'
                 + (f'<div class="g-bar" title="{tip}" style="background:{fill};border-color:{border};{dash}"></div>' if i == r["col"] else "")
@@ -569,7 +618,7 @@ def _gantt_html(data: dict[str, Any], info: dict[str, Any]) -> str:
                 f'<td class="g-id">{_esc(r["id"])}</td>'
                 f'<td class="g-t" style="padding-left:{pad_left}px">{title}</td>'
                 f'<td class="g-o">{_esc(r["owner"])}</td>'
-                f'<td class="g-p">{_esc(word)}</td>'
+                f'<td class="g-p"><span class="g-st">{_esc(word)}</span>{wait_html}</td>'
                 f"{cells}</tr>"
             )
     return (
@@ -622,6 +671,8 @@ _EXTRA_CSS = """
 .rq-chain { display: block; font-size: 12px; color: @muted@; opacity: .8; }
 .rq-note { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.4; color: #92400e; }
 .rq-empty { margin: 0; color: @muted@; font-size: 14px; }
+.rq-sub { display: flex; align-items: center; gap: 8px; margin: 14px 0 10px; font-size: 15px; color: #334155; }
+.rq-sub .rq-n { background: @border_blocked@; }
 details.panel > summary { cursor: pointer; list-style: none; }
 details.panel > summary::-webkit-details-marker { display: none; }
 details.panel > summary h2 { display: inline; margin: 0; font-size: 17px; }
@@ -657,6 +708,8 @@ details.panel:not([open]) > summary::before { content: "▸ "; }
 .g-bar.g-grp.g-l { margin-left: 3px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
 .g-bar.g-grp.g-r { margin-right: 3px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
 .g-p { color: #475569; }
+.g-age { color: @muted@; }
+.g-wait { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 240px; margin: 1px 0 3px; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; font-size: 12px; line-height: 1.35; color: @muted@; }
 .g-pb { display: inline-block; width: 46px; height: 6px; background: #e2e8f0; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 .g-pb > span { display: block; height: 100%; background: @border_done@; border-radius: 3px; }
 .wbs-chart:not(.g-showdone) tr[data-done="1"] { display: none; }
@@ -689,7 +742,15 @@ svg.lanes .done-stub { fill: none; stroke: #7fbf9a; stroke-width: 1.75; stroke-l
 svg.lanes .done-stub.up { stroke: #d97706; stroke-width: 3; }
 svg.lanes .done-stub.down { stroke: #0284c7; stroke-width: 3; }
 svg.lanes .done-stub.dim { opacity: .08; }
-svg.lanes .node-g.dim { opacity: .2; }
+svg.lanes .fold { cursor: pointer; outline: none; }
+svg.lanes .fold .fold-hit { transition: fill .12s; }
+svg.lanes .fold:hover .fold-hit, svg.lanes .fold:focus-visible .fold-hit { fill: #eef7f1; }
+svg.lanes .fold:focus-visible .fold-hit { stroke: #5c9c78; stroke-width: 1.5; }
+svg.lanes .fold.up .fold-t { fill: #d97706; }
+svg.lanes .fold.up .fold-chev { stroke: #d97706; }
+svg.lanes .fold.down .fold-t { fill: #0284c7; }
+svg.lanes .fold.down .fold-chev { stroke: #0284c7; }
+svg.lanes .fold.dim, svg.lanes .node-g.dim { opacity: .2; }
 svg.lanes .node-g.sel rect.card-body, svg.lanes .node-g.sel rect.done-card { stroke: @selected@ !important; stroke-width: 2.5px !important; filter: drop-shadow(0 0 1px @selected@) drop-shadow(0 0 8px @selected@73); }
 svg.lanes .node-g.sel rect.card-body { fill: @selected_fill@; }
 svg.lanes .node-g.up rect.card-body, svg.lanes .node-g.up rect.done-card { stroke: #d97706 !important; stroke-width: 1.5px !important; }
@@ -827,6 +888,7 @@ const detailOpen = () => !!(document.body && document.body.classList && document
 function renderDag() {
   const btn = document.getElementById("btnDagScope");
   btn.textContent = T(dagActiveOnly ? "dag_scope_active" : "dag_scope_all");
+  laneFoldOf = {};
   const PLAN = DATA.plan;
   const wrap = document.getElementById("dagWrap");
   const FS = { title: 13, tlh: 17, id: 11, owner: 11, lane: 15, head: 13, row: 12.5 };
@@ -1014,28 +1076,51 @@ function renderDag() {
         ancOf(q, depth + 1, out);
       }
     };
+    // Indirect prerequisites and standalone work each fold into one line until it is opened (D14).
+    const fold = (key, kind, label, list, depth) => {
+      const open = laneOpen.has(key);
+      for (const e of list) laneFoldOf[e.n.id] = key;
+      return [{ fold: { key, kind, label, open, ids: list.map(e => e.n.id) }, depth }, ...(open ? list : [])];
+    };
     for (const r of rowList) for (const grp of r.groups) {
       grp.entries = [];
-      for (const d of grp.items) { grp.entries.push({ n: d, depth: 0 }); if (!dagActiveOnly) ancOf(d, 1, grp.entries); }
+      grp.ids = [];
+      for (const d of grp.items) {
+        grp.entries.push({ n: d, depth: 0 });
+        grp.ids.push(d.id);
+        if (dagActiveOnly) continue;
+        const anc = [];
+        ancOf(d, 1, anc);
+        grp.ids.push(...anc.map(e => e.n.id));
+        if (anc.length) grp.entries.push(...fold(`anc:${g}:${d.id}`, "anc", T("dag_indirect", { n: anc.length }), anc, 1));
+      }
     }
     const rest = done.filter(d => !used.has(d.id) && !shownAnc.has(d.id));
     if (rest.length && !dagActiveOnly) {
-      rowList.push({ cards: {}, groups: [{ targets: [], items: rest, entries: rest.map(n => ({ n, depth: 0 })), rest: true }], rest: true });
+      const list = rest.map(n => ({ n, depth: 0 }));
+      rowList.push({ cards: {}, groups: [{ targets: [], items: rest, ids: rest.map(n => n.id), rest: true,
+        entries: fold(`rest:${g}`, "rest", T("dag_standalone", { n: rest.length }), list, 0) }], rest: true });
     }
     const miniW = doneW - 40;
     for (const r of rowList) {
       let gy = 0;
       r.groups.forEach((grp, gi) => {
-        let iy = grp.rest ? 24 : 0;
-        grp.rows = grp.entries.map(({ n: d, depth }) => {
-          const ind = depth * 18, w = miniW - ind - 22, fs = depth ? 12 : FS.row;
-          const idW = textW(d.id + "  ", 12), lines = idW > w / 2 ? ["", ...wrapLines(d.title, w, w, fs)] : wrapLines(d.title, w - idW, w, fs);
-          const rh = (depth ? 12 : 14) + lines.length * (depth ? 16 : 17);
-          const row = { n: d, depth, ind, lines, fs, rh, y: iy, w: miniW - ind };
-          iy += rh + (depth ? 4 : 6);
+        let iy = 0;
+        grp.rows = grp.entries.map(({ n: d, depth, fold: f }) => {
+          const ind = depth * 18, gapY = depth ? 4 : 6;
+          if (f) {
+            const row = { fold: f, depth, ind, rh: 22, y: iy, w: miniW - ind };
+            iy += row.rh + gapY;
+            return row;
+          }
+          // A finished card takes one line: a long title ends in "…" and the tooltip keeps it whole.
+          const w = miniW - ind - 22, fs = depth ? 12 : FS.row, idW = textW(d.id + "  ", 12);
+          const row = { n: d, depth, ind, line: clipText(d.title, Math.max(0, w - idW), fs), fs, rh: depth ? 28 : 31, y: iy, w: miniW - ind };
+          iy += row.rh + gapY;
           return row;
         });
-        grp.h = iy - (grp.rows.length ? (grp.rows[grp.rows.length - 1].depth ? 4 : 6) : 0);
+        const last = grp.rows[grp.rows.length - 1];
+        grp.h = iy - (last ? (last.depth ? 4 : 6) : 0);
         grp.first = !gi && !grp.rest && Object.keys(r.cards).length > 0;
         if (grp.first) gy = Math.max(0, ANCHOR + 4 - Math.min(GROUP_ANCHOR, grp.h / 2));
         grp.y = gy;
@@ -1145,7 +1230,7 @@ function renderDag() {
     for (const t of grp.targets) {
       if (!pos[t]) continue;
       edges.push({ from: t, to: t, type: "requires-done", A: grp.pos, B: pos[t], ca: -1, cb: colIdx[t], cls: laneOf[t] === L.g ? "sat" : "sat xlane", grp,
-                   items: grp.entries.map(e => e.n.id).join(" ") });
+                   items: grp.ids.join(" ") });
     }
   }
   // Ports: a card's incoming (and outgoing) edges meet it at different heights, ordered by the other end.
@@ -1229,27 +1314,32 @@ function renderDag() {
   // Finished prerequisites: green mini cards; direct ones join a spine that leads to the cards they unlock.
   for (const L of lanes) for (const r of L.rows) for (const grp of r.groups) {
     const P = grp.pos, rest = !!grp.rest, spineX = P.x + P.w;
-    if (rest) svg += `<text class="standalone" x="${P.x + 4}" y="${P.y + 15}" font-size="12" font-weight="600" fill="${DONE_INK.id2}">${esc(T("dag_standalone"))}</text>`;
     const stubs = [];
     for (const it of grp.rows) {
       const x = P.x + 4 + it.ind, yy = P.y + it.y, light = rest || it.depth;
+      if (it.depth) svg += `<path d="M${x - 10},${yy - 4} v${it.rh / 2 + 4} h8" fill="none" stroke="${DONE_INK.line2}" stroke-width="1.5" stroke-linecap="round"/>`;
+      if (it.fold) {
+        // One line stands for the folded cards: a chevron and their count; it opens and closes in place.
+        const f = it.fold;
+        svg += `<g class="fold" data-fold="${esc(f.key)}" data-items="${esc(f.ids.join(" "))}" data-kind="${f.kind}" role="button" tabindex="0" aria-expanded="${f.open}" transform="translate(${x},${yy})">`;
+        svg += `<rect class="fold-hit" width="${it.w}" height="${it.rh}" rx="6" fill="transparent"/>`;
+        svg += `<path class="fold-chev" d="${f.open ? "M5,8.5 l4,4 l4,-4" : "M7,6.5 l4,4.5 l-4,4.5"}" fill="none" stroke="${DONE_INK.id2}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+        svg += `<text class="fold-t" x="20" y="${it.rh / 2 + 4.5}" font-size="12" font-weight="600" fill="${DONE_INK.id2}">${esc(f.label)}</text></g>`;
+        continue;
+      }
       const fill = light ? DONE_INK.fill2 : STYLE.done.fill, line = light ? DONE_INK.line2 : DONE_INK.line;
       const idc = light ? DONE_INK.id2 : STYLE.done.border, ink = light ? DONE_INK.ink2 : DONE_INK.ink;
-      if (it.depth) svg += `<path d="M${x - 10},${yy - 4} v${it.rh / 2 + 4} h8" fill="none" stroke="${DONE_INK.line2}" stroke-width="1.5" stroke-linecap="round"/>`;
       svg += `<g class="node-g" data-id="${esc(it.n.id)}" data-state="done" data-col="done" transform="translate(${x},${yy})"><title>${esc(it.n.id + " " + it.n.title)}</title>`;
       svg += `<rect class="done-card" width="${it.w}" height="${it.rh}" rx="${it.depth ? 6 : 8}" fill="${fill}" stroke="${line}"/>`;
       svg += `<path d="M9,${it.depth ? 12.5 : 14} l2.6,2.6 l5,-5.6" fill="none" stroke="${idc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-      const base = it.depth ? 17 : 19, lh = it.depth ? 16 : 17;
-      it.lines.forEach((t, i) => {
-        const lead = i ? "" : `<tspan font-size="12" font-weight="700" fill="${idc}" style="font-variant-numeric:tabular-nums">${esc(clipText(it.n.id, it.w - 30, 12))}</tspan>  `;
-        svg += `<text x="23" y="${base + i * lh}" font-size="${it.fs}" fill="${ink}">${lead}${esc(t)}</text>`;
-      });
+      const lead = `<tspan font-size="12" font-weight="700" fill="${idc}" style="font-variant-numeric:tabular-nums">${esc(clipText(it.n.id, it.w - 30, 12))}</tspan>  `;
+      svg += `<text x="23" y="${it.depth ? 17 : 19}" font-size="${it.fs}" fill="${ink}">${lead}${esc(it.line)}</text>`;
       svg += `</g>`;
       if (!rest && !it.depth) stubs.push({ x0: x + it.w, y: yy + Math.min(it.rh / 2, 15) });
     }
     if (stubs.length) {
       const sy = P.y + Math.min(GROUP_ANCHOR, P.h / 2);
-      const attrs = `data-group="1" data-to="${esc(grp.targets.join(" "))}" data-items="${esc(grp.entries.map(e => e.n.id).join(" "))}"`;
+      const attrs = `data-group="1" data-to="${esc(grp.targets.join(" "))}" data-items="${esc(grp.ids.join(" "))}"`;
       for (const sb of stubs) svg += `<path class="done-stub" ${attrs} d="M${sb.x0},${sb.y} H${spineX}"/>`;
       const ys = [...stubs.map(sb => sb.y), sy];
       if (Math.max(...ys) - Math.min(...ys) > 0.5) svg += `<path class="done-stub" ${attrs} d="M${spineX},${Math.min(...ys)} V${Math.max(...ys)}"/>`;
@@ -1365,7 +1455,7 @@ function renderDag() {
     setTimeout(() => { laneDragMoved = false; }, 0);
   };
   wrap.onpointerdown = ev => {
-    if (ev.pointerType === "touch" || ev.button !== 0 || ev.target.closest(".node-g")) return;
+    if (ev.pointerType === "touch" || ev.button !== 0 || ev.target.closest(".node-g, .fold")) return;
     if (wrap.scrollWidth <= wrap.clientWidth + 1) return;
     laneDrag = { id: ev.pointerId, x: ev.clientX, left: wrap.scrollLeft, moved: false };
     try { wrap.setPointerCapture(ev.pointerId); } catch (_) { /* a synthetic pointer cannot be captured */ }
@@ -1388,13 +1478,22 @@ function renderDag() {
     el.addEventListener("mouseenter", () => { if (!selectedId && !laneDrag) laneMark(el.dataset.id); });
     el.addEventListener("mouseleave", () => { if (!selectedId && !laneDrag) laneMark(null); });
   });
+  wrap.querySelectorAll(".fold").forEach(el => {
+    el.addEventListener("click", ev => { ev.stopPropagation(); if (!laneDragMoved) laneFold(el.dataset.fold, true); });
+    el.addEventListener("keydown", ev => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      laneFold(el.dataset.fold, true);
+    });
+  });
   wrap.onclick = ev => {
     if (laneDragMoved || !selectedId) return;
     if (!(ev.target.closest && ev.target.closest(".node-g"))) clearSelection();
   };
   laneLaidW = wrap.clientWidth || 0;
-  // 12. A selected card that this scope no longer draws (e.g. "active only" hid it) is deselected.
-  if (selectedId && BY_ID[selectedId] && !BY_ID[selectedId].isGroup && wrap.querySelector
+  // 12. A selected card that this scope no longer draws (e.g. "active only" hid it) is deselected; a folded one stays.
+  if (selectedId && BY_ID[selectedId] && !BY_ID[selectedId].isGroup && !laneFoldOf[selectedId] && wrap.querySelector
       && !wrap.querySelector(`.node-g[data-id="${CSS.escape(selectedId)}"]`) && wrap.querySelector(".node-g")) {
     clearSelection();
     return;
@@ -1406,6 +1505,23 @@ function renderDag() {
 
 // Drag state of the board (see renderDag); where each column and each lane starts.
 let laneDrag = null, laneDragMoved = false, laneCols = [], laneTops = [];
+// Folds of finished work (D14): the ones opened, and which fold holds each folded card in the last drawing.
+const laneOpen = new Set();
+let laneFoldOf = {};
+function laneFold(key, refocus) {
+  if (laneOpen.has(key)) laneOpen.delete(key); else laneOpen.add(key);
+  renderDag();
+  if (!refocus) return;
+  const el = document.querySelector(`#dagWrap .fold[data-fold="${CSS.escape(key)}"]`);
+  if (el && el.focus) el.focus({ preventScroll: true });
+}
+// A finished card picked on the board or in the detail panel opens the fold that holds it.
+function laneReveal(id) {
+  const key = laneFoldOf[id];
+  if (!key || laneOpen.has(key)) return false;
+  laneOpen.add(key);
+  return true;
+}
 // Keys: Escape closes the selection. Arrow keys move the view, a column or a lane at a time, only after the DAG or its
 // detail panel was last clicked and while the board is on screen; the selection stays. The tree, the search box and
 // the rest of the page keep their own keys.
@@ -1495,6 +1611,13 @@ function laneFixGroups(id) {
     if (tos.some(t => t === id || ups.has(t))) el.classList.add("up");
     else if (items.some(x => x === id || downs.has(x))) el.classList.add("down");
     else el.classList.add("dim");
+  });
+  // A folded line takes the mark of the cards it stands for.
+  document.querySelectorAll("#dagWrap .fold").forEach(el => {
+    el.classList.remove("up", "down", "dim");
+    if (!id) return;
+    const items = (el.dataset.items || "").split(" ");
+    el.classList.add(items.some(x => ups.has(x)) ? "up" : items.some(x => x === id || downs.has(x)) ? "down" : "dim");
   });
 }
 
@@ -2538,6 +2661,7 @@ function selectNode(id, fromBoard = true) {{
   const shown = (document.getElementById("laneDetail") || {{}}).dataset?.id || "";
   if (selectedId === id && (!fromBoard || shown === id)) {{ if (fromBoard) laneCenter(id); return; }}
   selectedId = id;
+  if (fromBoard && laneReveal(id)) renderDag();
   applySelectionHighlight();
   if (fromBoard) laneDetail(id);
   else if (detailOpen()) laneDetailFill(id);

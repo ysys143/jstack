@@ -967,7 +967,7 @@ class WavePlanTest(unittest.TestCase):
         self.assertIn('data-focus="1.4"', page)
         self.assertIn('<th class="g-w g-cur">W0 · 현재</th>', page)
         self.assertIn("<th>WBS</th>", page)
-        self.assertIn('"dag_standalone": "단독 완료"', page)
+        self.assertIn('"dag_standalone": "단독 완료 {n}"', page)
         self.assertIn('id="laneDetail"', page)
         self.assertIn("완료된 선행", page)
         self.assertIn("(지남)", page)
@@ -1089,6 +1089,21 @@ if (out.handlers) {
 }
 // The other scope of the DAG button, then back.
 els.btnDagScope._l.click[0](); out.dagOther = els.dagWrap.innerHTML; out.buttonOther = els.btnDagScope.textContent; els.btnDagScope._l.click[0]();
+// Folds of finished work (D14): open every one, then close them again.
+const unesc = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const foldKeys = [...out.dag.matchAll(/<g class="fold" data-fold="([^"]*)"/g)].map(m => unesc(m[1]));
+foldKeys.forEach(k => vm.runInContext(`laneFold(${JSON.stringify(k)})`, ctx)); out.dagOpen = els.dagWrap.innerHTML;
+foldKeys.forEach(k => vm.runInContext(`laneFold(${JSON.stringify(k)})`, ctx)); out.dagClosedAgain = els.dagWrap.innerHTML === out.dag;
+// A folded card picked in the tree stays folded and selected; picked on the board or in the panel, its fold opens.
+const folded = out.dag.match(/<g class="fold" data-fold="[^"]*" data-items="([^" ]+)/);
+if (folded) {
+  const fid = unesc(folded[1]); out.foldPick = fid;
+  vm.runInContext(`selectNode(${JSON.stringify(fid)}, false); renderDag()`, ctx);
+  out.foldTreeDrawn = els.dagWrap.innerHTML.includes(`data-id="${fid}"`); out.foldTreeKept = vm.runInContext('selectedId', ctx);
+  vm.runInContext(`clearSelection(); selectNode(${JSON.stringify(fid)})`, ctx);
+  out.foldBoardDrawn = els.dagWrap.innerHTML.includes(`data-id="${fid}"`);
+  vm.runInContext('clearSelection(); laneOpen.clear(); renderDag()', ctx);
+}
 out.viewAtLoad = [mk('boardView').hidden, mk('dagView').hidden, mk('boardHero').hidden];
 if (rows.length) { rows[0]._l.click[0](); out.focused = vm.runInContext('selectedId', ctx); out.viewAfterRow = [mk('boardView').hidden, mk('dagView').hidden, mk('boardHero').hidden]; }
 const hide = mk('gHideDone'); hide.checked = false; hide._l.change[0]({ target: hide }); out.toggled = mk('wbsChart')._toggled;
@@ -1195,8 +1210,12 @@ def parse_dag(svg: str, head: str = "") -> dict:
     heads = sorted((float(x), t) for x, t in re.findall(r'<text class="col-head" x="([\d.]+)"[^>]*>([^<]*)</text>', head))
     cur = re.findall(r'<rect class="cur-col" x="(-?[\d.]+)" y="[^"]+" width="[^"]+" height="[^"]+" rx="12" fill="([^"]+)"', svg + head)
     lanes = [(float(y), g) for g, y in re.findall(r'<text class="lane-title" data-lane="([^"]*)" x="[\d.]+" y="([\d.]+)"', svg)]
-    return {"cards": cards, "done": done, "edges": edges, "heads": heads, "cur": cur, "lanes": lanes,
-            "standalone": svg.count('class="standalone"'), "svg": svg, "head": head}
+    folds = [{"key": html.unescape(k), "items": html.unescape(i).split(), "kind": kind, "open": o == "true", "label": html.unescape(label)}
+             for k, i, kind, o, label in re.findall(
+                 r'<g class="fold" data-fold="([^"]*)" data-items="([^"]*)" data-kind="(\w+)" role="button" tabindex="0" aria-expanded="(true|false)"'
+                 r'[^>]*>.*?<text class="fold-t"[^>]*>([^<]*)</text></g>', svg)]
+    return {"cards": cards, "done": done, "edges": edges, "heads": heads, "cur": cur, "lanes": lanes, "folds": folds,
+            "standalone": sum(f["kind"] == "rest" for f in folds), "svg": svg, "head": head}
 
 
 def path_segments(d: str) -> list[tuple[float, float, float, float]]:
@@ -1768,11 +1787,14 @@ class ViewDesignTest(unittest.TestCase):
         self.assertEqual(self.after_run["button"], T["dag_scope_all"])
         self.assertEqual(self.after_run["buttonOther"], T["dag_scope_active"])
         self.assertIn("let dagActiveOnly = false;", self.after)
-        # Active only: finished prerequisites stop at the direct ones; the full view adds indirect and standalone work.
+        # Active only: finished prerequisites stop at the direct ones, with no folds. The full view keeps indirect and
+        # standalone work as folded lines (D14) that open to the cards.
         self.assertFalse(any(d["indirect"] for d in self.after_dag["done"]))
-        self.assertEqual(self.after_dag["standalone"], 0)
-        self.assertTrue(any(d["indirect"] for d in self.after_all["done"]))
-        self.assertGreater(len(self.after_all["done"]), len(self.after_dag["done"]))
+        self.assertEqual((self.after_dag["standalone"], self.after_dag["folds"]), (0, []))
+        self.assertEqual({f["kind"] for f in self.after_all["folds"]}, {"anc", "rest"})
+        opened = parse_dag(self.after_run["dagOpen"])
+        self.assertTrue(any(d["indirect"] for d in opened["done"]))
+        self.assertGreater(len(opened["done"]), len(self.after_dag["done"]))
         CHECKED_RULES.update({"D11"})
 
     def test_dag_finished_prerequisites_are_grouped_once_per_lane(self) -> None:
@@ -1782,7 +1804,34 @@ class ViewDesignTest(unittest.TestCase):
         after = {n["id"]: [e["id"] for e in wbs.normalize_edges(n)] for n in data["nodes"] if "status" in n}
         done_ids = sorted(nid for nid, s in status.items() if s == "done")
         shown = [d["id"] for d in dag["done"]]
-        self.assertEqual(sorted(shown), done_ids, "every finished card once, in its own lane")
+        folded = [i for f in dag["folds"] for i in f["items"]]
+        self.assertEqual(sorted(shown + folded), done_ids, "every finished card once, in its own lane, drawn or folded")
+        # Folds start closed; each is a button that names its count. Opened, every finished card is drawn.
+        T = render_views.UI_TEXT
+        for f in dag["folds"]:
+            self.assertFalse(f["open"], f["key"])
+            self.assertEqual(f["label"], T["dag_indirect" if f["kind"] == "anc" else "dag_standalone"].format(n=len(f["items"])))
+        opened = parse_dag(self.after_run["dagOpen"])
+        self.assertEqual(sorted(d["id"] for d in opened["done"]), done_ids)
+        self.assertTrue(opened["folds"] and all(f["open"] for f in opened["folds"]))
+        self.assertTrue(self.after_run["dagClosedAgain"])
+        # A finished card is one line: a long title ends in "…" and its tooltip keeps the whole title.
+        titles = {n["id"]: n["title"] for n in data["nodes"]}
+        for d in opened["done"]:
+            inner = re.search(r'data-id="%s"[^>]*>(.*?)</g>' % re.escape(d["id"]), opened["svg"], re.S).group(1)
+            self.assertEqual(inner.count("<text "), 1, d["id"])
+            self.assertIn(titles[d["id"]], html.unescape(re.search(r"<title>(.*?)</title>", inner).group(1)))
+            self.assertLessEqual(d["h"], 31)
+        long_title = "아주 긴 완료 카드 제목은 한 줄에 다 들어가지 않으므로 끝이 말줄임표로 줄어든다"
+        ldag, _ = self.render_doc(plan_doc({"id": "1", "title": "그룹", "kind": "group"}, card("1.1", "done", title=long_title),
+                                           card("1.2", after=("1.1",))))
+        long_card = next(d for d in ldag["done"] if d["id"] == "1.1")
+        self.assertTrue(long_card["text"].endswith("…"))
+        self.assertNotIn(long_title, long_card["text"].replace(long_title, "", 1))  # whole only in the tooltip
+        # Picking a folded card: the tree keeps the board as it is; the board or the detail panel opens its fold.
+        self.assertTrue(self.after_run["foldPick"] in folded)
+        self.assertEqual((self.after_run["foldTreeDrawn"], self.after_run["foldTreeKept"]), (False, self.after_run["foldPick"]))
+        self.assertTrue(self.after_run["foldBoardDrawn"])
         groups = [e for e in dag["edges"] if e["items"] is not None]
         self.assertTrue(groups and all(e["cls"] == {"sat"} for e in groups))
         for t in {e["to"] for e in groups}:
@@ -1797,7 +1846,6 @@ class ViewDesignTest(unittest.TestCase):
                 self.assertIn(nid, {e["to"] for e in groups}, nid)
         no_successor = [d for d in done_ids if not any(d in deps for deps in after.values())]
         self.assertGreaterEqual(dag["standalone"], 1 if no_successor else 0)
-        self.assertIn(render_views.UI_TEXT["dag_standalone"], dag["svg"] if no_successor else render_views.UI_TEXT["dag_standalone"])
         # Finished work that unlocks a card in another group stays in its own lane, with a faint line across (both scopes).
         xdoc = plan_doc({"id": "1", "title": "완료 그룹", "kind": "group"}, card("1.1", "done"), card("1.2", "done", after=("1.1",)),
                         {"id": "2", "title": "남은 그룹", "kind": "group"}, card("2.1", after=("1.2",)), card("2.2", after=("2.1",)))
@@ -2135,7 +2183,7 @@ class ViewDesignTest(unittest.TestCase):
         info = wbs.analyze_wbs(doc)
         page = render_views.render_html(doc, info)
         _, grows = self.gantt_rows(page)
-        status = {r["cells"][0][2]: r["cells"][3][2] for r in grows}
+        status = {r["cells"][0][2]: re.search(r'<span class="g-st">(.*?)</span>', r["cells"][3][2]).group(1) for r in grows if "g-leaf" in r["attrs"]}
         for nid, reason in expected.items():
             self.assertEqual(status[nid], T["wait_" + reason], nid)
         md = render_views.render_markdown(doc, info)
@@ -2197,6 +2245,31 @@ class ViewDesignTest(unittest.TestCase):
         self.assertRegex(self.after, r"\.kpi \{ flex: 1 1 170px; max-width: 260px;")
         CHECKED_RULES.update({"W2"})
 
+    def test_gantt_status_says_what_a_card_waits_for_and_how_long(self) -> None:
+        T = render_views.UI_TEXT
+        doc = self.wait_doc()  # every recorded wait started 2026-12-07 10:00
+        doc["nodes"].append(card("L.2", "blocked", waits_on={"kind": "code", "what": "오늘 기록", "since": "2026-12-16 09:00"}))
+        doc["nodes"].append(card("L.3", "done", evidence=["ok"], waits_on={"kind": "code", "what": "끝난 기다림", "since": "2026-12-01"}))
+        info = wbs.analyze_wbs(doc, now=wbs.parse_timestamp("2026-12-16 17:00"))
+        self.assertEqual(info["wait_days"], {"G.2": 9, "G.3": 9, "G.4": 9, "G.6": 9, "G.10": 9, "L.2": 0})
+        _, rows = self.gantt_rows(render_views.render_html(doc, info))
+        cell = {r["cells"][0][2]: r["cells"][3][2] for r in rows if "g-leaf" in r["attrs"]}
+        word = lambda nid: re.search(r'<span class="g-st">(.*?)</span>', cell[nid]).group(1)  # noqa: E731
+        for nid in ("G.2", "G.3", "G.4", "G.6", "G.10"):
+            what = doc_by_id(doc)[nid]["waits_on"]["what"]
+            self.assertEqual(cell[nid], f'<span class="g-st">{word(nid)}</span><span class="g-age"> · {T["wait_days"].format(n=9)}</span>'
+                             f'<span class="g-wait" title="{what}">{what}</span>', nid)
+        self.assertIn(f'<span class="g-age"> · {T["wait_today"]}</span><span class="g-wait" title="오늘 기록">오늘 기록</span>', cell["L.2"])
+        # Nothing for finished cards or cards with no recorded wait.
+        for nid in ("G.1", "G.5", "G.7", "L.3", "H.1"):
+            self.assertNotRegex(cell[nid], "g-age|g-wait", nid)
+        # The sample's waits show too; the line is short, clamped at two lines, and keeps the whole text in its tooltip.
+        _, sample = self.gantt_rows(self.after)
+        waits = [r["cells"][3][2] for r in sample if 'class="g-wait"' in r["cells"][3][2]]
+        self.assertEqual(len(waits), sum(1 for n in self.after_data["nodes"] if n.get("waits_on") and n.get("status") != "done"))
+        self.assertRegex(self.after, r"\.g-wait \{ display: -webkit-box; -webkit-line-clamp: 2; [^}]*max-width: 240px;[^}]*font-size: 12px;")
+        CHECKED_RULES.update({"W3"})
+
     def test_ready_queue_lists_startable_work_first(self) -> None:
         T = render_views.UI_TEXT
         doc = self.wait_doc()
@@ -2244,6 +2317,59 @@ class ViewDesignTest(unittest.TestCase):
         finished = plan_doc(card("A.1", "done", evidence=["ok"]))
         self.assertNotIn('id="readyQueue"', render_views.render_html(finished, wbs.analyze_wbs(finished)))
         CHECKED_RULES.update({"R1"})
+
+    def blocker_doc(self) -> dict:
+        wait = lambda kind, since: {"kind": kind, "what": f"{kind} 기다림", "since": since}  # noqa: E731
+        return plan_doc(
+            {"id": "G", "title": "첫 그룹", "kind": "group"},
+            card("G.1", "done", evidence=["ok"]),
+            card("G.2", "blocked", after=("G.1",), waits_on=wait("decision", "2026-12-14 10:00"), owner="기획"),
+            card("G.3", after=("G.2",)),
+            card("G.4", after=("G.3",)),
+            card("G.5", "blocked", waits_on=wait("code", "2026-12-10")),
+            card("G.6", after=("G.5",)),
+            card("G.7", "blocked", waits_on=wait("code", "2026-12-12")),
+            card("G.8", after=("G.7",)),
+            card("G.9", "failed"),
+            card("G.10", after=("G.9",)),
+            card("G.11", "blocked", hold=True),
+            card("G.12", after=("G.11",)),
+            card("G.13", "blocked", waits_on=wait("decision", "2026-12-01")),
+            card("G.14", "wip"),
+            card("G.15", after=("G.14",)),
+        )
+
+    def test_blockers_to_clear_first_when_nothing_can_start(self) -> None:
+        T = render_views.UI_TEXT
+        doc = self.blocker_doc()
+        info = wbs.analyze_wbs(doc, now=wbs.parse_timestamp("2026-12-16 17:00"))
+        self.assertEqual(info["ready_tasks"] + info["ready_gates"], [])
+        # Held cards last; then the longest chain held up, the longest wait, topological order. G.13 holds nothing up.
+        self.assertEqual([r["id"] for r in info["unblock"]], ["G.2", "G.5", "G.7", "G.9", "G.11"])
+        rows = {r["id"]: r for r in info["unblock"]}
+        self.assertEqual((rows["G.2"]["chain"], rows["G.2"]["next"], rows["G.2"]["days"]), (2, ["G.3"], 2))
+        self.assertEqual((rows["G.5"]["days"], rows["G.9"]["days"], rows["G.9"]["status"]), (6, None, "failed"))
+        page = render_views.render_html(doc, info)
+        queue = page[page.index('id="readyQueue"'):page.index("</section>", page.index('id="readyQueue"'))]
+        self.assertIn(f'<p class="rq-empty">{T["queue_empty"]}</p><h3 class="rq-sub" id="rqUnblock">{T["queue_unblock"]} <span class="rq-n">5</span></h3>', queue)
+        items = re.findall(r'<li><a class="rq-item wait" href="#dagPanel" data-go="([^"]+)">(.*?)</a></li>', queue)
+        self.assertEqual([i[0] for i in items], ["G.2", "G.5", "G.7", "G.9", "G.11"])
+        text = {i[0]: re.sub(r"<[^>]+>", "|", i[1]) for i in items}
+        self.assertIn(f"|{T['wait_decision']} · {T['wait_days'].format(n=2)}|", text["G.2"])
+        self.assertIn("|G.2| 카드 G.2|", text["G.2"])
+        self.assertIn("|기획|", text["G.2"])
+        self.assertIn(f"|{T['queue_chain'].format(n=2)}|", text["G.2"])
+        self.assertIn("|decision 기다림|", text["G.2"])
+        self.assertIn(f"|{T['queue_next'].format(ids='G.3')}|", text["G.2"])
+        self.assertIn(f"|{render_views.STATUS_STYLE['failed'][2]}|", text["G.9"])
+        self.assertIn(f"|{T['wait_hold']}|", text["G.11"])
+        self.assertNotIn("G.13", queue)
+        # The same click handler selects the card.
+        self.assertIn('document.querySelectorAll("#readyQueue .rq-item")', page)
+        # Anything startable, or no card holding work up: no list.
+        for ready_doc in (self.wait_doc(), plan_doc(card("A.1", "blocked"), card("A.2", "wip"))):
+            self.assertNotIn('id="rqUnblock"', render_views.render_html(ready_doc, wbs.analyze_wbs(ready_doc)))
+        CHECKED_RULES.update({"R2"})
 
     def test_zz_every_rule_in_the_spec_has_a_check(self) -> None:
         # The zz prefix makes unittest run this last, after every other check has recorded its rule numbers.

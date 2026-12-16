@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+### Added
+
+- dag-manager's progress board now says what to clear when nothing can start. When no card is
+  ready, the empty "지금 착수할 일" line is followed by "먼저 풀어야 할 막힘": the blocked and failed
+  cards that hold up unfinished work. Held cards come last; the rest are ordered by the longest
+  chain each one holds up, then by the longest wait. Each item shows its wait reason and the days
+  it has waited, what it waits for, and "풀리면 → <next cards>". On a real 47-leaf plan with
+  nothing startable, it lists the 3 of 11 blocked cards that would open the next work. The rest
+  stay in the Gantt.
+- The Gantt status cell on the board says how long a card has waited and for what. The reason
+  label gets "· N일째" (whole KST days since `waits_on.since`, or "오늘부터" on the first day).
+  A faint line under it gives `waits_on.what`, clamped to two lines with the full text in its
+  tooltip. `status --json` reports the same values as `wait_days` and `unblock`.
+
+### Changed
+
+- `dag-manager`'s lane board folds finished work it does not need to show in full. Indirect
+  prerequisites fold into one "간접 선행 n" line under the direct prerequisite they lead to, and
+  finished work that unlocks nothing left folds into one "단독 완료 n" line, so a lane with no
+  work left shrinks to its header. Clicking a line, or Enter or Space on it, opens and closes it in
+  place; picking a folded card on the board or in the detail panel opens its line. Finished cards
+  take one line, a long title ending in "…" with the whole title in the tooltip. "Active only"
+  still hides these lines. On a 54-leaf project plan the board went from 2,978 px to 1,878 px tall.
+
 ## 0.0.14 — 2026-12-16
 
 ### Added
