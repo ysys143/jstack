@@ -1,6 +1,6 @@
 ---
 name: dashboard
-description: "Statusline for cost, usage limits and remaining context. Triggers: 상태줄, 사용량, 한도."
+description: "Statusline for cost, usage limits and context. Triggers: 상태줄, 사용량, 한도, 고양이."
 ---
 
 # Dashboard — current usage
@@ -54,6 +54,24 @@ is requested. This entry configures Claude Code. The package selects a separate
 Codex entry for its native `/statusline` and `tui.status_line` configuration;
 the Claude installer and widget renderer do not configure the Codex footer, and
 an existing Codex layout is preserved.
+
+## Spinner cat
+
+An ASCII cat can run beside Claude Code's working spinner. Like the statusline it is off
+until the user asks. When they ask for it ("turn on the spinner cat", "고양이 스피너 켜줘"),
+set `"spinnerCat": true` in `~/.claude/claude-dashboard.local.json`: read the file and keep
+every other key, or create it with that one key when it does not exist. A file that does not
+parse as a JSON object is left untouched; say so instead. To turn it off ("고양이 스피너 꺼줘"),
+set the key to `false`. Do not run `dashboard-setup` or the statusline installer for this:
+the cat needs neither.
+
+The `spinner-cat` mod reads that key each time the spinner is drawn, so the change shows the
+next time it is drawn, with no restart. While the model streams text the cat
+runs, faster as more text streams; while a request or a tool runs it loafs, stretches,
+grooms, pounces or rolls over. It draws only in the Claude Code terminal, pauses while the
+window is unfocused or motion is reduced, and has no Codex or Antigravity CLI counterpart.
+The file stays in `~/.claude` under every `CLAUDE_CONFIG_DIR`, so the switch applies to every
+Claude Code profile on the machine.
 
 ## What to inspect
 

@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- The spinner cat, a Claude Code mod (`hosts/claude/mods/spinner-cat`) that draws an ASCII cat
+  beside the working spinner. It runs while the model streams text, faster as more text
+  streams, and while a request or a tool runs it loafs, stretches, grooms, pounces or rolls
+  over. It is off by default: asking "turn on the spinner cat" (고양이 스피너 켜줘) has the
+  `dashboard` skill set `"spinnerCat": true` in `~/.claude/claude-dashboard.local.json`, and
+  the change shows the next time the spinner is drawn. It draws in the Claude Code terminal only. The
+  token counting and the frame clock are adapted from taxi-horse (MIT); the art is jstack's.
+
+### Changed
+
+- Claude Code's one hooks module is now `mods/loader`, which registers each mod jstack ships
+  (`stack-viewer`, unchanged, and `spinner-cat`) from its own folder. `/dashboard-setup`
+  keeps the `spinnerCat` key when it rewrites the dashboard config.
+
 ## 0.0.13 — 2026-12-15
 
 ### Added

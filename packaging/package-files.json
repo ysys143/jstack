@@ -1038,6 +1038,54 @@
       "target": "mods/claude-code-testing.mjs"
     },
     {
+      "source": "hosts/claude/mods/loader/.claude-plugin/plugin.json",
+      "target": "mods/loader/.claude-plugin/plugin.json"
+    },
+    {
+      "source": "hosts/claude/mods/loader/hooks/hooks.json",
+      "target": "mods/loader/hooks/hooks.json"
+    },
+    {
+      "source": "hosts/claude/mods/loader/hooks/loader.ts",
+      "target": "mods/loader/hooks/loader.ts"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat.test.ts",
+      "target": "mods/spinner-cat.test.ts"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/.claude-plugin/plugin.json",
+      "target": "mods/spinner-cat/.claude-plugin/plugin.json"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/LICENSE.taxi-horse",
+      "target": "mods/spinner-cat/LICENSE.taxi-horse"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/NOTICE",
+      "target": "mods/spinner-cat/NOTICE"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/README.md",
+      "target": "mods/spinner-cat/README.md"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/hooks/cat.tsx",
+      "target": "mods/spinner-cat/hooks/cat.tsx"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/hooks/hooks.json",
+      "target": "mods/spinner-cat/hooks/hooks.json"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/hooks/spinner-cat.tsx",
+      "target": "mods/spinner-cat/hooks/spinner-cat.tsx"
+    },
+    {
+      "source": "hosts/claude/mods/spinner-cat/tests/spinner-cat.test.tsx",
+      "target": "mods/spinner-cat/tests/spinner-cat.test.tsx"
+    },
+    {
       "source": "hosts/claude/mods/stack-viewer.test.ts",
       "target": "mods/stack-viewer.test.ts"
     },

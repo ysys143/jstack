@@ -1093,6 +1093,51 @@
       ]
     },
     {
+      "id": "taxi-horse",
+      "repo": "felix980131/taxi-horse",
+      "branch": "main",
+      "license": {
+        "spdx_id": "MIT",
+        "class": "MIT"
+      },
+      "lastReviewed": "2026-12-16T03:37:57.000Z",
+      "state": "absorb",
+      "reviews": [
+        {
+          "date": "2026-12-16T03:37:57.000Z",
+          "scope": [
+            "hooks/register.tsx",
+            "hooks/horse.tsx",
+            "LICENSE"
+          ],
+          "verdict": "absorb",
+          "note": "Adapted, not copied, into the spinner-cat Claude Code mod: counting streamed characters in a turn.step hook, the Client surface module beside the Spinner line, and its own frame clock that speeds up with the token rate. The horse frames are not used; the cat art, poses, switch and tests are jstack's own. Upstream code reviewed: no network, process or file calls."
+        }
+      ],
+      "imports": [
+        {
+          "mode": "adapted",
+          "pin": "f6dfd7c8f801229ae8b969f8fb9c51bcc1747e07",
+          "upstreamPaths": [
+            "hooks/register.tsx",
+            "hooks/horse.tsx",
+            "LICENSE"
+          ],
+          "localPaths": [
+            "hosts/claude/mods/spinner-cat"
+          ],
+          "pinRecordedIn": {
+            "file": "hosts/claude/mods/spinner-cat/NOTICE",
+            "form": "short7"
+          },
+          "ownerSkill": "dashboard",
+          "notes": [
+            "The port is deliberately adapted: the art, the idle poses and the switch in the dashboard config are local. Do not replace it with upstream bytes."
+          ]
+        }
+      ]
+    },
+    {
       "id": "just-dag-it",
       "repo": "ysys143/just-dag-it",
       "branch": "main",

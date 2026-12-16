@@ -46,11 +46,13 @@ The probe uses isolated homes and does not prove model execution or hook trust.
 `lifecycle_probe.js --previous OLD_PACKAGE --package NEW_PACKAGE --output NEW_DIR`
 needs a checked predecessor; record when none exists, as for the first release.
 
-   Run each imported Claude Code mod's own tests in the engine harness, from the built
-   package, with an empty configuration directory (no sign-in is needed):
+   Run each Claude Code mod's own tests in the engine harness, from the built package,
+   with an empty configuration directory (no sign-in is needed). The `loader` mod has no
+   tests of its own: it imports the other mods, and the package validation below loads it.
 
 ```sh
 for mod in "$JSTACK_RELEASE_DIR"/marketplace/plugins/jstack/payload/mods/*/; do
+  [ -d "$mod/tests" ] || continue
   CLAUDE_CONFIG_DIR="$(mktemp -d)" claude plugin test "$mod"
 done
 ```

@@ -502,6 +502,22 @@ session search and Google Workspace setup through `/jstack:setup-recall` and
 `/jstack:setup-workspace`, respectively. Diagnostics do not automatically install all
 optional dependencies.
 
+The spinner cat is opt-in too. Ask your agent "turn on the spinner cat" (or "고양이 스피너
+켜줘") and an ASCII cat appears beside Claude Code's working spinner: it runs while the model
+writes, and while a tool runs it loafs, stretches, grooms, pounces or rolls over.
+
+```
+          /\^/\   Pondering…
+~'~~ '~ "{=owo=}
+  "          `
+   ~ "` ^~ ~
+  '          '
+```
+
+The `dashboard` skill turns it on by setting `"spinnerCat": true` in
+`~/.claude/claude-dashboard.local.json`; "turn off the spinner cat" sets it back. The cat shows
+the next time the spinner is drawn, in the Claude Code terminal only.
+
 ### Disk diagnostics
 
 `jst disk status` reports filesystem capacity on macOS and Linux. Linux

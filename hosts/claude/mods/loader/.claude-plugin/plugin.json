@@ -1,0 +1,7 @@
+{
+  "name": "loader",
+  "version": "0.1.0",
+  "description": "The one hooks module jstack's Claude plugin loads: it registers each mod jstack ships, each from its own folder.",
+  "author": { "name": "Jaesol Shin" },
+  "license": "MIT"
+}

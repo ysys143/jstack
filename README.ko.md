@@ -462,6 +462,22 @@ Claude Code에서는 `/jstack:init`을 씁니다. Codex에서는 `google-workspa
 `/jstack:setup-recall`과 `/jstack:setup-workspace`로 요청합니다. 진단이 선택 의존성을 모두 자동으로
 설치하지는 않습니다.
 
+고양이 스피너도 사용자가 켜야 나타납니다. 에이전트에게 "고양이 스피너 켜줘"라고 요청하면 Claude Code가
+작업하는 동안 스피너 옆에 ASCII 고양이가 나타납니다. 모델이 답을 쓰는 동안에는 달리고, 도구가 실행되는
+동안에는 식빵을 굽거나, 기지개를 켜거나, 그루밍하거나, 사냥하거나, 배를 보여 줍니다.
+
+```
+          /\^/\   Pondering…
+~'~~ '~ "{=owo=}
+  "          `
+   ~ "` ^~ ~
+  '          '
+```
+
+`dashboard` 스킬이 `~/.claude/claude-dashboard.local.json`에 `"spinnerCat": true`를 넣어 켜고,
+"고양이 스피너 꺼줘"라고 하면 다시 끕니다. 고양이는 다음에 스피너가 그려질 때부터 Claude Code
+터미널에서만 보입니다.
+
 ### 디스크 진단
 
 `jst disk status`는 macOS와 Linux에서 파일 시스템 용량을 보고합니다. Linux에서
