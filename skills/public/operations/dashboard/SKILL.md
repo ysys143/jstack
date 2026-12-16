@@ -1,6 +1,6 @@
 ---
 name: dashboard
-description: "Statusline for cost, usage limits and remaining context; the spinner cat. Triggers: 상태줄, 사용량, 한도, 고양이 스피너."
+description: "Statusline for cost, usage limits and context. Triggers: 상태줄, 사용량, 한도, 고양이."
 ---
 
 # Dashboard — current usage
