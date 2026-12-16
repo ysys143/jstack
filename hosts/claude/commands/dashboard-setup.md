@@ -187,6 +187,8 @@ Use the provided arguments directly.
 
 Create `~/.claude/claude-dashboard.local.json`:
 
+> When the file already exists and holds `spinnerCat`, keep that key and its value in the file you write: it switches the spinner cat, which this setup does not configure.
+
 > This file intentionally stays in `~/.claude` even when `CLAUDE_CONFIG_DIR` is set — it is the dashboard's own display config, shared by every account, and the statusline always reads it from there.
 
 **For preset modes (compact/normal/detailed):**

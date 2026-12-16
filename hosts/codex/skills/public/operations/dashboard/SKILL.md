@@ -66,6 +66,9 @@ vendored dashboard's emoji-free widget recipes do not configure Codex.
 If emoji-free output is requested, use native textual fields and verify the
 actual display when possible; do not claim an unobserved rendering was measured.
 
+The spinner cat is a Claude Code mod; Codex has no mods. If it is asked for here, say that it
+is turned on from Claude Code ("고양이 스피너 켜줘") and change nothing.
+
 CLI usage, context and rate limits belong to dashboard. Google Workspace OAuth
 token expiry belongs to workspace. Installing this skill does not grant hook
 trust, execute hooks, or prove that any user setting has changed.

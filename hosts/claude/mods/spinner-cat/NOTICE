@@ -1,0 +1,18 @@
+spinner-cat is jstack's own Claude Code mod. Two of its parts are adapted from taxi-horse.
+
+Upstream: https://github.com/felix980131/taxi-horse
+License: MIT, Copyright (c) 2026 felix980131. The license text is in LICENSE.taxi-horse.
+Pinned commit: `f6dfd7c` (f6dfd7c8f801229ae8b969f8fb9c51bcc1747e07), read 2026-12-16.
+
+Adapted from taxi-horse, not copied:
+- hooks/spinner-cat.tsx counts streamed characters in a `turn.step` hook as a token estimate,
+  four characters to a token, and draws a `Client` surface module to the left of the `Spinner`
+  line, after taxi-horse's hooks/register.tsx.
+- hooks/cat.tsx runs its own frame clock with `surface.every`, stops it while the window is
+  unfocused or motion is reduced, and speeds up with the token rate, after taxi-horse's
+  hooks/horse.tsx.
+
+jstack's own: the cat drawings and every pose, the switch read from the dashboard's display
+config, the choice between running and resting from the spinner's mode, the redraw requests
+that take the place of taxi-horse's session-state value, and the tests. None of taxi-horse's
+horse frames, which it traced from Eadweard Muybridge's photographs, are included.

@@ -1,0 +1,7 @@
+{
+  "name": "spinner-cat",
+  "version": "0.1.0",
+  "description": "An ASCII cat beside the working spinner. It runs while the model streams, faster as more text streams, and loafs, stretches, grooms, pounces or rolls over while a tool runs. Off until ~/.claude/claude-dashboard.local.json sets spinnerCat to true.",
+  "author": { "name": "Jaesol Shin" },
+  "license": "MIT"
+}

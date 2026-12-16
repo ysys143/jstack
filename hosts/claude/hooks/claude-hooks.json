@@ -5,6 +5,6 @@
     ]
   },
   "modules": [
-    "../payload/mods/stack-viewer/hooks/stack-viewer.tsx"
+    "../payload/mods/loader/hooks/loader.ts"
   ]
 }
