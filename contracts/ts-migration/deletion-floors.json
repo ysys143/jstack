@@ -229,7 +229,7 @@
       "suite": "tests/test_mods.py",
       "baselineRecords": 5,
       "nativeRecords": 10,
-      "reason": "jstack's own spinner-cat mod joined the suite: its README.md, NOTICE, LICENSE.taxi-horse, hooks/spinner-cat.tsx and hooks/cat.tsx each have a measured deletion axis. The loader mod declares no documents."
+      "reason": "jstack's own spinner-cat mod joined the suite: its README.md, NOTICE, LICENSE.taxi-horse, mods/spinner-cat/hooks/spinner-cat.tsx and mods/spinner-cat/hooks/cat.tsx each have a measured deletion axis. The loader mod declares no documents."
     },
     {
       "suite": "skills/disk-manager",

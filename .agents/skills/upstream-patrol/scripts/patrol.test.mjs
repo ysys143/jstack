@@ -52,12 +52,13 @@ function entry(id, repo, ownerSkill, state = 'unreviewed') {
   };
 }
 
-test('inventory records 23 source entries plus the two Part A upstreams and explicit exclusions', () => {
+test('inventory records 32 source entries plus the two Part A upstreams and explicit exclusions', () => {
   const index = JSON.parse(readFileSync(new URL('../upstreams.json', import.meta.url), 'utf8'));
-  assert.equal(index.upstreams.length, 25);
+  assert.equal(index.upstreams.length, 34);
   assert.ok(index.upstreams.some(item => item.id === 'claude-code-templates-stack-viewer'), 'the stack-viewer mod import is recorded');
+  assert.ok(index.upstreams.some(item => item.id === 'taxi-horse' && item.imports.every(i => i.mode === 'adapted')), 'the spinner-cat adaptation is recorded');
   assert.equal(index.upstreams.filter(item => ['cc-thinking-skills', 'owasp-cheat-sheet-series'].includes(item.id)).length, 2);
-  assert.equal(index.upstreams.filter(item => item.repo === null).map(item => item.id).sort().join(','), 'benelog-gist,hyperresearch,noslop-ko');
+  assert.equal(index.upstreams.filter(item => item.repo === null).map(item => item.id).sort().join(','), 'benelog-gist,dodaeri-humanize-ko,hyperresearch,noslop-ko');
   assert.ok(index.exclusions.some(item => item.id === 'spotify-portal-ai-plugins'));
   assert.ok(index.upstreams.every(item => Array.isArray(item.imports) && item.imports.length > 0));
 });
