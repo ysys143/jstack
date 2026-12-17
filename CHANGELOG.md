@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.16 — 2026-12-17
+
 ### Fixed
 
 - dag-manager's "먼저 풀어야 할 막힘" list no longer says a blocker opens a card that would
