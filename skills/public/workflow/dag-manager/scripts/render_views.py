@@ -206,6 +206,8 @@ UI_TEXT: dict[str, str] = {
     "queue_chain": "뒤 사슬 {n}",
     "queue_unblock": "먼저 풀어야 할 막힘",
     "queue_next": "풀리면 → {ids}",
+    "queue_held": "→ {id} 남은 조건: {what}",
+    "queue_res": "{r}({by} 사용 중)",
     "stale_tag": "정체 {h}h",
     "kpi_progress": "전체 진척률 (잎 기준)",
     "kpi_ready": "즉시 착수 가능",
@@ -505,8 +507,16 @@ def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], 
             age = _wait_age(row["days"])
             w = n.get("waits_on") if isinstance(n.get("waits_on"), dict) else {}
             notes = [_text(w.get("what"))]
-            if row["next"]:
-                notes.append(_t("queue_next", ids=", ".join(row["next"])))
+            if row["opens"]:
+                notes.append(_t("queue_next", ids=", ".join(row["opens"])))
+            for held in row["held"]:
+                parts = [", ".join(held["after"])] if held["after"] else []
+                if held["self"]:
+                    blocked = held["self"] == "blocked"
+                    parts.append(_t("wait_" + _wait_reason(by_id[held["id"]])) if blocked else STATUS_STYLE["failed"][2])
+                parts += [_t("queue_res", r=x["name"], by=x["by"]) for x in held["resources"]]
+                if parts:
+                    notes.append(_t("queue_held", id=held["id"], what=" · ".join(parts)))
             owner = _text(n.get("owner"))
             blockers.append(
                 f'<li><a class="rq-item wait" href="#dagPanel" data-go="{_esc(nid)}">'
@@ -1114,8 +1124,10 @@ function renderDag() {
             return row;
           }
           // A finished card takes one line: a long title ends in "…" and the tooltip keeps it whole.
-          const w = miniW - ind - 22, fs = depth ? 12 : FS.row, idW = textW(d.id + "  ", 12);
-          const row = { n: d, depth, ind, line: clipText(d.title, Math.max(0, w - idW), fs), fs, rh: depth ? 28 : 31, y: iy, w: miniW - ind };
+          // A long id gets at most 40% of the row and ends in "…" too, so part of the title always shows.
+          const w = miniW - ind - 22, fs = depth ? 12 : FS.row, idLine = clipText(d.id, Math.round(w * 0.4), 12);
+          const idW = textW(idLine + "  ", 12);
+          const row = { n: d, depth, ind, idLine, line: clipText(d.title, Math.max(0, w - idW), fs), fs, rh: depth ? 28 : 31, y: iy, w: miniW - ind };
           iy += row.rh + gapY;
           return row;
         });
@@ -1332,7 +1344,7 @@ function renderDag() {
       svg += `<g class="node-g" data-id="${esc(it.n.id)}" data-state="done" data-col="done" transform="translate(${x},${yy})"><title>${esc(it.n.id + " " + it.n.title)}</title>`;
       svg += `<rect class="done-card" width="${it.w}" height="${it.rh}" rx="${it.depth ? 6 : 8}" fill="${fill}" stroke="${line}"/>`;
       svg += `<path d="M9,${it.depth ? 12.5 : 14} l2.6,2.6 l5,-5.6" fill="none" stroke="${idc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-      const lead = `<tspan font-size="12" font-weight="700" fill="${idc}" style="font-variant-numeric:tabular-nums">${esc(clipText(it.n.id, it.w - 30, 12))}</tspan>  `;
+      const lead = `<tspan font-size="12" font-weight="700" fill="${idc}" style="font-variant-numeric:tabular-nums">${esc(it.idLine)}</tspan>  `;
       svg += `<text x="23" y="${it.depth ? 17 : 19}" font-size="${it.fs}" fill="${ink}">${lead}${esc(it.line)}</text>`;
       svg += `</g>`;
       if (!rest && !it.depth) stubs.push({ x0: x + it.w, y: yy + Math.min(it.rh / 2, 15) });
@@ -1672,8 +1684,8 @@ function laneDetailFill(id) {
   const ups = UP[id] || [], downs = DOWN[id] || [];
   const openUps = ups.filter(x => BY_ID[x] && !isDone(BY_ID[x]));
   const doneUps = ups.filter(x => BY_ID[x] && isDone(BY_ID[x]));
-  // Successors that only wait for this card (the rule of `wbs.py unblocks`).
-  const frees = downs.filter(x => BY_ID[x] && !isDone(BY_ID[x]) && (UP[x] || []).every(p => p === id || (BY_ID[p] && isDone(BY_ID[p]))));
+  // Cards that finishing this one makes startable: `wbs.py unblocks`, the same judgment as the R2 list.
+  const frees = n.frees || [];
   const chip = x => `<button class="ld-chip" type="button" data-go="${esc(x)}">${esc(x)}</button>`;
   let tone = "wait", headTxt = "", body = "";
   if (isDone(n)) { tone = "done"; headTxt = T("state_done"); }
@@ -2191,6 +2203,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             "ready": (not is_grp) and st == "open" and (nid in ready_tasks_set),
             "readyGate": (not is_grp) and st == "open" and (nid in ready_gates_set),
             "pipelined": info["pipelined_ready"].get(nid, []),
+            "frees": [] if is_grp else info["frees"].get(nid, []),
             "wave": plan["wave_of"].get(nid),
             "col": col,
             "state": "" if is_grp else _dag_state(

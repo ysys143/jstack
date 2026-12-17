@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- dag-manager's "먼저 풀어야 할 막힘" list no longer says a blocker opens a card that would
+  still wait. "풀리면 → <cards>" now names only the cards a blocker would make startable, by the
+  same rule as `wbs.py unblocks`. A card that would still wait is listed with what remains:
+  another blocked predecessor, its own wait, or an exclusive resource a running card holds.
+  Whether a blocker holds a card up follows the `ready` rule. A `merge-gate` edge gates only a
+  task's finish, but a gate needs every predecessor finished, so a blocker before a gate is
+  listed. A card that already started is not listed. Waits that started on the same day are
+  ordered by the time in `waits_on.since`, oldest first. On a real 47-leaf plan with nothing
+  startable the list now has 2 cards, down from 3. The cards those 2 hold up also wait for a
+  shared preview server that the running card holds.
+- The lane board's detail panel names the work a card frees by the same rule. It used to name
+  every successor whose other predecessors had finished, even one that still waited for a
+  resource.
+- In `status --json`, `unblock` rows keep `next`, which lists every successor
+  the card holds back. They add `opens` and `held`. A new `frees` maps each unfinished card to
+  what finishing it makes startable. These lists come from direct successors and held resources
+  instead of a full `ready` pass per blocked card. On a 201-leaf plan with 50 blocked cards,
+  `status --json` took 0.74 s with that pass and takes 0.13 s now, about the same as with no
+  blocked cards.
+- A finished card on the lane board with a long id still shows part of its title. The id takes
+  at most 40% of the line and ends in "…" past that.
+
+
 ## 0.0.15 — 2026-12-16
 
 ### Added
