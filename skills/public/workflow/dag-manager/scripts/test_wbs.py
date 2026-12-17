@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -1828,6 +1829,16 @@ class ViewDesignTest(unittest.TestCase):
         long_card = next(d for d in ldag["done"] if d["id"] == "1.1")
         self.assertTrue(long_card["text"].endswith("…"))
         self.assertNotIn(long_title, long_card["text"].replace(long_title, "", 1))  # whole only in the tooltip
+        # A long id takes at most 40% of the row, so a short title still shows.
+        long_id = "release-approval.production-cluster-east.final-sign-off-2026-12"
+        self.assertTrue(wbs.ID_RE.match(long_id) and len(long_id) > 60)
+        iddag, _ = self.render_doc(plan_doc({"id": "1", "title": "그룹", "kind": "group"}, card(long_id, "done", parent="1", title="배포 승인"),
+                                            card("1.2", after=(long_id,))))
+        inner = re.search(r'data-id="%s"[^>]*>(.*?)</g>' % re.escape(long_id), iddag["svg"], re.S).group(1)
+        shown = re.sub(r"<title>.*?</title>", "", inner, flags=re.S)
+        id_part = re.search(r"<tspan[^>]*>([^<]*)</tspan>", shown).group(1)
+        self.assertTrue(id_part.endswith("…") and long_id.startswith(id_part[:-1]), id_part)
+        self.assertIn("배포", re.sub(r"<[^>]+>", "", shown))
         # Picking a folded card: the tree keeps the board as it is; the board or the detail panel opens its fold.
         self.assertTrue(self.after_run["foldPick"] in folded)
         self.assertEqual((self.after_run["foldTreeDrawn"], self.after_run["foldTreeKept"]), (False, self.after_run["foldPick"]))
@@ -2326,7 +2337,7 @@ class ViewDesignTest(unittest.TestCase):
             card("G.2", "blocked", after=("G.1",), waits_on=wait("decision", "2026-12-14 10:00"), owner="기획"),
             card("G.3", after=("G.2",)),
             card("G.4", after=("G.3",)),
-            card("G.5", "blocked", waits_on=wait("code", "2026-12-10")),
+            card("G.5", "blocked", waits_on=wait("code", "2026-12-10 16:00")),
             card("G.6", after=("G.5",)),
             card("G.7", "blocked", waits_on=wait("code", "2026-12-12")),
             card("G.8", after=("G.7",)),
@@ -2335,8 +2346,17 @@ class ViewDesignTest(unittest.TestCase):
             card("G.11", "blocked", hold=True),
             card("G.12", after=("G.11",)),
             card("G.13", "blocked", waits_on=wait("decision", "2026-12-01")),
-            card("G.14", "wip"),
+            card("G.14", "wip", exclusive_resources=["db"]),
             card("G.15", after=("G.14",)),
+            card("G.16", after=("G.5", "G.7")),  # waits on two blocked cards
+            card("G.17", "blocked", waits_on=wait("code", "2026-12-02")),
+            card("G.18", "blocked", after=("G.17:merge-gate",), waits_on=wait("code", "2026-12-02")),  # start not gated
+            card("G.19", "blocked", waits_on=wait("decision", "2026-12-11 10:00")),
+            card("G.20", "blocked", after=("G.19",), waits_on=wait("code", "2026-12-11")),  # blocked itself
+            card("G.21", "blocked", waits_on=wait("decision", "2026-12-13")),
+            card("G.22", after=("G.21",), exclusive_resources=["db"]),  # the running G.14 holds db
+            card("G.23", "blocked", waits_on=wait("decision", "2026-12-10 09:00")),  # same day as G.5, earlier hour
+            card("G.24", after=("G.23",)),
         )
 
     def test_blockers_to_clear_first_when_nothing_can_start(self) -> None:
@@ -2344,16 +2364,26 @@ class ViewDesignTest(unittest.TestCase):
         doc = self.blocker_doc()
         info = wbs.analyze_wbs(doc, now=wbs.parse_timestamp("2026-12-16 17:00"))
         self.assertEqual(info["ready_tasks"] + info["ready_gates"], [])
-        # Held cards last; then the longest chain held up, the longest wait, topological order. G.13 holds nothing up.
-        self.assertEqual([r["id"] for r in info["unblock"]], ["G.2", "G.5", "G.7", "G.9", "G.11"])
+        # Held cards last; then the longest chain, then the oldest wait by time (G.23 waited since 09:00, G.5 since
+        # 16:00 the same day), then topological order. G.13 holds nothing up; G.17 gates only the finish of G.18.
+        order = ["G.2", "G.23", "G.5", "G.19", "G.7", "G.21", "G.9", "G.11"]
+        self.assertEqual([r["id"] for r in info["unblock"]], order)
         rows = {r["id"]: r for r in info["unblock"]}
-        self.assertEqual((rows["G.2"]["chain"], rows["G.2"]["next"], rows["G.2"]["days"]), (2, ["G.3"], 2))
-        self.assertEqual((rows["G.5"]["days"], rows["G.9"]["days"], rows["G.9"]["status"]), (6, None, "failed"))
+        self.assertEqual((rows["G.2"]["chain"], rows["G.2"]["opens"], rows["G.2"]["held"], rows["G.2"]["days"]), (2, ["G.3"], [], 2))
+        self.assertEqual((rows["G.5"]["days"], rows["G.23"]["days"], rows["G.9"]["days"], rows["G.9"]["status"]), (6, 6, None, "failed"))
+        # "Opens" follows `unblocks`; a successor that still waits says on what.
+        for nid, row in rows.items():
+            self.assertEqual(row["opens"], wbs.compute_unblocks(doc, nid), nid)
+        self.assertEqual(rows["G.5"]["held"], [{"id": "G.16", "after": ["G.7"], "self": None, "resources": []}])
+        self.assertEqual(rows["G.7"]["held"], [{"id": "G.16", "after": ["G.5"], "self": None, "resources": []}])
+        self.assertEqual(rows["G.19"]["held"], [{"id": "G.20", "after": [], "self": "blocked", "resources": []}])
+        self.assertEqual(rows["G.21"]["held"], [{"id": "G.22", "after": [], "self": None, "resources": [{"name": "db", "by": "G.14"}]}])
+        self.assertEqual((rows["G.19"]["opens"], rows["G.21"]["opens"]), ([], []))
         page = render_views.render_html(doc, info)
         queue = page[page.index('id="readyQueue"'):page.index("</section>", page.index('id="readyQueue"'))]
-        self.assertIn(f'<p class="rq-empty">{T["queue_empty"]}</p><h3 class="rq-sub" id="rqUnblock">{T["queue_unblock"]} <span class="rq-n">5</span></h3>', queue)
+        self.assertIn(f'<p class="rq-empty">{T["queue_empty"]}</p><h3 class="rq-sub" id="rqUnblock">{T["queue_unblock"]} <span class="rq-n">{len(order)}</span></h3>', queue)
         items = re.findall(r'<li><a class="rq-item wait" href="#dagPanel" data-go="([^"]+)">(.*?)</a></li>', queue)
-        self.assertEqual([i[0] for i in items], ["G.2", "G.5", "G.7", "G.9", "G.11"])
+        self.assertEqual([i[0] for i in items], order)
         text = {i[0]: re.sub(r"<[^>]+>", "|", i[1]) for i in items}
         self.assertIn(f"|{T['wait_decision']} · {T['wait_days'].format(n=2)}|", text["G.2"])
         self.assertIn("|G.2| 카드 G.2|", text["G.2"])
@@ -2361,15 +2391,61 @@ class ViewDesignTest(unittest.TestCase):
         self.assertIn(f"|{T['queue_chain'].format(n=2)}|", text["G.2"])
         self.assertIn("|decision 기다림|", text["G.2"])
         self.assertIn(f"|{T['queue_next'].format(ids='G.3')}|", text["G.2"])
+        self.assertIn(f"|{T['queue_next'].format(ids='G.6')}||{T['queue_held'].format(id='G.16', what='G.7')}|", text["G.5"])
+        self.assertIn(f"|{T['queue_held'].format(id='G.20', what=T['wait_code'])}|", text["G.19"])
+        self.assertIn(f"|{T['queue_held'].format(id='G.22', what=T['queue_res'].format(r='db', by='G.14'))}|", text["G.21"])
+        for nid in ("G.19", "G.21"):
+            self.assertNotIn(T["queue_next"].split(" ")[0], text[nid], nid)
         self.assertIn(f"|{render_views.STATUS_STYLE['failed'][2]}|", text["G.9"])
         self.assertIn(f"|{T['wait_hold']}|", text["G.11"])
-        self.assertNotIn("G.13", queue)
+        for nid in ("G.13", "G.17"):
+            self.assertNotIn(f'data-go="{nid}"', queue)
         # The same click handler selects the card.
         self.assertIn('document.querySelectorAll("#readyQueue .rq-item")', page)
         # Anything startable, or no card holding work up: no list.
         for ready_doc in (self.wait_doc(), plan_doc(card("A.1", "blocked"), card("A.2", "wip"))):
             self.assertNotIn('id="rqUnblock"', render_views.render_html(ready_doc, wbs.analyze_wbs(ready_doc)))
         CHECKED_RULES.update({"R2"})
+
+    def test_one_release_judgment_for_the_blocker_list_the_detail_panel_and_unblocks(self) -> None:
+        wait = {"kind": "decision", "what": "승인 범위", "since": "2026-12-10 09:00"}
+        doc = plan_doc(
+            {"id": "R", "title": "그룹", "kind": "group"},
+            card("R.1", "blocked", waits_on=wait),
+            card("R.2", kind="gate", after=("R.1:merge-gate",)),  # a gate is raised only after R.1 finishes
+            card("R.3", "blocked", waits_on=wait),
+            card("R.4", "wip", after=("R.3:builds-on",), exclusive_resources=["db"]),  # started before R.3 got stuck
+            card("R.5", after=("R.1",), exclusive_resources=["db"]),  # R.4 holds db
+            card("R.6", exclusive_resources=["db"]),  # waits only for db
+        )
+        self.assertEqual(wbs.validate_wbs(doc), [])
+        info = wbs.analyze_wbs(doc)
+        # R.1 holds up the gate R.2 even through a merge-gate; R.3 is not listed, because R.4 already started.
+        self.assertEqual(info["unblock"], [{
+            "id": "R.1", "status": "blocked", "chain": 1, "since": "2026-12-10T09:00:00+09:00", "days": info["unblock"][0]["days"],
+            "opens": ["R.2"], "held": [{"id": "R.5", "after": [], "self": None, "resources": [{"name": "db", "by": "R.4"}]}],
+            "next": ["R.2", "R.5"],  # `next` is kept for readers of earlier output: every successor the card holds back
+        }])
+        # Every unfinished card frees exactly what `unblocks` reports, including a running card's resource.
+        for nid in ("R.1", "R.2", "R.3", "R.4", "R.5", "R.6"):
+            self.assertEqual(sorted(info["frees"].get(nid, [])), wbs.compute_unblocks(doc, nid), nid)
+        self.assertEqual(info["frees"]["R.4"], ["R.6"])
+        # The detail panel reads the same lists instead of judging from the graph alone.
+        page = render_views.render_html(doc, info)
+        data = json.loads(re.search(r"const DATA = (\{.*?\});\n", page).group(1))
+        self.assertEqual({n["id"]: n["frees"] for n in data["nodes"] if not n["isGroup"]},
+                         {"R.1": ["R.2"], "R.2": [], "R.3": [], "R.4": ["R.6"], "R.5": [], "R.6": []})
+        self.assertIn("const frees = n.frees || [];", page)
+        # The judgment reads direct successors only: more blocked cards do not mean more `ready` passes.
+        counts = []
+        for k in (1, 30):
+            many = plan_doc(*[c for i in range(k) for c in (card(f"M.{2 * i + 1}", "blocked", waits_on=wait),
+                                                           card(f"M.{2 * i + 2}", after=(f"M.{2 * i + 1}",)))])
+            with mock.patch.object(wbs, "compute_ready", wraps=wbs.compute_ready) as spy:
+                self.assertEqual(len(wbs.analyze_wbs(many)["unblock"]), k)
+            counts.append(spy.call_count)
+        self.assertEqual(counts[0], counts[1])
+        CHECKED_RULES.update({"R2", "D17"})
 
     def test_zz_every_rule_in_the_spec_has_a_check(self) -> None:
         # The zz prefix makes unittest run this last, after every other check has recorded its rule numbers.

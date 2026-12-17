@@ -337,6 +337,20 @@ def _edge_allows_finish(edge_type: str, dep_status: str) -> bool:
     return dep_status in FINISHED_STATUSES
 
 
+def _start_blockers(n: dict[str, Any], status_of: Any, lids: set[str]) -> list[str]:
+    """Predecessors that keep leaf `n` from starting. A gate is raised only when every predecessor has
+    finished (the `ready_gates` rule). An open task needs every edge to allow a new start (the
+    `ready_tasks` rule). A blocked or failed task may have run already, so it needs only what a running
+    card needs (the wip rule of `validate`)."""
+    if n.get("kind") == "gate":
+        rule = _edge_allows_finish
+    elif status_of(n["id"]) == "open":
+        rule = _edge_allows_new_start
+    else:
+        rule = _edge_allows_active_wip
+    return [e["id"] for e in normalize_edges(n) if e["id"] in lids and not rule(e["type"], status_of(e["id"]))]
+
+
 def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
     """Validate structural, typed-DAG, contracted artifact cycle, resource lock, and Q5/Q6 invariants."""
     data = normalize_data(raw_data)
@@ -716,7 +730,7 @@ def compute_ready(
         if conflicts:
             waiting_resource.append({"id": nid, "conflicts": conflicts})
         elif n.get("kind") == "gate":
-            if all(_edge_allows_finish(e["type"], eff_status(e["id"])) for e in elist):
+            if not _start_blockers(n, eff_status, lids_set):
                 ready_gates.append(nid)
         else:
             ready_tasks.append(nid)
@@ -774,6 +788,123 @@ def compute_unblocks(data: dict[str, Any], node_id: str) -> list[str]:
     before = set(before_info["ready_tasks"]) | set(before_info["ready_gates"])
     after = set(after_info["ready_tasks"]) | set(after_info["ready_gates"])
     return sorted(after - before - {node_id})
+
+
+def compute_releases(data: dict[str, Any], ids: list[str]) -> dict[str, dict[str, Any]]:
+    """What finishing each card in `ids` would release, read from its direct successors and the resources it
+    holds, so `ready` is not recomputed per card. `opens` is the set `compute_unblocks` returns (a test pins
+    them together): the open successors this card alone keeps from starting and, when it is running, the open
+    cards that wait only for an exclusive resource or workspace it holds. `held` lists the other successors it
+    keeps from starting, each with what would remain: other predecessors (`after`), its own blocked or failed
+    status (`self`), and exclusive resources or workspaces another running card holds (`resources`). A
+    successor that already started (wip, waiting_gate) is never held."""
+    nodes = data.get("nodes") or []
+    by_id = {n["id"]: n for n in nodes}
+    lids = ordered_leaf_ids(nodes)
+    lids_set = set(lids)
+    status = {nid: normalize_status(by_id[nid].get("status") or "open") for nid in lids}
+    succ: dict[str, list[str]] = defaultdict(list)
+    for nid in lids:
+        for e in normalize_edges(by_id[nid]):
+            if e["id"] in lids_set and nid not in succ[e["id"]]:
+                succ[e["id"]].append(nid)
+
+    def claims(n: dict[str, Any]) -> list[tuple[str, str]]:
+        out = [("res", r.strip()) for r in n.get("exclusive_resources") or []]
+        if is_writable_workspace(n):
+            out.append(("ws", str(n["workspace"]).strip()))
+        return out
+
+    holders: dict[tuple[str, str], list[str]] = defaultdict(list)
+    users: dict[tuple[str, str], list[str]] = defaultdict(list)
+    for nid in lids:
+        if status[nid] in ("wip", "open"):
+            for key in claims(by_id[nid]):
+                (holders if status[nid] == "wip" else users)[key].append(nid)
+
+    def busy(n: dict[str, Any], freed: str) -> list[dict[str, str]]:
+        out = []
+        for kind, name in claims(n):
+            by = [h for h in holders.get((kind, name), []) if h != freed]
+            if by:
+                out.append({"name": name if kind == "res" else f"ws:{name}", "by": by[-1]})
+        return out
+
+    result: dict[str, dict[str, Any]] = {}
+    for nid in ids:
+        def after_done(x: str, nid: str = nid) -> str:
+            return "done" if x == nid else status[x]
+
+        opens: list[str] = []
+        held: list[dict[str, Any]] = []
+        for ch in succ.get(nid, []):
+            if status[ch] not in ("open", "blocked", "failed"):
+                continue
+            if nid not in _start_blockers(by_id[ch], status.__getitem__, lids_set):
+                continue
+            after = _start_blockers(by_id[ch], after_done, lids_set)
+            res = busy(by_id[ch], nid)
+            if status[ch] == "open" and not after and not res:
+                opens.append(ch)
+            else:
+                own = None if status[ch] == "open" else status[ch]
+                held.append({"id": ch, "after": after, "self": own, "resources": res})
+        if status.get(nid) == "wip":
+            seen = set(opens) | {h["id"] for h in held}
+            for key in claims(by_id[nid]):
+                for x in users.get(key, []):
+                    if x in seen:
+                        continue
+                    seen.add(x)
+                    if not _start_blockers(by_id[x], after_done, lids_set) and not busy(by_id[x], nid):
+                        opens.append(x)
+        result[nid] = {"opens": opens, "held": held}
+    return result
+
+
+def compute_blockers(
+    data: dict[str, Any],
+    order: list[str],
+    rem_len: dict[str, int],
+    releases: dict[str, dict[str, Any]],
+    wait_days: dict[str, int],
+) -> list[dict[str, Any]]:
+    """R2: blocked and failed leaves that keep an unfinished successor from starting, with `opens` and `held`
+    from `compute_releases`. `next` lists both (every successor the card holds back) for readers of the earlier
+    `status --json`. Held cards go last, then the longest remaining chain, the oldest `waits_on.since`, and
+    topological order."""
+    by_id = {n["id"]: n for n in data.get("nodes") or []}
+    pos = {nid: i for i, nid in enumerate(order)}
+    rows: list[dict[str, Any]] = []
+    for nid in order:
+        st = normalize_status(by_id[nid].get("status") or "open")
+        rel = releases.get(nid)
+        if st not in ("blocked", "failed") or not rel or not (rel["opens"] or rel["held"]):
+            continue
+        w = by_id[nid].get("waits_on")
+        try:
+            since = parse_timestamp(str(w.get("since") or "")) if isinstance(w, dict) else None
+        except ValueError:
+            since = None
+        rows.append({
+            "id": nid,
+            "status": st,
+            "chain": max(rem_len[nid] - 1, 0),
+            "since": since.isoformat() if since else None,
+            "days": wait_days.get(nid),
+            "opens": rel["opens"],
+            "held": rel["held"],
+            "next": [*rel["opens"], *(h["id"] for h in rel["held"])],
+        })
+    oldest = datetime.min.replace(tzinfo=KST)
+    rows.sort(key=lambda r: (
+        1 if by_id[r["id"]].get("hold") else 0,
+        -r["chain"],
+        r["since"] is None,
+        parse_timestamp(r["since"]) if r["since"] else oldest,
+        pos[r["id"]],
+    ))
+    return rows
 
 
 def compute_clashes(data: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1276,28 +1407,11 @@ def analyze_wbs(
             continue
         wait_days[nid] = max((ref_now.date() - since.date()).days, 0)
 
-    # Blocked and failed cards that hold up unfinished work, to clear when nothing can start (R2): held cards
-    # last, then the longest unfinished chain each one holds up, then the longest wait, then topological order.
-    pos = {nid: i for i, nid in enumerate(order)}
-    unblock: list[dict[str, Any]] = []
-    for t in troubled:
-        nxt = [x for x in adj[t["id"]] if normalize_status(by_id[x].get("status") or "open") not in FINISHED_STATUSES]
-        if nxt:
-            unblock.append({
-                "id": t["id"],
-                "status": t["status"],
-                "chain": max(rem_len[t["id"]] - 1, 0),
-                "next": nxt,
-                "days": wait_days.get(t["id"]),
-            })
-    unblock.sort(
-        key=lambda r: (
-            1 if by_id[r["id"]].get("hold") else 0,
-            -r["chain"],
-            -(r["days"] if r["days"] is not None else -1),
-            pos[r["id"]],
-        ),
-    )
+    # What finishing each unfinished card releases (the `unblocks` rule): the R2 list and the detail panel (D17).
+    unfinished = [nid for nid in order if normalize_status(by_id[nid].get("status") or "open") not in FINISHED_STATUSES]
+    releases = compute_releases(data, unfinished)
+    frees = {nid: rel["opens"] for nid, rel in releases.items() if rel["opens"]}
+    unblock = compute_blockers(data, order, rem_len, releases, wait_days)
 
     bundles: dict[str, list[str]] = defaultdict(list)
     for nid in order:
@@ -1358,6 +1472,7 @@ def analyze_wbs(
         "troubled": troubled,
         "wait_days": wait_days,
         "unblock": unblock,
+        "frees": frees,
         "bundles": dict(sorted(bundles.items())),
         "active_questions": q_active,
     }
