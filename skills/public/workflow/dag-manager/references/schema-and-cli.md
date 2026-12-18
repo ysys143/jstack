@@ -150,6 +150,10 @@ python3 "$CLI" update wbs.json --id 1.1 --status done --commit 60e3e50 \
   --verifier antigravity --evidence "pytest 49/49 PASS" \
   --render WBS.md --render-html WBS.html
 
+# 4-1) 사용자에게 물어 받은 답을 결정 기록으로 남김 (대기 해제 포함)
+python3 "$CLI" decide wbs.json --question "충돌 정책은" --option "A=서버 우선" --option "B=최신 우선" \
+  --chosen A --comment "단순함" --affects 1.1 --resolves 1.2 --render WBS.md --render-html WBS.html
+
 # 5) 수동 재렌더 (wbs.json 입력 시 기본 출력은 WBS.md + WBS.html, --md-only / --html-only 지원)
 python3 "$CLI" render wbs.json
 python3 "$CLI" render wbs.json --stale-hours 2 --now "2026-12-08 12:00"   # 정체 표시 기준·기준 시각
@@ -162,6 +166,10 @@ python3 "$CLI" validate wbs.json                                         # I1~I3
 ```
 
 ---
+
+### 결정 기록 (`decide`, `meta.user_decisions`)
+
+사용자가 AskUserQuestion으로 고른 답을 정본에 남긴다. 항목은 `id`(`D1`부터 자동), `at`, `question`, `chosen`(선택지 키), `options`(`key`, `label`), `comment`, `affects`(영향받는 카드 ID), `source`(기본 `AskUserQuestion`)다. `--chosen`은 `--option`을 준 경우 그 키 중 하나여야 하고, `--affects`와 `--resolves`는 정본에 있는 카드여야 한다. 어긋나면 정본을 바꾸지 않고 exit 2로 끝난다. `--resolves`로 준 카드의 `waits_on`은 풀리고 `affects`에도 들어간다. 승인 게이트의 `--approved-by`와 증거는 `update`로 따로 남긴다. `chosen`이 없는 항목(옛 TOML 가져오기)은 보존만 하고 검증과 화면에서 제외한다. 화면은 `WBS.md` 6절과 `WBS.html`의 결정 기록 절, 영향받는 카드의 상세 패널에 나온다.
 
 ## 4. TOML 임포트가 보존하는 것 (2026-12-03 보완)
 

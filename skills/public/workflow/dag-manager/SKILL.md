@@ -79,6 +79,7 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
 3. **완료·병합·즉시 재투입:**
    - 다중 PR 레포에서는 병합 전 실제 head 일치, CI, AI 표기, `git merge-tree --write-tree` 예상 충돌을 확인한다.
    - 결과를 증거와 대조한 뒤 `update --status done --evidence "..." --render ... --render-html ...`로 반영하고, **`wbs.py unblocks <wbs.json> --id <ID>`**(`done` 전·후 모두 동작)로 풀린 노드를 확인해 이미 위임이 승인된 범위에서 **같은 턴에** 다음 워커에 배정한다.
+   - **사용자에게 결정을 물어 답을 받으면** 그 자리에서 `wbs.py decide`로 질문, 선택, 영향 카드를 남긴다. 그 답으로 풀리는 대기가 있으면 `--resolves`를 준다. 대화에만 남은 결정은 다음 세션에서 사라진다.
 4. **HOTL 게이트:** `kind=gate`의 선행이 모두 끝나면 `--status waiting_gate`로 올리고 사용자 결정을 기다린다. 승인 후 `--approved-by`와 `--evidence`를 기록해 닫는다.
 5. **주기 점검 (장시간·유료 자원 가동 시에만, 30분+ 간격):**
    ```sh

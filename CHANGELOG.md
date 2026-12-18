@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- dag-manager records the answers a user gives to a question as a decision log. `wbs.py decide`
+  writes one entry (question, chosen option, comment, the cards it affects) to
+  `meta.user_decisions`, frees the waits it resolves, and refuses an unknown option or card
+  without changing the file. `WBS.md` section 6, a "결정 기록" section in `WBS.html`, and a
+  "결정" row in an affected card's detail panel show it. View rule L1 and the section table
+  in `view-design.md` describe it.
+
 ## 0.0.16 — 2026-12-17
 
 ### Fixed

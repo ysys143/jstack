@@ -608,6 +608,39 @@ class UnifiedDagManagerTest(unittest.TestCase):
             self.assertIn("renderDag()", html_text)
 
 
+    def test_decide_logs_answer_frees_wait_and_rejects_bad_input(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            data = make_base()
+            next(n for n in data["nodes"] if n["id"] == "1.2")["waits_on"] = {"kind": "decision", "what": "충돌 정책", "since": "2026-12-03 01:30"}
+            wjson = project / "wbs.json"
+            wjson.write_text(json.dumps(data), encoding="utf-8")
+
+            def run(*args: str) -> subprocess.CompletedProcess:
+                return subprocess.run([sys.executable, "-E", str(SCRIPT_DIR / "wbs.py"), *args], cwd=project, capture_output=True, text=True)
+
+            ok = run("decide", "wbs.json", "--question", "충돌 정책은", "--option", "A=서버 우선", "--option", "B=최신 우선",
+                     "--chosen", "A", "--comment", "단순함", "--affects", "1.1", "--resolves", "1.2",
+                     "--render", "WBS.md", "--render-html", "WBS.html")
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            saved = json.loads(wjson.read_text(encoding="utf-8"))
+            entry = saved["meta"]["user_decisions"][0]
+            self.assertEqual((entry["id"], entry["chosen"], entry["source"]), ("D1", "A", "AskUserQuestion"))
+            self.assertEqual(entry["affects"], ["1.1", "1.2"])
+            self.assertNotIn("waits_on", next(n for n in saved["nodes"] if n["id"] == "1.2"))
+            md = (project / "WBS.md").read_text(encoding="utf-8")
+            self.assertIn("## 6. 결정 기록", md)
+            self.assertIn("A. 서버 우선 (단순함)", md)
+            self.assertIn('id="decisions"', (project / "WBS.html").read_text(encoding="utf-8"))
+            second = run("decide", "wbs.json", "--question", "다음 질문", "--chosen", "예")
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertEqual([d["id"] for d in json.loads(wjson.read_text(encoding="utf-8"))["meta"]["user_decisions"]], ["D1", "D2"])
+            before = wjson.read_bytes()
+            for bad in (["--chosen", "Z", "--option", "A=가"], ["--chosen", "A", "--affects", "9.9"]):
+                refused = run("decide", "wbs.json", "--question", "q", *bad)
+                self.assertEqual(refused.returncode, 2, refused.stderr)
+                self.assertEqual(wjson.read_bytes(), before)  # a refused answer changes nothing
+
     def test_cli_render_preserves_installed_script_directory(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             project = Path(td)
@@ -1498,14 +1531,37 @@ class ViewDesignTest(unittest.TestCase):
     # --- S: section order and defaults ---
     def test_sections_follow_the_spec_order_and_panels_start_open(self) -> None:
         ids = [r[1] for r in self.tables["sections"]]
-        self.assertEqual(ids, ["kpis", "readyQueue", "wbsChart", "dagPanel", "wbsTree", "metaBox", "alerts"])
+        self.assertEqual(ids, ["kpis", "readyQueue", "wbsChart", "dagPanel", "wbsTree", "metaBox", "decisions", "alerts"])
         for page in (self.after, self.broken, self.failed):
-            pos = [page.index(f'id="{i}"') for i in ids]
+            pos = [page.index(f'id="{i}"') for i in ids if i != "decisions"]  # decisions: see the L1 test
             self.assertEqual(pos, sorted(pos), "section order")
         self.assertIn('<details class="panel" id="dagPanel" open>', self.after)
         self.assertIn('<details class="panel wbs-chart" id="wbsChart" open>', self.after)
         self.assertLess(self.after.index('id="dagTopScroll"'), self.after.index('id="dagWrap"'))
         CHECKED_RULES.update({"S1", "S2"})
+
+    # --- L: decision log ---
+    def test_decision_log_section_and_detail_row(self) -> None:
+        self.assertNotIn('id="decisions"', self.after)  # nothing recorded, no section
+        data = copy.deepcopy(self.after_data)
+        data["meta"]["user_decisions"] = [
+            {"note": "legacy TOML import"},
+            {"id": "D1", "at": "2026-12-08T20:00:00+09:00", "question": "충돌 정책은", "chosen": "A",
+             "options": [{"key": "A", "label": "서버 우선"}, {"key": "B", "label": "최신 우선"}], "affects": ["2.7"], "source": "AskUserQuestion"},
+        ]
+        now = wbs.parse_timestamp("2026-12-08 21:00")
+        page = render_views.render_html(data, wbs.analyze_wbs(data, now=now, stale_hours=2.0))
+        self.assertLess(page.index('id="wbsTree"'), page.index('id="decisions"'))
+        if 'id="alerts"' in page:
+            self.assertLess(page.index('id="decisions"'), page.index('id="alerts"'))
+        self.assertIn("결정 기록", page)
+        self.assertIn("A. 서버 우선", page)
+        self.assertIn('"id": "D1", "pick": "A. 서버 우선"', page)  # the detail panel reads it from the card payload
+        self.assertNotIn("legacy TOML import", page)  # old imports are kept, not drawn
+        md = render_views.render_markdown(data, wbs.analyze_wbs(data, now=now, stale_hours=2.0))
+        self.assertIn("| `D1` |", md)
+        self.assertNotIn("legacy TOML import", md)
+        CHECKED_RULES.update({"L1"})
 
     def test_progress_board_and_dag_detail_are_two_views(self) -> None:
         T = render_views.UI_TEXT
@@ -1536,7 +1592,8 @@ class ViewDesignTest(unittest.TestCase):
         for i in ids[:3]:
             self.assertTrue(board < page.index(f'id="{i}"') < dag, i)
         for i in ids[3:]:
-            self.assertLess(dag, page.index(f'id="{i}"'), i)
+            if i != "decisions":  # drawn only when a decision was recorded (see the L1 test)
+                self.assertLess(dag, page.index(f'id="{i}"'), i)
         self.assertLess(page.index('id="alerts"'), page.index('<aside class="lane-detail" id="laneDetail"'))
         # The progress board shows first; a Gantt row opens DAG·상세 and its tree row.
         run = self.after_run

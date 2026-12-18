@@ -351,6 +351,36 @@ def _start_blockers(n: dict[str, Any], status_of: Any, lids: set[str]) -> list[s
     return [e["id"] for e in normalize_edges(n) if e["id"] in lids and not rule(e["type"], status_of(e["id"]))]
 
 
+def _validate_user_decisions(meta: dict[str, Any], nodes: list[Any]) -> list[str]:
+    """Check the decision log written by `decide`. Entries without `chosen` are old TOML imports kept as they were."""
+    ud = meta.get("user_decisions")
+    if ud is None:
+        return []
+    if not isinstance(ud, list):
+        return ["meta.user_decisions는 배열이어야 합니다."]
+    errors: list[str] = []
+    node_ids = {n.get("id") for n in nodes if isinstance(n, dict)}
+    seen: set[str] = set()
+    for i, d in enumerate(ud):
+        if not isinstance(d, dict) or "chosen" not in d:
+            continue
+        did = str(d.get("id") or "").strip()
+        if not did:
+            errors.append(f"meta.user_decisions[{i}]: id가 없습니다.")
+        elif did in seen:
+            errors.append(f"meta.user_decisions: id가 중복됩니다: {did}")
+        seen.add(did)
+        label = did or f"[{i}]"
+        if not str(d.get("question") or "").strip():
+            errors.append(f"결정 {label}: question이 비어 있습니다.")
+        if not str(d.get("chosen") or "").strip():
+            errors.append(f"결정 {label}: chosen이 비어 있습니다.")
+        for a in d.get("affects") or []:
+            if a not in node_ids:
+                errors.append(f"결정 {label}: affects에 없는 노드가 있습니다: {a}")
+    return errors
+
+
 def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
     """Validate structural, typed-DAG, contracted artifact cycle, resource lock, and Q5/Q6 invariants."""
     data = normalize_data(raw_data)
@@ -371,6 +401,8 @@ def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
     if not isinstance(nodes, list):
         errors.append("nodes는 배열이어야 합니다.")
         return errors
+
+    errors.extend(_validate_user_decisions(meta, nodes))
 
     strict_evidence = bool(meta.get("strict_evidence", False))
     seen_order: set[str] = set()
@@ -2041,6 +2073,64 @@ def cmd_update(args: argparse.Namespace) -> int:
     return 0
 
 
+def _split_ids(values: list[str] | None) -> list[str]:
+    out: list[str] = []
+    for v in values or []:
+        out += [x.strip() for x in str(v).split(",") if x.strip()]
+    return out
+
+
+def cmd_decide(args: argparse.Namespace) -> int:
+    """Record one answer the user gave (AskUserQuestion) and free the cards that waited on it."""
+    path = Path(args.file)
+    data = load_wbs(path)
+    nodes = data.get("nodes") or []
+    by_id = {n["id"]: n for n in nodes}
+    resolves = _split_ids(args.resolves)
+    affects = _split_ids(args.affects)
+    affects += [x for x in resolves if x not in affects]
+    missing = [x for x in affects if x not in by_id]
+    if missing:
+        print(f"오류: 노드를 찾을 수 없습니다: {', '.join(missing)}", file=sys.stderr)
+        return 2
+    options: list[dict[str, str]] = []
+    for raw in args.option or []:
+        key, sep, label = raw.partition("=")
+        options.append({"key": key.strip(), "label": (label if sep else key).strip()})
+    if options and args.chosen not in {o["key"] for o in options}:
+        print(f"오류: --chosen은 --option의 키 중 하나여야 합니다: {args.chosen}", file=sys.stderr)
+        return 2
+    meta = data.setdefault("meta", {})
+    log = meta.setdefault("user_decisions", [])
+    if not isinstance(log, list):
+        print("오류: meta.user_decisions가 배열이 아닙니다.", file=sys.stderr)
+        return 2
+    used = [int(m.group(1)) for d in log if isinstance(d, dict) for m in [re.fullmatch(r"D(\d+)", str(d.get("id") or ""))] if m]
+    ts = now_iso()
+    entry: dict[str, Any] = {"id": f"D{max(used, default=0) + 1}", "at": ts, "question": args.question, "chosen": args.chosen}
+    if options:
+        entry["options"] = options
+    if args.comment:
+        entry["comment"] = args.comment
+    if affects:
+        entry["affects"] = affects
+    entry["source"] = args.source
+    log.append(entry)
+    for nid in resolves:
+        by_id[nid].pop("waits_on", None)
+    meta["updated_at"] = ts
+    errs = validate_wbs(data)
+    if errs:
+        for e in errs:
+            print(f"[검증 실패] {e}", file=sys.stderr)
+        return 2
+    save_wbs_atomic(path, data)
+    _render_outputs(path, data, args.render, args.render_html)
+    freed = f" (대기 해제: {', '.join(resolves)})" if resolves else ""
+    print(f"결정 기록 완료: {entry['id']} -> {args.chosen}{freed}")
+    return 0
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     data = load_wbs(Path(args.file))
     errs = validate_wbs(data)
@@ -2409,6 +2499,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_sl.add_argument("--run-probes", action="store_true")
     p_sl.add_argument("--json", action="store_true")
     p_sl.set_defaults(func=cmd_stale)
+
+    p_dc = sub.add_parser("decide", help="사용자가 AskUserQuestion으로 고른 답을 결정 기록(meta.user_decisions)에 남김")
+    p_dc.add_argument("file")
+    p_dc.add_argument("--question", required=True)
+    p_dc.add_argument("--chosen", required=True, help="고른 선택지 키")
+    p_dc.add_argument("--option", action="append", help="선택지 `키=이름` (여러 번)")
+    p_dc.add_argument("--comment", default=None)
+    p_dc.add_argument("--affects", action="append", help="영향받는 카드 ID (쉼표 또는 여러 번)")
+    p_dc.add_argument("--resolves", action="append", help="이 답으로 대기(waits_on)를 푸는 카드 ID")
+    p_dc.add_argument("--source", default="AskUserQuestion")
+    p_dc.add_argument("--render", default=None)
+    p_dc.add_argument("--render-html", default=None)
+    p_dc.set_defaults(func=cmd_decide)
 
     p_pl = sub.add_parser("plan", help="plan_wave가 없는 열린 잎에 폭 제한 Wave 배치 (기존 배치는 옮기지 않음)")
     p_pl.add_argument("file")
