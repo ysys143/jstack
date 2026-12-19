@@ -25,6 +25,7 @@ import argparse
 from collections import defaultdict, deque
 import copy
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -34,6 +35,7 @@ import subprocess
 import sys
 import tempfile
 from typing import Any
+import uuid
 
 KST = timezone(timedelta(hours=9))
 
@@ -351,6 +353,189 @@ def _start_blockers(n: dict[str, Any], status_of: Any, lids: set[str]) -> list[s
     return [e["id"] for e in normalize_edges(n) if e["id"] in lids and not rule(e["type"], status_of(e["id"]))]
 
 
+def _decision_options_errors(options: Any, label: str) -> list[str]:
+    if not isinstance(options, list):
+        return [f"{label}: options는 배열이어야 합니다."]
+    errors: list[str] = []
+    seen: set[str] = set()
+    for option in options:
+        if not isinstance(option, dict):
+            errors.append(f"{label}: option은 key와 label을 가진 객체여야 합니다.")
+            continue
+        key, name = option.get("key"), option.get("label")
+        if not isinstance(key, str) or not key.strip() or key != key.strip():
+            errors.append(f"{label}: option key는 비어 있지 않은 정규화 문자열이어야 합니다.")
+        elif key in seen:
+            errors.append(f"{label}: option key가 중복됩니다: {key}")
+        else:
+            seen.add(key)
+        if not isinstance(name, str) or not name.strip():
+            errors.append(f"{label}: option label이 비어 있습니다.")
+    return errors
+
+
+def _valid_record_id(value: Any) -> bool:
+    return isinstance(value, str) and ID_RE.fullmatch(value) is not None
+
+
+def _validate_user_decisions(meta: dict[str, Any], nodes: list[Any]) -> list[str]:
+    """Validate answers and withdrawals; unversioned imports without chosen remain opaque."""
+    ud = meta.get("user_decisions")
+    if ud is None:
+        ud = []
+    if not isinstance(ud, list):
+        return ["meta.user_decisions는 배열이어야 합니다."]
+    errors: list[str] = []
+    node_ids = {n["id"] for n in nodes if isinstance(n, dict) and isinstance(n.get("id"), str)}
+    seen: set[str] = set()
+    requests: set[str] = set()
+    questions: dict[str, dict[str, Any]] = {}
+    consumed_waits: set[str] = set()
+    for i, d in enumerate(ud):
+        if not isinstance(d, dict) or ("chosen" not in d and "schema_version" not in d):
+            continue
+        did = d.get("id")
+        if not _valid_record_id(did):
+            errors.append(f"meta.user_decisions[{i}]: 유효한 id가 없습니다.")
+        elif did in seen:
+            errors.append(f"meta.user_decisions: id가 중복됩니다: {did}")
+        if isinstance(did, str):
+            seen.add(did)
+        label = f"결정 {did}" if isinstance(did, str) else f"결정 [{i}]"
+        if "schema_version" in d and (type(d["schema_version"]) is not int or d["schema_version"] != 1):
+            errors.append(f"{label}: 지원하지 않는 schema_version입니다.")
+        action = d.get("action", "answer")
+        if action not in ("answer", "withdraw"):
+            errors.append(f"{label}: action은 answer 또는 withdraw여야 합니다.")
+        question, chosen = d.get("question"), d.get("chosen")
+        if not isinstance(question, str) or not question.strip():
+            errors.append(f"{label}: question이 비어 있습니다.")
+        if action == "withdraw":
+            if d.get("schema_version") != 1 or "chosen" not in d or chosen is not None:
+                errors.append(f"{label}: 철회는 schema_version=1과 chosen=null을 사용해야 합니다.")
+        elif not isinstance(chosen, str) or not chosen.strip():
+            errors.append(f"{label}: chosen이 비어 있습니다.")
+        at = d.get("at")
+        try:
+            if not isinstance(at, str):
+                raise ValueError("문자열 시각이 필요합니다")
+            parse_timestamp(at)
+        except ValueError as exc:
+            errors.append(f"{label}: at 시각 오류 ({exc})")
+        if "source" in d and (not isinstance(d["source"], str) or not d["source"].strip()):
+            errors.append(f"{label}: source는 비어 있지 않은 문자열이어야 합니다.")
+        if "comment" in d and not isinstance(d["comment"], str):
+            errors.append(f"{label}: comment는 문자열이어야 합니다.")
+        options = d.get("options", [])
+        option_errors = _decision_options_errors(options, label)
+        errors.extend(option_errors)
+        if not option_errors and options and action == "answer" and (not isinstance(chosen, str) or chosen not in {o["key"] for o in options}):
+            errors.append(f"{label}: chosen은 options의 키 중 하나여야 합니다.")
+        affects = d.get("affects", [])
+        if not isinstance(affects, list) or any(not isinstance(a, str) for a in affects):
+            errors.append(f"{label}: affects는 문자열 배열이어야 합니다.")
+            affects = []
+        else:
+            if len(affects) != len(set(affects)):
+                errors.append(f"{label}: affects에 중복 노드가 있습니다.")
+            for a in affects:
+                if a not in node_ids:
+                    errors.append(f"{label}: affects에 없는 노드가 있습니다: {a}")
+        request_id = d.get("request_id")
+        if request_id is not None:
+            if not _valid_record_id(request_id):
+                errors.append(f"{label}: request_id가 유효하지 않습니다.")
+            elif request_id in requests:
+                errors.append(f"{label}: request_id가 중복됩니다: {request_id}")
+            else:
+                requests.add(request_id)
+            fingerprint = d.get("request_fingerprint")
+            if not isinstance(fingerprint, str) or re.fullmatch(r"[0-9a-f]{64}", fingerprint) is None:
+                errors.append(f"{label}: request_fingerprint가 유효하지 않습니다.")
+        elif "request_fingerprint" in d:
+            errors.append(f"{label}: request_fingerprint에는 request_id가 필요합니다.")
+        qid = d.get("question_id")
+        if qid is not None:
+            if not _valid_record_id(qid):
+                errors.append(f"{label}: question_id가 유효하지 않습니다.")
+            else:
+                previous = questions.get(qid)
+                revision = d.get("revision")
+                expected = (previous.get("revision", 0) if previous else 0)
+                expected = expected + 1 if type(expected) is int else -1
+                if type(revision) is not int or revision != expected:
+                    errors.append(f"{label}: revision은 질문별로 1부터 연속 증가해야 합니다.")
+                if d.get("supersedes") != (previous.get("id") if previous else None):
+                    errors.append(f"{label}: supersedes는 같은 질문의 최신 결정이어야 합니다.")
+                if previous and (question != previous.get("question") or options != previous.get("options", [])):
+                    errors.append(f"{label}: 같은 question_id의 질문과 options 정의는 변경할 수 없습니다.")
+                prior_affects = previous.get("affects", []) if previous else []
+                if (isinstance(prior_affects, list) and all(isinstance(a, str) for a in prior_affects)
+                        and not set(prior_affects).issubset(affects)):
+                    errors.append(f"{label}: 대체 판본의 affects는 기존 영향 범위를 포함해야 합니다.")
+                if action == "withdraw" and (not previous or previous.get("action", "answer") == "withdraw"):
+                    errors.append(f"{label}: 철회할 유효 응답이 없습니다.")
+                questions[qid] = d
+            if not _valid_record_id(request_id):
+                errors.append(f"{label}: question_id에는 request_id가 필요합니다.")
+        elif action == "withdraw" or "revision" in d or "supersedes" in d:
+            errors.append(f"{label}: revision, supersedes, withdraw에는 question_id가 필요합니다.")
+        resolutions = d.get("resolves", [])
+        if not isinstance(resolutions, list):
+            errors.append(f"{label}: resolves는 배열이어야 합니다.")
+            continue
+        if resolutions and (not _valid_record_id(qid) or not _valid_record_id(request_id) or action != "answer"):
+            errors.append(f"{label}: 대기 해제에는 식별된 질문과 요청의 응답이 필요합니다.")
+        resolved_nodes: set[str] = set()
+        for resolution in resolutions:
+            if not isinstance(resolution, dict):
+                errors.append(f"{label}: resolves 항목은 객체여야 합니다.")
+                continue
+            nid, wid, wait = resolution.get("node_id"), resolution.get("wait_id"), resolution.get("wait")
+            if not isinstance(nid, str) or nid not in node_ids or nid not in affects:
+                errors.append(f"{label}: 해제한 node_id가 affects의 기존 카드와 일치하지 않습니다.")
+            elif nid in resolved_nodes:
+                errors.append(f"{label}: 같은 카드의 대기를 중복 해제했습니다: {nid}")
+            else:
+                resolved_nodes.add(nid)
+            if not _valid_record_id(wid):
+                errors.append(f"{label}: 해제한 wait_id가 유효하지 않습니다.")
+            elif wid in consumed_waits:
+                errors.append(f"{label}: 이미 해제한 wait_id를 재사용했습니다: {wid}")
+            else:
+                consumed_waits.add(wid)
+            if not isinstance(wait, dict) or wait.get("id") != wid or wait.get("question_id") != qid or wait.get("kind") != "decision":
+                errors.append(f"{label}: 해제한 대기 snapshot의 식별자와 질문이 일치하지 않습니다.")
+            else:
+                if not isinstance(wait.get("what"), str) or not wait["what"].strip():
+                    errors.append(f"{label}: 해제한 대기 snapshot의 what이 비어 있습니다.")
+                try:
+                    parse_timestamp(wait.get("since") if isinstance(wait.get("since"), str) else "")
+                except ValueError as exc:
+                    errors.append(f"{label}: 해제한 대기 snapshot의 since 오류 ({exc})")
+    live_waits: set[str] = set()
+    reserved = meta.get("decision_wait_ids", [])
+    if not isinstance(reserved, list) or any(not _valid_record_id(w) for w in reserved):
+        errors.append("meta.decision_wait_ids는 유효한 식별자 배열이어야 합니다.")
+    elif len(set(reserved)) != len(reserved):
+        errors.append("meta.decision_wait_ids에 중복 식별자가 있습니다.")
+    for node in nodes:
+        wait = node.get("waits_on") if isinstance(node, dict) else None
+        if not isinstance(wait, dict):
+            continue
+        wid, qid = wait.get("id"), wait.get("question_id")
+        if wid is not None:
+            if not _valid_record_id(wid):
+                errors.append("waits_on.id가 유효하지 않습니다.")
+            elif wid in live_waits or wid in consumed_waits:
+                errors.append(f"waits_on.id가 중복되거나 이미 해제됐습니다: {wid}")
+            else:
+                live_waits.add(wid)
+        if qid is not None and (not _valid_record_id(qid) or not _valid_record_id(wid) or wait.get("kind") != "decision"):
+            errors.append("waits_on.question_id에는 decision 종류와 유효한 대기 id가 필요합니다.")
+    return errors
+
+
 def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
     """Validate structural, typed-DAG, contracted artifact cycle, resource lock, and Q5/Q6 invariants."""
     data = normalize_data(raw_data)
@@ -371,6 +556,8 @@ def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
     if not isinstance(nodes, list):
         errors.append("nodes는 배열이어야 합니다.")
         return errors
+
+    errors.extend(_validate_user_decisions(meta, nodes))
 
     strict_evidence = bool(meta.get("strict_evidence", False))
     seen_order: set[str] = set()
@@ -1927,6 +2114,35 @@ def cmd_update(args: argparse.Namespace) -> int:
     if (args.wait_what or args.wait_since) and not args.wait_kind and not args.clear_wait:
         print("오류: --wait-what / --wait-since는 --wait-kind와 함께 지정해야 합니다.", file=sys.stderr)
         return 2
+    if (args.wait_id is not None or args.wait_question_id is not None) and not args.wait_kind:
+        print("오류: --wait-id / --wait-question-id는 --wait-kind와 함께 지정해야 합니다.", file=sys.stderr)
+        return 2
+    if args.wait_question_id is not None and args.wait_kind != "decision":
+        print("오류: --wait-question-id는 decision 대기에만 지정할 수 있습니다.", file=sys.stderr)
+        return 2
+    if args.clear_wait and args.wait_kind:
+        print("오류: --clear-wait와 --wait-kind는 함께 지정할 수 없습니다.", file=sys.stderr)
+        return 2
+
+    # Imports may predate the reservation index. Preserve their identities before
+    # replacing/clearing waits (including implicit clearing on completion).
+    meta = data.setdefault("meta", {})
+    reserved = meta.get("decision_wait_ids", [])
+    if not isinstance(reserved, list) or any(not _valid_record_id(w) for w in reserved) or len(set(reserved)) != len(reserved):
+        print("오류: 대기 식별자 예약 목록이 유효하지 않습니다.", file=sys.stderr)
+        return 2
+    known_wait_ids = set(reserved)
+    for node in nodes:
+        wait = node.get("waits_on")
+        if isinstance(wait, dict) and _valid_record_id(wait.get("id")):
+            known_wait_ids.add(wait["id"])
+    for decision in meta.get("user_decisions") or []:
+        if isinstance(decision, dict) and isinstance(decision.get("resolves"), list):
+            for resolution in decision["resolves"]:
+                if isinstance(resolution, dict) and _valid_record_id(resolution.get("wait_id")):
+                    known_wait_ids.add(resolution["wait_id"])
+    if known_wait_ids:
+        meta["decision_wait_ids"] = sorted(known_wait_ids)
 
     ts = now_iso()
     if args.title is not None:
@@ -2018,6 +2234,21 @@ def cmd_update(args: argparse.Namespace) -> int:
             "what": args.wait_what or "",
             "since": args.wait_since or now_kst().strftime("%Y-%m-%d %H:%M"),
         }
+        if args.wait_question_id is not None:
+            qid = args.wait_question_id.strip()
+            wid = args.wait_id.strip() if args.wait_id is not None else "W" + uuid.uuid4().hex
+            if not _valid_record_id(qid) or not _valid_record_id(wid):
+                print("오류: 질문과 대기 식별자가 유효하지 않습니다.", file=sys.stderr)
+                return 2
+            reserved = data.setdefault("meta", {}).setdefault("decision_wait_ids", [])
+            if not isinstance(reserved, list) or wid in reserved:
+                print("오류: 대기 식별자는 재사용할 수 없습니다.", file=sys.stderr)
+                return 2
+            reserved.append(wid)
+            target["waits_on"].update({"id": wid, "question_id": qid})
+        elif args.wait_id is not None:
+            print("오류: --wait-id에는 --wait-question-id가 필요합니다.", file=sys.stderr)
+            return 2
 
     meta = data.setdefault("meta", {})
     if target.get("kind") != "group" and target.get("status"):
@@ -2038,6 +2269,148 @@ def cmd_update(args: argparse.Namespace) -> int:
     _render_outputs(path, data, args.render, args.render_html)
     print(f"갱신 완료: {args.id} -> {target.get('status', 'group')}")
     _note_plan_violations(data)
+    return 0
+
+
+def _split_ids(values: list[str] | None) -> list[str]:
+    out: list[str] = []
+    for v in values or []:
+        out += [x.strip() for x in str(v).split(",") if x.strip()]
+    return list(dict.fromkeys(out))
+
+
+def cmd_decide(args: argparse.Namespace) -> int:
+    """Append an answer or withdrawal; only explicit matching waits can be consumed.
+
+    Revisions supersede the effective record, not execution or approval state. Consumed
+    waits stay in the audit snapshot and are never restored implicitly by a revision.
+    """
+    path = Path(args.file)
+    data = load_wbs(path)
+    errs = validate_wbs(data)
+    if errs:
+        for error in errs:
+            print(f"[검증 실패] {error}", file=sys.stderr)
+        return 2
+    nodes = data.get("nodes") or []
+    by_id = {n["id"]: n for n in nodes}
+    action = "withdraw" if args.withdraw else "answer"
+    question = args.question.strip()
+    chosen = args.chosen.strip() if args.chosen is not None else None
+    request_id = args.request_id.strip() if args.request_id is not None else None
+    qid = args.question_id.strip() if args.question_id is not None else None
+    supersedes = args.supersedes.strip() if args.supersedes is not None else None
+    comment = args.comment.strip() if args.comment is not None else None
+    source = args.source.strip()
+    if not question or not source or (action == "answer" and not chosen):
+        raise ValueError("question, source, chosen은 비어 있지 않아야 합니다.")
+    for label, value in (("request_id", request_id), ("question_id", qid), ("supersedes", supersedes)):
+        if value is not None and not _valid_record_id(value):
+            raise ValueError(f"{label}가 유효하지 않습니다.")
+    resolve_ids: dict[str, str] = {}
+    for raw in _split_ids(args.resolves):
+        nid, sep, wid = raw.partition("=")
+        nid, wid = nid.strip(), wid.strip()
+        if not sep or not _valid_record_id(nid) or not _valid_record_id(wid):
+            raise ValueError("--resolves는 CARD_ID=WAIT_ID 형식이어야 합니다.")
+        if nid in resolve_ids and resolve_ids[nid] != wid:
+            raise ValueError("같은 카드에 서로 다른 해제 대기를 지정했습니다.")
+        resolve_ids[nid] = wid
+    affects = sorted(set(_split_ids(args.affects)) | set(resolve_ids))
+    options: list[dict[str, str]] = []
+    for raw in args.option or []:
+        key, sep, label = raw.partition("=")
+        options.append({"key": key.strip(), "label": (label if sep else key).strip()})
+    option_errors = _decision_options_errors(options, "결정 입력")
+    if option_errors:
+        raise ValueError("; ".join(option_errors))
+    options.sort(key=lambda option: option["key"])
+    if action == "answer" and options and chosen not in {o["key"] for o in options}:
+        raise ValueError("--chosen은 --option의 키 중 하나여야 합니다.")
+    if action == "withdraw" and (resolve_ids or options):
+        raise ValueError("--withdraw에는 --resolves 또는 --option을 지정할 수 없습니다.")
+    if (resolve_ids or supersedes or args.expected_revision is not None or action == "withdraw") and qid is None:
+        raise ValueError("대기 해제, 판본 변경, 철회에는 --question-id가 필요합니다.")
+    if qid is not None and (request_id is None or args.expected_revision is None or args.expected_revision < 0):
+        raise ValueError("--question-id에는 --request-id와 0 이상의 --expected-revision이 필요합니다.")
+    meta = data.setdefault("meta", {})
+    if meta.get("user_decisions") is None:
+        meta["user_decisions"] = []
+    log = meta["user_decisions"]
+    # The fingerprint describes the original command, not inherited values or current state.
+    request = {"action": action, "question": question, "chosen": chosen, "question_id": qid,
+               "expected_revision": args.expected_revision, "supersedes": supersedes, "options": options,
+               "comment": comment, "source": source, "affects": affects,
+               "resolves": sorted(resolve_ids.items())}
+    fingerprint = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+    records = [d for d in log if isinstance(d, dict) and ("chosen" in d or "schema_version" in d)]
+    if request_id is not None:
+        previous_request = next((d for d in records if d.get("request_id") == request_id), None)
+        if previous_request is not None:
+            if previous_request.get("request_fingerprint") != fingerprint:
+                raise ValueError("같은 request_id에 다른 내용이 전달됐습니다.")
+            _render_outputs(path, data, args.render, args.render_html)
+            print(f"결정 기록 재사용: {previous_request['id']} (정본 변경 없음)")
+            return 0
+    previous = next((d for d in reversed(records) if qid is not None and d.get("question_id") == qid), None)
+    if qid is not None:
+        current_revision = previous["revision"] if previous else 0
+        if args.expected_revision != current_revision:
+            raise ValueError(f"오래된 응답 판본입니다: 현재 revision={current_revision}")
+        if supersedes != (previous["id"] if previous else None):
+            raise ValueError("--supersedes에는 같은 질문의 최신 결정 ID가 필요합니다.")
+        if action == "withdraw" and (not previous or previous.get("action", "answer") == "withdraw"):
+            raise ValueError("철회할 유효 응답이 없습니다.")
+        if previous:
+            if question != previous["question"]:
+                raise ValueError("같은 question_id의 질문은 변경할 수 없습니다.")
+            inherited_options = previous.get("options", [])
+            if options and options != inherited_options:
+                raise ValueError("같은 question_id의 options는 변경할 수 없습니다.")
+            options = copy.deepcopy(inherited_options)
+            affects = sorted(set(affects) | set(previous.get("affects", [])))
+    if action == "answer" and options and chosen not in {o["key"] for o in options}:
+        raise ValueError("--chosen은 질문에 등록된 options의 키 중 하나여야 합니다.")
+    missing = [nid for nid in affects if nid not in by_id]
+    if missing:
+        raise ValueError(f"노드를 찾을 수 없습니다: {', '.join(missing)}")
+    resolutions: list[dict[str, Any]] = []
+    for nid, wid in sorted(resolve_ids.items()):
+        wait = by_id[nid].get("waits_on")
+        if (not isinstance(wait, dict) or wait.get("kind") != "decision"
+                or wait.get("id") != wid or wait.get("question_id") != qid):
+            raise ValueError(f"{nid}: 현재 대기의 종류, id, question_id가 응답과 일치하지 않습니다.")
+        resolutions.append({"node_id": nid, "wait_id": wid, "wait": copy.deepcopy(wait)})
+    used = [int(m.group(1)) for d in log if isinstance(d, dict) for m in [re.fullmatch(r"D(\d+)", str(d.get("id") or ""))] if m]
+    ts = now_iso()
+    entry: dict[str, Any] = {"schema_version": 1, "id": f"D{max(used, default=0) + 1}", "at": ts,
+                             "action": action, "question": question, "chosen": chosen, "source": source,
+                             "resolves": resolutions}
+    if request_id is not None:
+        entry.update({"request_id": request_id, "request_fingerprint": fingerprint})
+    if qid is not None:
+        entry.update({"question_id": qid, "revision": args.expected_revision + 1})
+    if supersedes is not None:
+        entry["supersedes"] = supersedes
+    if options:
+        entry["options"] = options
+    if comment:
+        entry["comment"] = comment
+    if affects:
+        entry["affects"] = affects
+    log.append(entry)
+    for nid in resolve_ids:
+        by_id[nid].pop("waits_on", None)
+    meta["updated_at"] = ts
+    errs = validate_wbs(data)
+    if errs:
+        for e in errs:
+            print(f"[검증 실패] {e}", file=sys.stderr)
+        return 2
+    save_wbs_atomic(path, data)
+    _render_outputs(path, data, args.render, args.render_html)
+    freed = f" (대기 해제: {', '.join(resolve_ids)})" if resolve_ids else ""
+    print(f"결정 기록 완료: {entry['id']} -> {chosen if action == 'answer' else '철회'}{freed}")
     return 0
 
 
@@ -2357,6 +2730,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_upd.add_argument("--wait-kind", choices=VALID_WAIT_KINDS, default=None)
     p_upd.add_argument("--wait-what", default=None)
     p_upd.add_argument("--wait-since", default=None)
+    p_upd.add_argument("--wait-question-id", default=None, help="결정 대기가 기다리는 질문의 고정 ID")
+    p_upd.add_argument("--wait-id", default=None, help="결정 대기의 새 ID (생략하면 자동 생성, 재사용 금지)")
     p_upd.add_argument("--clear-wait", action="store_true")
     p_upd.add_argument("--last-activity-at", default=None)
     p_upd.add_argument("--by", default="orchestrator")
@@ -2409,6 +2784,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_sl.add_argument("--run-probes", action="store_true")
     p_sl.add_argument("--json", action="store_true")
     p_sl.set_defaults(func=cmd_stale)
+
+    p_dc = sub.add_parser("decide", help="사용자가 AskUserQuestion으로 고른 답을 결정 기록(meta.user_decisions)에 남김")
+    p_dc.add_argument("file")
+    p_dc.add_argument("--question", required=True)
+    choice = p_dc.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--chosen", help="고른 선택지 키")
+    choice.add_argument("--withdraw", action="store_true", help="최신 응답을 철회하는 새 기록 (실행·승인 상태는 유지)")
+    p_dc.add_argument("--request-id", default=None, help="동일 전달의 재시도에 재사용할 ID")
+    p_dc.add_argument("--question-id", default=None, help="질문과 선택지 의미를 고정하는 ID")
+    p_dc.add_argument("--expected-revision", type=int, default=None, help="현재 질문의 응답 판본 (첫 응답은 0)")
+    p_dc.add_argument("--supersedes", default=None, help="대체하거나 철회할 최신 결정 ID")
+    p_dc.add_argument("--option", action="append", help="선택지 `키=이름` (여러 번)")
+    p_dc.add_argument("--comment", default=None)
+    p_dc.add_argument("--affects", action="append", help="영향받는 카드 ID (쉼표 또는 여러 번)")
+    p_dc.add_argument("--resolves", action="append", help="해제할 현재 결정 대기 CARD_ID=WAIT_ID (쉼표 또는 여러 번)")
+    p_dc.add_argument("--source", default="AskUserQuestion")
+    p_dc.add_argument("--render", default=None)
+    p_dc.add_argument("--render-html", default=None)
+    p_dc.set_defaults(func=cmd_decide)
 
     p_pl = sub.add_parser("plan", help="plan_wave가 없는 열린 잎에 폭 제한 Wave 배치 (기존 배치는 옮기지 않음)")
     p_pl.add_argument("file")
