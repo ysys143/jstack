@@ -180,6 +180,9 @@ UI_TEXT: dict[str, str] = {
     "dec_col_q": "질문",
     "dec_col_pick": "선택",
     "dec_col_aff": "영향 카드",
+    "dec_withdrawn": "철회",
+    "dec_supersedes": "{id} 대체",
+    "dec_superseded": "대체됨: {id}",
     "detail_evidence": "증거",
     "detail_risk": "위험",
     "detail_facts": "정보",
@@ -1815,15 +1818,27 @@ showView(hashView());
 
 
 def _decision_log(meta: dict[str, Any]) -> list[dict[str, Any]]:
-    """Entries `decide` wrote (they carry `chosen`); old TOML imports in the same list are not shown."""
-    return [d for d in (meta.get("user_decisions") or []) if isinstance(d, dict) and d.get("chosen")]
+    """Show decision history, including withdrawals, without changing the canonical records."""
+    entries = [d for d in (meta.get("user_decisions") or [])
+               if isinstance(d, dict) and (d.get("schema_version") == 1 or "chosen" in d)]
+    successors = {d["supersedes"]: d.get("id") for d in entries if d.get("supersedes")}
+    return [{**d, "_superseded_by": successors.get(d.get("id"))} for d in entries]
 
 
 def _decision_pick(d: dict[str, Any]) -> str:
-    key = str(d.get("chosen"))
-    label = next((str(o.get("label")) for o in d.get("options") or [] if isinstance(o, dict) and o.get("key") == key), key)
-    pick = key if label == key else f"{key}. {label}"
-    return f"{pick} ({d['comment']})" if d.get("comment") else pick
+    if d.get("action") == "withdraw":
+        pick = _t("dec_withdrawn")
+    else:
+        key = str(d.get("chosen"))
+        label = next((str(o.get("label")) for o in d.get("options") or [] if isinstance(o, dict) and o.get("key") == key), key)
+        pick = key if label == key else f"{key}. {label}"
+    if d.get("comment"):
+        pick = f"{pick} ({d['comment']})"
+    if d.get("supersedes"):
+        pick += " · " + _t("dec_supersedes", id=d["supersedes"])
+    if d.get("_superseded_by"):
+        pick += " · " + _t("dec_superseded", id=d["_superseded_by"])
+    return pick
 
 
 def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:

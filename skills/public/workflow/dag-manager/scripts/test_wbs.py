@@ -612,7 +612,10 @@ class UnifiedDagManagerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             project = Path(td)
             data = make_base()
-            next(n for n in data["nodes"] if n["id"] == "1.2")["waits_on"] = {"kind": "decision", "what": "충돌 정책", "since": "2026-12-03 01:30"}
+            next(n for n in data["nodes"] if n["id"] == "1.2")["waits_on"] = {
+                "kind": "decision", "what": "충돌 정책", "since": "2026-12-03 01:30",
+                "question_id": "conflict-policy", "id": "policy-wait",
+            }
             wjson = project / "wbs.json"
             wjson.write_text(json.dumps(data), encoding="utf-8")
 
@@ -620,13 +623,15 @@ class UnifiedDagManagerTest(unittest.TestCase):
                 return subprocess.run([sys.executable, "-E", str(SCRIPT_DIR / "wbs.py"), *args], cwd=project, capture_output=True, text=True)
 
             ok = run("decide", "wbs.json", "--question", "충돌 정책은", "--option", "A=서버 우선", "--option", "B=최신 우선",
-                     "--chosen", "A", "--comment", "단순함", "--affects", "1.1", "--resolves", "1.2",
+                     "--chosen", "A", "--comment", "단순함", "--affects", "1.1", "--resolves", "1.2=policy-wait",
+                     "--request-id", "answer-policy", "--question-id", "conflict-policy", "--expected-revision", "0",
                      "--render", "WBS.md", "--render-html", "WBS.html")
             self.assertEqual(ok.returncode, 0, ok.stderr)
             saved = json.loads(wjson.read_text(encoding="utf-8"))
             entry = saved["meta"]["user_decisions"][0]
             self.assertEqual((entry["id"], entry["chosen"], entry["source"]), ("D1", "A", "AskUserQuestion"))
             self.assertEqual(entry["affects"], ["1.1", "1.2"])
+            self.assertEqual(entry["resolves"], [{"node_id": "1.2", "wait_id": "policy-wait", "wait": data["nodes"][2]["waits_on"]}])
             self.assertNotIn("waits_on", next(n for n in saved["nodes"] if n["id"] == "1.2"))
             md = (project / "WBS.md").read_text(encoding="utf-8")
             self.assertIn("## 6. 결정 기록", md)
@@ -715,6 +720,374 @@ q = "ship?"
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.split(), ["1.1"])
+
+
+class DecisionProtocolTest(unittest.TestCase):
+    """Record identity and answer lineage without changing execution or approval policy."""
+
+    STAMP = "2026-12-18T15:00:00+09:00"
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(prefix="decision-protocol-")
+        self.addCleanup(self.tmp.cleanup)
+        self.project = Path(self.tmp.name)
+        self.path = self.project / "wbs.json"
+
+        def wait(wait_id: str) -> dict:
+            return {"id": wait_id, "question_id": "Q", "kind": "decision", "what": "정책", "since": self.STAMP}
+
+        self.write({
+            "version": 2,
+            "meta": {"title": "결정 전이 검증", "created_at": self.STAMP, "updated_at": self.STAMP},
+            "nodes": [
+                {"id": "T", "title": "정책 적용", "kind": "task", "status": "open", "waits_on": wait("WT")},
+                {"id": "B", "title": "수동 차단", "kind": "task", "status": "blocked", "waits_on": wait("WB")},
+                {"id": "G", "title": "승인 게이트", "kind": "gate", "status": "waiting_gate", "waits_on": wait("WG")},
+                {"id": "S", "title": "승인 후 작업", "kind": "task", "status": "open", "after": ["G"]},
+                {"id": "F", "title": "정책 후 작업", "kind": "task", "status": "open", "after": ["T"]},
+                {"id": "U", "title": "독립 작업", "kind": "task", "status": "open"},
+            ],
+        })
+        self.assertEqual(wbs.validate_wbs(self.read()), [])
+
+    def write(self, data: dict) -> None:
+        self.path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def read(self) -> dict:
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def node(self, nid: str, data: dict | None = None) -> dict:
+        return next(n for n in (self.read() if data is None else data)["nodes"] if n["id"] == nid)
+
+    def cli(self, command: str, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-I", "-B", str(SCRIPT_DIR / "wbs.py"), command, str(self.path), *args],
+            cwd=self.project, capture_output=True, text=True, timeout=20,
+        )
+
+    def answer_args(self, *, request: str = "request-one", question_id: str = "Q", question: str = "정책은",
+                    chosen: str | None = "A", revision: int = 0, supersedes: str | None = None,
+                    options: tuple[str, ...] = ("A=서버 우선", "B=최신 우선"), extra: tuple[str, ...] = ()) -> list[str]:
+        args = ["--question", question, "--question-id", question_id, "--request-id", request,
+                "--expected-revision", str(revision)]
+        args += ["--withdraw"] if chosen is None else ["--chosen", chosen]
+        if supersedes is not None:
+            args += ["--supersedes", supersedes]
+        for option in options:
+            args += ["--option", option]
+        return args + list(extra)
+
+    def answer(self, **kwargs) -> subprocess.CompletedProcess[str]:
+        return self.cli("decide", *self.answer_args(**kwargs))
+
+    def success(self, result: subprocess.CompletedProcess[str]) -> None:
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def refused(self, command: str, *args: str) -> None:
+        before = self.path.read_bytes()
+        result = self.cli(command, *args)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_resolution_audit_normalizes_targets_and_preserves_execution_state(self) -> None:
+        before = self.read()
+        ready_before = wbs.compute_ready(before)["ready_tasks"]
+        releases_before = wbs.compute_unblocks(before, "T")
+        self.success(self.answer(extra=("--affects", "U,T,T", "--resolves", "T=WT,B=WB,T=WT")))
+        saved = self.read()
+        entry = saved["meta"]["user_decisions"][0]
+        self.assertEqual((entry["schema_version"], entry["action"], entry["question_id"], entry["revision"]), (1, "answer", "Q", 1))
+        self.assertCountEqual(entry["affects"], ["U", "T", "B"])
+        resolutions = {item["node_id"]: item for item in entry["resolves"]}
+        self.assertEqual(len(entry["resolves"]), 2)
+        for nid, wid in (("T", "WT"), ("B", "WB")):
+            self.assertEqual(resolutions[nid], {"node_id": nid, "wait_id": wid, "wait": self.node(nid, before)["waits_on"]})
+            expected = copy.deepcopy(self.node(nid, before))
+            expected.pop("waits_on")
+            self.assertEqual(self.node(nid, saved), expected)
+        self.assertEqual(self.node("G", saved), self.node("G", before))
+        self.assertEqual(set(wbs.compute_ready(saved)["ready_tasks"]), set(ready_before))
+        self.assertNotIn("B", wbs.compute_ready(saved)["ready_tasks"])
+        self.assertEqual(wbs.compute_unblocks(saved, "T"), releases_before)
+        self.assertEqual(wbs.validate_wbs(saved), [])
+
+    def test_exact_retry_and_reordered_sets_leave_source_bytes_unchanged(self) -> None:
+        self.success(self.answer(extra=("--affects", "U,T", "--resolves", "T=WT,B=WB")))
+        before = self.path.read_bytes()
+        result = self.answer(options=("B=최신 우선", "A=서버 우선"), extra=("--affects", "T,U,T", "--resolves", "B=WB,T=WT,T=WT"))
+        self.success(result)
+        self.assertIn("D1", result.stdout)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_late_retry_preserves_a_new_question_wait(self) -> None:
+        self.success(self.answer(extra=("--resolves", "T=WT")))
+        self.success(self.cli("update", "--id", "T", "--wait-kind", "decision", "--wait-question-id", "R",
+                              "--wait-id", "new-region-wait", "--wait-what", "배포 지역"))
+        before = self.path.read_bytes()
+        self.success(self.answer(extra=("--resolves", "T=WT")))
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.node("T")["waits_on"]["question_id"], "R")
+        self.assertEqual(len(self.read()["meta"]["user_decisions"]), 1)
+
+    def test_request_id_cannot_change_choice_comment_or_scope(self) -> None:
+        self.success(self.answer(extra=("--affects", "T",)))
+        variants = (
+            self.answer_args(chosen="B", extra=("--affects", "T")),
+            self.answer_args(extra=("--affects", "U")),
+            self.answer_args(extra=("--affects", "T", "--comment", "다른 이유")),
+        )
+        for args in variants:
+            with self.subTest(arguments=args):
+                self.refused("decide", *args)
+
+    def test_resolution_requires_explicit_request_question_revision_and_wait_identity(self) -> None:
+        complete = self.answer_args(extra=("--resolves", "T=WT"))
+        for flag in ("--request-id", "--question-id", "--expected-revision"):
+            args = complete.copy()
+            index = args.index(flag)
+            del args[index:index + 2]
+            with self.subTest(missing=flag):
+                self.refused("decide", *args)
+        self.refused("decide", *self.answer_args(extra=("--resolves", "T")))
+        self.refused("decide", *self.answer_args(extra=("--resolves", "T=")))
+        self.refused("decide", *self.answer_args(extra=("--resolves", "T=WT,T=another-wait")))
+
+    def test_wrong_wait_question_kind_and_absent_wait_are_atomic_refusals(self) -> None:
+        self.refused("decide", *self.answer_args(extra=("--resolves", "T=old-wait")))
+        self.refused("decide", *self.answer_args(question_id="R", extra=("--resolves", "T=WT")))
+        self.refused("decide", *self.answer_args(extra=("--resolves", "U=missing")))
+        self.refused("decide", *self.answer_args(extra=("--resolves", "missing=WT")))
+        data = self.read()
+        self.node("T", data)["waits_on"] = {"id": "code-wait", "kind": "code", "what": "선행 구현", "since": self.STAMP}
+        self.write(data)
+        self.refused("decide", *self.answer_args(extra=("--resolves", "T=code-wait")))
+
+    def test_one_invalid_resolution_preserves_every_wait_and_log(self) -> None:
+        self.refused("decide", *self.answer_args(extra=("--resolves", "T=WT,B=wrong-wait")))
+        saved = self.read()
+        self.assertNotIn("user_decisions", saved["meta"])
+        self.assertEqual(self.node("T", saved)["waits_on"]["id"], "WT")
+        self.assertEqual(self.node("B", saved)["waits_on"]["id"], "WB")
+
+    def test_wait_update_generates_fresh_ids_and_rejects_duplicate_live_ids(self) -> None:
+        args = ("--id", "T", "--wait-kind", "decision", "--wait-question-id", "R", "--wait-what", "지역")
+        self.refused("update", *args, "--wait-id", "WT")
+        self.success(self.cli("update", *args))
+        first = self.node("T")["waits_on"]["id"]
+        self.success(self.cli("update", *args))
+        second = self.node("T")["waits_on"]["id"]
+        self.assertTrue(first)
+        self.assertTrue(second)
+        self.assertNotEqual(first, second)
+        self.refused("update", "--id", "B", "--wait-kind", "decision", "--wait-question-id", "Q", "--wait-what", "정책", "--wait-id", second)
+
+    def test_replaced_or_cleared_wait_identity_cannot_be_reissued_without_a_decision(self) -> None:
+        args = ("--id", "T", "--wait-kind", "decision", "--wait-question-id", "Q", "--wait-what", "정책")
+        self.success(self.cli("update", *args, "--wait-id", "generation-one"))
+        self.success(self.cli("update", *args, "--wait-id", "generation-two"))
+        self.refused("update", *args, "--wait-id", "generation-one")
+        self.success(self.cli("update", "--id", "T", "--clear-wait"))
+        self.refused("update", *args, "--wait-id", "generation-two")
+        self.assertNotIn("user_decisions", self.read()["meta"])
+
+    def test_bound_wait_validation_does_not_depend_on_a_decision_log(self) -> None:
+        valid = self.read()
+        self.assertNotIn("user_decisions", valid["meta"])
+        for patch in ({"id": []}, {"id": "WB"}, {"question_id": []}, {"id": None}, {"kind": "code"}):
+            with self.subTest(wait=patch):
+                damaged = copy.deepcopy(valid)
+                self.node("T", damaged)["waits_on"].update(patch)
+                self.assertTrue(wbs.validate_wbs(damaged))
+        self.refused("update", "--id", "T", "--wait-question-id", "R")
+        self.refused("update", "--id", "T", "--wait-kind", "code", "--wait-question-id", "R", "--wait-what", "선행 구현")
+
+    def test_consumed_wait_identity_cannot_be_reissued(self) -> None:
+        self.success(self.answer(extra=("--resolves", "T=WT")))
+        for nid in ("T", "B"):
+            with self.subTest(node=nid):
+                self.refused("update", "--id", nid, "--wait-kind", "decision", "--wait-question-id", "Q", "--wait-what", "재질문", "--wait-id", "WT")
+
+    def test_legacy_wait_is_preserved_until_explicitly_bound(self) -> None:
+        self.success(self.cli("update", "--id", "T", "--wait-kind", "decision", "--wait-what", "기존 대기"))
+        wait = self.node("T")["waits_on"]
+        self.assertNotIn("question_id", wait)
+        self.assertEqual(wbs.validate_wbs(self.read()), [])
+        self.refused("decide", *self.answer_args(extra=("--resolves", "T=" + wait.get("id", "legacy-wait"))))
+
+    def test_supersession_and_withdrawal_preserve_history_and_prior_effects(self) -> None:
+        self.success(self.answer(extra=("--affects", "U", "--resolves", "T=WT")))
+        first = copy.deepcopy(self.read()["meta"]["user_decisions"][0])
+        self.success(self.answer(request="request-two", revision=1, supersedes="D1", chosen="B", options=()))
+        second = copy.deepcopy(self.read()["meta"]["user_decisions"][1])
+        self.assertEqual(second["options"], first["options"])
+        self.success(self.answer(request="withdraw-three", revision=2, supersedes="D2", chosen=None, options=()))
+        saved = self.read()
+        log = saved["meta"]["user_decisions"]
+        self.assertEqual(log[:2], [first, second])
+        self.assertEqual([(d["id"], d["revision"]) for d in log], [("D1", 1), ("D2", 2), ("D3", 3)])
+        self.assertEqual((log[-1]["action"], log[-1]["chosen"], log[-1]["supersedes"]), ("withdraw", None, "D2"))
+        self.assertEqual([d["affects"] for d in log], [first["affects"]] * 3)
+        self.assertNotIn("waits_on", self.node("T", saved))
+        self.assertEqual(self.node("T", saved)["status"], "open")
+        self.assertEqual(wbs.validate_wbs(saved), [])
+        damaged = copy.deepcopy(saved)
+        damaged["meta"]["user_decisions"][1]["affects"] = []
+        self.assertTrue(wbs.validate_wbs(damaged), "supersession must retain the affected-card lineage")
+
+    def test_late_successful_answer_replay_cannot_resurrect_withdrawn_choice(self) -> None:
+        self.success(self.answer(extra=("--resolves", "T=WT")))
+        self.success(self.answer(request="withdraw-two", revision=1, supersedes="D1", chosen=None, options=()))
+        before = self.path.read_bytes()
+        self.success(self.answer(extra=("--resolves", "T=WT")))
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.read()["meta"]["user_decisions"][-1]["action"], "withdraw")
+
+    def test_supersession_requires_the_latest_answer_and_expected_revision(self) -> None:
+        self.success(self.answer())
+        for kwargs in (
+            {"request": "late", "chosen": "B"},
+            {"request": "no-parent", "revision": 1, "chosen": "B"},
+            {"request": "unknown-parent", "revision": 1, "supersedes": "D99", "chosen": "B"},
+            {"request": "wrong-question", "question_id": "R", "revision": 0, "supersedes": "D1", "chosen": "B"},
+        ):
+            with self.subTest(arguments=kwargs):
+                self.refused("decide", *self.answer_args(**kwargs))
+        self.success(self.answer(request="second", revision=1, supersedes="D1", chosen="B", options=()))
+        self.refused("decide", *self.answer_args(request="fork", revision=2, supersedes="D1", chosen="A", options=()))
+
+    def test_withdrawal_requires_an_active_answer_and_cannot_resolve_waits(self) -> None:
+        self.refused("decide", *self.answer_args(chosen=None, options=()))
+        self.success(self.answer())
+        self.refused("decide", *self.answer_args(request="withdraw", revision=1, supersedes="D1", chosen=None, options=(), extra=("--resolves", "T=WT")))
+        self.success(self.answer(request="withdraw", revision=1, supersedes="D1", chosen=None, options=()))
+        self.refused("decide", *self.answer_args(request="withdraw-again", revision=2, supersedes="D2", chosen=None, options=()))
+        self.success(self.answer(request="reactivate", revision=2, supersedes="D2", chosen="B", options=()))
+        self.assertEqual(self.read()["meta"]["user_decisions"][-1]["action"], "answer")
+
+    def test_question_definition_is_fixed_but_omitted_options_are_inherited(self) -> None:
+        self.success(self.answer())
+        self.refused("decide", *self.answer_args(request="changed-question", revision=1, supersedes="D1", question="다른 질문", chosen="B"))
+        self.refused("decide", *self.answer_args(request="changed-options", revision=1, supersedes="D1", options=("A=다른 뜻", "B=최신 우선"), chosen="B"))
+        self.success(self.answer(request="second", revision=1, supersedes="D1", options=(), chosen="B"))
+
+    def test_retry_preserves_whether_options_were_explicit_or_inherited(self) -> None:
+        self.success(self.answer())
+        self.success(self.answer(request="second", revision=1, supersedes="D1", options=(), chosen="B"))
+        before = self.path.read_bytes()
+        self.success(self.answer(request="second", revision=1, supersedes="D1", options=(), chosen="B"))
+        self.assertEqual(self.path.read_bytes(), before)
+        # Fingerprints describe normalized command inputs, not state-dependent inherited fields.
+        self.refused("decide", *self.answer_args(request="second", revision=1, supersedes="D1", chosen="B"))
+
+    def test_same_choice_is_a_new_answer_only_with_explicit_lineage(self) -> None:
+        self.success(self.answer())
+        self.refused("decide", *self.answer_args(request="repeat-answer"))
+        self.success(self.answer(request="repeat-answer", revision=1, supersedes="D1", options=()))
+        log = self.read()["meta"]["user_decisions"]
+        self.assertEqual([(d["chosen"], d["revision"]) for d in log], [("A", 1), ("A", 2)])
+
+    def test_recording_reversal_does_not_grant_or_revoke_gate_approval(self) -> None:
+        self.success(self.answer(extra=("--resolves", "G=WG")))
+        self.assertEqual(self.node("G")["status"], "waiting_gate")
+        self.assertNotIn("approved_by", self.node("G"))
+        self.refused("update", "--id", "G", "--status", "done", "--evidence", "응답 수신")
+        self.success(self.cli("update", "--id", "G", "--status", "done", "--approved-by", "사용자", "--evidence", "별도 승인 확인"))
+        gate = copy.deepcopy(self.node("G"))
+        ready = wbs.compute_ready(self.read())
+        self.success(self.answer(request="withdraw", revision=1, supersedes="D1", chosen=None, options=()))
+        self.assertEqual(self.node("G"), gate)
+        self.assertEqual(wbs.compute_ready(self.read()), ready)
+        self.assertIn("S", ready["ready_tasks"])
+
+    def test_render_failure_retry_repairs_projection_without_duplicate_commit(self) -> None:
+        args = self.answer_args(extra=("--resolves", "T=WT", "--render", str(self.project / "WBS.md")))
+        with mock.patch.object(wbs, "_render_outputs", side_effect=OSError("render unavailable")):
+            with mock.patch("sys.stderr"):
+                self.assertEqual(wbs.main(["decide", str(self.path), *args]), 2)
+        committed = self.path.read_bytes()
+        self.assertEqual(len(self.read()["meta"]["user_decisions"]), 1)
+        self.assertFalse((self.project / "WBS.md").exists())
+        self.success(self.cli("decide", *args, "--render-html", str(self.project / "WBS.html")))
+        self.assertEqual(self.path.read_bytes(), committed)
+        self.assertIn("D1", (self.project / "WBS.md").read_text(encoding="utf-8"))
+        self.assertIn('id="decisions"', (self.project / "WBS.html").read_text(encoding="utf-8"))
+
+    def test_invalid_options_and_blank_fields_never_change_the_file(self) -> None:
+        for kwargs in (
+            {"options": ("A=첫 번째", "A=두 번째")},
+            {"options": ("=이름",)},
+            {"options": ("A=",)},
+            {"chosen": "Z"},
+            {"question": "  "},
+            {"chosen": "  ", "options": ()},
+        ):
+            with self.subTest(arguments=kwargs):
+                self.refused("decide", *self.answer_args(**kwargs))
+
+    def test_saved_decision_validation_matches_cli_constraints_without_type_crashes(self) -> None:
+        self.success(self.answer(extra=("--affects", "T", "--resolves", "T=WT")))
+        valid = self.read()
+        self.assertEqual(wbs.validate_wbs(valid), [])
+        mutations = {
+            "at": "not a timestamp",
+            "question": "",
+            "chosen": "Z",
+            "options": "A=서버 우선",
+            "affects": "T",
+            "resolves": "T=WT",
+            "revision": 0,
+            "request_id": [],
+            "request_fingerprint": "invalid",
+        }
+        for key, value in mutations.items():
+            with self.subTest(field=key):
+                damaged = copy.deepcopy(valid)
+                damaged["meta"]["user_decisions"][0][key] = value
+                self.assertTrue(wbs.validate_wbs(damaged), key)
+        for options in ([None], [{"key": "A", "label": "one"}, {"key": "A", "label": "two"}], [{"key": "", "label": "name"}]):
+            with self.subTest(options=options):
+                damaged = copy.deepcopy(valid)
+                damaged["meta"]["user_decisions"][0]["options"] = options
+                self.assertTrue(wbs.validate_wbs(damaged))
+
+    def test_legacy_records_and_log_only_calls_remain_compatible(self) -> None:
+        data = self.read()
+        legacy = {"id": "D30", "note": "과거 수입", "affects": ["과거 카드"], "question_id": "Q", "request_id": "request-one"}
+        data["meta"]["user_decisions"] = [legacy, "과거 문자열"]
+        self.write(data)
+        self.success(self.cli("decide", "--question", "기록만 남김", "--chosen", "예", "--render", str(self.project / "WBS.md")))
+        saved = self.read()
+        self.assertEqual(saved["meta"]["user_decisions"][:2], [legacy, "과거 문자열"])
+        self.assertEqual(saved["meta"]["user_decisions"][2]["id"], "D31")
+        self.assertEqual(saved["nodes"], data["nodes"])
+        self.assertNotIn("과거 수입", (self.project / "WBS.md").read_text(encoding="utf-8"))
+        self.success(self.answer())
+        saved = self.read()
+        self.assertEqual(saved["meta"]["user_decisions"][:2], [legacy, "과거 문자열"])
+        self.assertEqual((saved["meta"]["user_decisions"][-1]["id"], saved["meta"]["user_decisions"][-1]["revision"]), ("D32", 1))
+
+    def test_renderer_preserves_source_and_shows_supersession_and_withdrawal(self) -> None:
+        self.success(self.answer(extra=("--affects", "T",)))
+        self.success(self.answer(request="second", revision=1, supersedes="D1", chosen="B", options=()))
+        self.success(self.answer(request="withdraw", revision=2, supersedes="D2", chosen=None, options=()))
+        before = self.path.read_bytes()
+        self.success(self.cli("render", "--md", str(self.project / "WBS.md"), "--html", str(self.project / "WBS.html")))
+        for path in (self.project / "WBS.md", self.project / "WBS.html"):
+            rendered = path.read_text(encoding="utf-8")
+            self.assertIn("대체됨: D2", rendered)
+            self.assertIn("대체됨: D3", rendered)
+            self.assertIn("철회", rendered)
+            self.assertIn("D2 대체", rendered)
+        page = (self.project / "WBS.html").read_text(encoding="utf-8")
+        for did, pick in (("D1", "A. 서버 우선 · 대체됨: D2"), ("D2", "B. 최신 우선 · D1 대체 · 대체됨: D3"), ("D3", "철회 · D2 대체")):
+            self.assertIn(json.dumps({"id": did, "pick": pick}, ensure_ascii=False), page)
+        self.assertEqual(self.path.read_bytes(), before)
+        data = self.read()
+        original = copy.deepcopy(data)
+        render_views.render_html(data, wbs.analyze_wbs(data))
+        self.assertEqual(data, original)
+        self.assertTrue(all("superseded_by" not in d for d in data["meta"]["user_decisions"]))
 
 
 NOW = "2026-12-08 12:00"
