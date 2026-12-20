@@ -43,7 +43,10 @@ node "${CLAUDE_PLUGIN_ROOT}/runtime/project-hooks/decision_cli.js" reopen --host
 
 Run only the one line matching the user's answer. Report the recorded choice and
 state location. A `configured` decision allows the existing project hook to run
-checks at its documented boundaries; it does not select a formatter or authorize
+checks at its documented boundaries: right after an edit, the fast linters on the
+changed files (Ruff, Biome, ESLint, `go vet`); at a commit, everything selected,
+including the project's own lint and typecheck scripts and its configured Python type
+checker; it does not select a formatter or authorize
 creating `pyproject.toml`. If a checker or project manifest is missing, describe
 the gap and ask separately before changing project files. A `without-setup`
 decision keeps persistent jstack project checks inactive; the user can still request

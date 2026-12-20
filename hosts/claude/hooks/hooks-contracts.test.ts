@@ -13,8 +13,8 @@ import { parseRuffOutput, checkAfterEdit } from './ruff_check_after_edit.js';
 import { commandDirectory, groupKey, judge, parseLabels, loadPolicy, fingerprint, readDeclared, type Policy } from './validate_pr_label.js';
 import { checkContent } from './check_model_versions.js';
 import { getAllModelNames, checkModelStatus } from '../../../scripts/models_database.js';
-import { runProjectLane } from './hook-project.js';
-import { diagnosticReuse, readState, recordDecision, resolveStateLocation } from '../../../runtime/project-hooks/index.js';
+import { runProjectLane, withProjectVenv } from './hook-project.js';
+import { diagnosticReuse, readState, recordDecision, resolveStateLocation, type Selection } from '../../../runtime/project-hooks/index.js';
 import type { NormalizedEvent } from './hook-event.js';
 import { legacyInputs, normalize } from './hook-event.js';
 import { dispatch, evaluate } from './dispatch.js';
@@ -262,4 +262,40 @@ test('dispatch prefilters load no catalog or policy module through static import
     assert.ok(names.includes('emoji-pattern.js'), names.join(', '));
     for (const name of ['block_emoji.js', 'catalog_cli.js', 'skill_catalog.js']) assert.equal(names.includes(name), false, `${name} reached from hook-policies.js: ${names.join(', ')}`);
     assert.doesNotMatch(readFileSync(fileURLToPath(new URL('./emoji-pattern.js', import.meta.url)), 'utf8'), /^\s*(?:import|export)\s[^;]*\bfrom\b|\bimport\s*\(/m);
+});
+
+test('after an edit in a configured project the fast check runs, is logged, and never touches the diagnostic', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'jstack-edit-check-'));
+    try {
+        assert.equal(spawnSync('git', ['init', '-q'], { cwd: root }).status, 0);
+        writeFileSync(join(root, 'pyproject.toml'), '[tool.ruff]\n[tool.pyright]\n');
+        writeFileSync(join(root, 'a.py'), 'x = 1\n');
+        const location = resolveStateLocation(root);
+        recordDecision(location, { approval: { provenance: 'explicit-command', choice: 'configured', host: 'claude', recordedAt: new Date().toISOString(), messageRef: 'test' }, expectedRevision: 0 });
+        const event: NormalizedEvent = { host: 'claude', event: 'PostToolUse', toolName: 'Edit', kind: 'edit', changes: [{ path: join(root, 'a.py'), relative: 'a.py', op: 'update' }], cwd: root, raw: { session_id: 's' } };
+        const ran: string[] = [];
+        const failed = await runProjectLane(event, { ...process.env }, { runAction: (_root, action) => { ran.push(action.id); return { action: 'deny', policy: 'project', text: 'F401 unused' }; } });
+        assert.deepEqual(ran, ['.#ruff#lint']);
+        assert.ok(failed.some(v => v.action === 'deny' && v.text === 'F401 unused'));
+        assert.equal(readState(location).state.diagnostic, undefined);
+        await runProjectLane(event, { ...process.env }, { runAction: () => ({ action: 'unknown', policy: 'project', text: 'ruff is not available' }) });
+        const log = readFileSync(join(dirname(location.file), 'edit-checks.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+        assert.deepEqual(log.map(row => [row.checkers, row.status]), [[['.#ruff#lint'], 'fail'], [['.#ruff#lint'], 'error']]);
+        assert.ok(log.every(row => typeof row.ms === 'number' && !JSON.stringify(row).includes('a.py')));
+    }
+    finally { rmSync(root, { recursive: true, force: true }); }
+});
+test('Python checkers are found in the project virtual environment before PATH', () => {
+    const root = mkdtempSync(join(tmpdir(), 'jstack-venv-'));
+    try {
+        const bin = join(root, 'svc', '.venv', process.platform === 'win32' ? 'Scripts' : 'bin');
+        mkdirSync(bin, { recursive: true });
+        const rootBin = join(root, '.venv', process.platform === 'win32' ? 'Scripts' : 'bin');
+        mkdirSync(rootBin, { recursive: true });
+        const action: Selection = { id: 'svc#ruff#lint', subproject: 'svc', language: 'python', checker: 'ruff', kind: 'lint', tool: 'ruff', argv: ['ruff'], paths: [], pathScoped: true, source: 'project-config' };
+        const env = withProjectVenv(root, action, { PATH: '/usr/bin' });
+        assert.deepEqual((env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':'), [bin, rootBin, '/usr/bin']);
+        assert.equal(withProjectVenv(root, { ...action, language: 'javascript' }, { PATH: '/usr/bin' }).PATH, '/usr/bin');
+    }
+    finally { rmSync(root, { recursive: true, force: true }); }
 });

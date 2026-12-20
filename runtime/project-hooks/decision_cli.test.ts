@@ -182,3 +182,55 @@ test('a diagnostic reuses only a matching pass and a no-setup choice never runs 
     assert.equal(pending.reason, 'project checks are off until the user turns them on');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('right after an edit only fast checkers on the changed files run; the commit runs the rest', () => {
+  const state = { decision: 'configured' as const, status: 'ok' as const };
+  const edit = (files: Record<string, string>, changes: string[]) =>
+    planActions({ trigger: 'edit', state, changes: changes.map(relative => ({ relative, op: 'update' as const })), view: view(files) });
+  const ids = (plan: ReturnType<typeof planActions>) => plan.actions.map(a => a.id);
+
+  // Python: Ruff on the file now, the configured type checker only at the commit.
+  const py = { 'pyproject.toml': '[tool.ruff]\n[tool.mypy]\nstrict = true\n', 'a.py': '' };
+  const pyEdit = edit(py, ['a.py']);
+  assert.equal(pyEdit.gate, 'run');
+  assert.equal(pyEdit.afterEdit, true);
+  assert.equal(pyEdit.diagnose, false);
+  assert.deepEqual(ids(pyEdit), ['.#ruff#lint']);
+  assert.deepEqual(pyEdit.actions[0]!.argv, ['ruff', 'check', '--', 'a.py']);
+  const pyCommit = planActions({ trigger: 'commit', state, changes: [{ relative: 'a.py', op: 'update' }], view: view(py) });
+  assert.deepEqual(ids(pyCommit), ['.#ruff#lint', '.#mypy#typecheck']);
+
+  // JavaScript: a lint script that runs the whole repository waits for the commit; ESLint takes the file now.
+  const js = { 'package.json': JSON.stringify({ scripts: { lint: 'pnpm test && turbo run lint', typecheck: 'tsc' } }), 'eslint.config.mjs': '', 'pnpm-lock.yaml': '' };
+  assert.deepEqual(edit(js, ['src/a.ts']).actions.map(a => a.argv), [['npx', '--no-install', 'eslint', '--', 'src/a.ts']]);
+  assert.deepEqual(ids(planActions({ trigger: 'commit', state, changes: [{ relative: 'src/a.ts', op: 'update' }], view: view(js) })),
+    ['.#package-script#lint', '.#package-script#typecheck']);
+  const biome = { 'package.json': '{}', 'biome.json': '{}' };
+  assert.deepEqual(ids(edit(biome, ['b.ts'])), ['.#biome#lint']);
+
+  // Go runs vet on the changed package; Clippy and a project without a fast checker wait.
+  assert.deepEqual(edit({ 'go.mod': 'module x\n' }, ['cmd/main.go']).actions[0]!.argv, ['go', 'vet', './cmd']);
+  assert.equal(edit({ 'Cargo.toml': '[package]\n' }, ['src/lib.rs']).gate, 'deferred');
+  assert.equal(edit({ 'package.json': JSON.stringify({ scripts: { lint: 'eslint .' } }) }, ['a.ts']).gate, 'deferred');
+  const noRuff = edit({ 'pyproject.toml': '[project]\n' }, ['a.py']);
+  assert.equal(noRuff.gate, 'deferred');
+  assert.deepEqual(noRuff.unknowns, []);
+
+  // Off or no-setup projects stay quiet after an edit too.
+  for (const decision of ['undecided', 'without-setup'] as const)
+    assert.equal(planActions({ trigger: 'edit', state: { decision, status: 'ok' }, changes: [{ relative: 'a.py', op: 'update' }], view: view(py) }).actions.length, 0);
+});
+
+test('the type checker is the one the project configures, nearest directory first, never two', () => {
+  const pick = (files: Record<string, string>, file = 'pkg/a.py') =>
+    selectCheckers([file], view(files)).selections.filter(s => s.kind === 'typecheck').map(s => [s.checker, s.subproject, s.argv.join(' ')]);
+  const ruff = '[tool.ruff]\n';
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff + '[tool.pyright]\n' }), [['pyright', 'pkg', 'pyright']]);
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff, 'mypy.ini': '' }), [['mypy', '', 'mypy .']]);
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff, 'pkg/setup.cfg': '[mypy]\n', 'pyrightconfig.json': '{}' }), [['mypy', 'pkg', 'mypy .']]);
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff + '[tool.ty]\n[tool.pyright]\n' }), [['pyright', 'pkg', 'pyright']]);
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff, 'pkg/ty.toml': '' }), [['ty', 'pkg', 'ty check']]);
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff }), []);
+  // `[tool.mypy-plugins]`-like names and a pyright mention in a comment are not a configuration.
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff + '# use [tool.pyright] later\n[tool.mypyc]\n' }), []);
+});
