@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Project checks now run right after an edit in a project where they are turned on, not only
+  at `git commit`. Only checkers that look at the changed files run then: Ruff, Biome or
+  ESLint on the files, and `go vet` or golangci-lint on the changed Go packages. Each took
+  about a second or less on real projects. A `scripts.lint` that runs the whole repository,
+  type checking and Clippy still wait for the commit. Findings reach the model as
+  diagnostics after the edit; a missing tool or timeout is reported as unknown, never as a
+  pass. Each after-edit run adds one line of timing and outcome to `edit-checks.jsonl`
+  beside the project decision.
+
+### Added
+
+- At a commit, project checks also run the Python type checker the project already
+  configures: mypy, Pyright or ty, the nearest configuration first and only one. Python
+  checkers are found in the project's `.venv` before `PATH`, so a Ruff installed only in
+  the virtual environment is no longer reported as missing.
+
 ## 0.0.16 — 2026-12-17
 
 ### Fixed

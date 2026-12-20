@@ -1065,8 +1065,18 @@ This is static schema evidence, not an observed trusted-hook execution.
 | `ruff_check_before_commit` | block, auto-format, restage | only with `JSTACK_HOOK_LEGACY_RUFF=1`; the project lane owns commit checks |
 
 The project lane (`runtime/project-hooks`) runs only on `git commit` (PreToolUse)
-or on edits to Python, JavaScript/TypeScript, Go, or Rust paths (PostToolUse). It
-sets `JSTACK_HOOK_CONTEXT=1`, reads decision state, and records a diagnostic; it
+or on edits to Python, JavaScript/TypeScript, Go, or Rust paths (PostToolUse). In a
+configured project an edit runs at once only the checkers that take the changed files:
+Ruff, Biome or ESLint on the files (even where a `scripts.lint` exists) and `go vet` or
+golangci-lint on the changed Go packages. Their findings are additionalContext
+diagnostics; a missing tool or a timeout is `[UNKNOWN]`, never a pass. Each such run
+appends one line (time, duration, checker ids, pass/fail/error, no paths or output) to
+`edit-checks.jsonl` beside the decision state, kept under 256 KiB. The commit runs the
+full selection, including package lint and typecheck scripts, the Python type checker
+the project configures (mypy, Pyright or ty, nearest directory first, one only) and
+Clippy. Python tools are looked up in the subproject's and its parents' `.venv` before
+PATH. It sets `JSTACK_HOOK_CONTEXT=1`, reads decision state, and records a diagnostic
+at the commit only; it
 never asks for or records a decision, installs a tool, formats files, or creates
 `.jstack/`. An undecided project is off: the lane runs no checker and, apart from
 the recommendation below, stays quiet unless the state file is damaged.

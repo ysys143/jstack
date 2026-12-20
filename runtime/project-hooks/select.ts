@@ -10,7 +10,7 @@ export interface ProjectView {
   read(relative: string): string | undefined;
 }
 export type Language = 'python' | 'javascript' | 'go' | 'rust';
-export type CheckerId = 'ruff' | 'eslint' | 'biome' | 'package-script' | 'go-vet' | 'golangci-lint' | 'clippy';
+export type CheckerId = 'ruff' | 'eslint' | 'biome' | 'package-script' | 'go-vet' | 'golangci-lint' | 'clippy' | 'mypy' | 'pyright' | 'ty';
 export type ActionKind = 'lint' | 'format' | 'typecheck' | 'test';
 export interface Selection {
   /** Stable key `<subproject>#<checker>#<kind>` used for batching and deduplication. */
@@ -33,7 +33,15 @@ export interface Gap {
   offer?: 'create-pyproject' | 'create-package-json' | 'configure-linter';
 }
 export interface SelectionResult { selections: Selection[]; gaps: Gap[]; ignored: string[]; }
-export interface SelectOptions { formatOptIn?: boolean; }
+export interface SelectOptions {
+  formatOptIn?: boolean;
+  /**
+   * Right after an edit: only checkers that look at the changed files (or their Go packages)
+   * and finish in about a second, measured on real projects. Package scripts, type checkers
+   * and Clippy wait for the commit. No gap is reported; the commit boundary reports them.
+   */
+  afterEdit?: boolean;
+}
 
 const EXTENSIONS: Record<string, Language> = {
   '.py': 'python', '.pyi': 'python',
@@ -92,6 +100,25 @@ export function findRuffConfig(start: string, view: ProjectView): string | undef
   }
   return undefined;
 }
+/** Type checkers in the order chosen when one directory configures several; only one runs. */
+const TYPE_CHECKERS: { checker: 'mypy' | 'pyright' | 'ty'; files: string[]; table: RegExp; argv: string[] }[] = [
+  { checker: 'mypy', files: ['mypy.ini', '.mypy.ini'], table: /^\s*\[tool\.mypy(\.|\])/m, argv: ['mypy', '.'] },
+  { checker: 'pyright', files: ['pyrightconfig.json'], table: /^\s*\[tool\.pyright(\.|\])/m, argv: ['pyright'] },
+  { checker: 'ty', files: ['ty.toml'], table: /^\s*\[tool\.ty(\.|\])/m, argv: ['ty', 'check'] },
+];
+/** The type checker the project already configures, nearest directory first; run from that directory. */
+export function findTypeChecker(start: string, view: ProjectView): { checker: 'mypy' | 'pyright' | 'ty'; dir: string; argv: string[] } | undefined {
+  for (const dir of ancestors(start)) {
+    const pyproject = view.read(join(dir, 'pyproject.toml')) ?? '';
+    const setupCfg = view.read(join(dir, 'setup.cfg')) ?? '';
+    for (const tc of TYPE_CHECKERS) {
+      const configured = tc.files.some(name => view.exists(join(dir, name))) || tc.table.test(pyproject)
+        || (tc.checker === 'mypy' && /^\s*\[mypy(\]|-)/m.test(setupCfg));
+      if (configured) return { checker: tc.checker, dir, argv: tc.argv };
+    }
+  }
+  return undefined;
+}
 function parseJson(text: string | undefined): Record<string, unknown> | undefined {
   if (text === undefined) return undefined;
   try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : undefined; } catch { return undefined; }
@@ -114,11 +141,16 @@ const choosePython: Choose = ({ subproject, paths }, view, options) => {
   if (pyproject === undefined) gaps.push({ kind: 'missing-manifest', language: 'python', subproject, paths, offer: 'create-pyproject',
     message: `Python subproject '${subproject || '.'}' has no pyproject.toml; offer to create one after examining its Python version, dependencies, and layout` });
   if (!ruffConfig) {
+    if (options.afterEdit) return { selections: [], gaps: [] };
     gaps.push({ kind: 'no-configured-checker', language: 'python', subproject, paths, offer: 'configure-linter',
       message: `no Ruff configuration found for '${subproject || '.'}'; lint result is unknown, not a pass` });
     return { selections: [], gaps };
   }
   const selections: Omit<Selection, 'id'>[] = [{ subproject, language: 'python', checker: 'ruff', kind: 'lint', tool: 'ruff', argv: ['ruff', 'check', '--', ...rel], paths, pathScoped: true, source: 'project-config' }];
+  if (options.afterEdit) return { selections, gaps: [] };
+  const typed = findTypeChecker(subproject, view);
+  // Whole project, not the changed files: a type error usually shows up in a caller.
+  if (typed) selections.push({ subproject: typed.dir, language: 'python', checker: typed.checker, kind: 'typecheck', tool: typed.argv[0]!, argv: typed.argv, paths, pathScoped: false, source: 'project-config' });
   if (options.formatOptIn) selections.push({ subproject, language: 'python', checker: 'ruff', kind: 'format', tool: 'ruff', argv: ['ruff', 'format', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
   return { selections, gaps };
 };
@@ -129,6 +161,12 @@ const chooseJavaScript: Choose = ({ subproject, paths }, view, options) => {
   const scripts = pkg && typeof pkg.scripts === 'object' && pkg.scripts ? pkg.scripts as Record<string, unknown> : {};
   const runner = packageRunner(subproject, view);
   const selections: Omit<Selection, 'id'>[] = [];
+  if (options.afterEdit) {
+    // The lint script may run the whole repository (tests included); the linter itself can take just these files.
+    if (findUp(subproject, BIOME_CONFIGS, view)) selections.push({ subproject, language: 'javascript', checker: 'biome', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'biome', 'lint', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
+    else if (findUp(subproject, ESLINT_CONFIGS, view) || (pkg && 'eslintConfig' in pkg)) selections.push({ subproject, language: 'javascript', checker: 'eslint', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'eslint', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
+    return { selections, gaps: [] };
+  }
   if (typeof scripts.lint === 'string') {
     selections.push({ subproject, language: 'javascript', checker: 'package-script', kind: 'lint', tool: runner, argv: [runner, 'run', 'lint'], paths, pathScoped: false, source: 'project-script' });
   } else if (findUp(subproject, BIOME_CONFIGS, view)) {
@@ -152,7 +190,7 @@ const chooseGo: Choose = ({ subproject, paths }, view) => {
   return { selections: [selection], gaps: [] };
 };
 
-const chooseRust: Choose = ({ subproject, paths }) => ({
+const chooseRust: Choose = ({ subproject, paths }, _view, options) => options.afterEdit ? { selections: [], gaps: [] } : ({
   selections: [{ subproject, language: 'rust', checker: 'clippy', kind: 'lint', tool: 'cargo', argv: ['cargo', 'clippy', '--no-deps', '--quiet'], paths, pathScoped: false, source: 'ecosystem-default' }], gaps: [],
 });
 
@@ -201,7 +239,7 @@ export function selectCheckers(changedPaths: readonly string[], view: ProjectVie
 
 /** Root-relative configuration and lock paths relevant to the selected subprojects, for fingerprinting. */
 export function relevantConfigPaths(result: SelectionResult, view: ProjectView): string[] {
-  const names = ['pyproject.toml', 'setup.cfg', 'setup.py', 'ruff.toml', '.ruff.toml', 'package.json', ...BIOME_CONFIGS, ...ESLINT_CONFIGS,
+  const names = ['pyproject.toml', 'setup.cfg', 'setup.py', 'ruff.toml', '.ruff.toml', 'mypy.ini', '.mypy.ini', 'pyrightconfig.json', 'ty.toml', 'package.json', ...BIOME_CONFIGS, ...ESLINT_CONFIGS,
     'go.mod', 'go.sum', ...GOLANGCI_CONFIGS, 'Cargo.toml', 'Cargo.lock', 'clippy.toml', 'uv.lock', 'poetry.lock', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock'];
   const out = new Set<string>();
   const subs = new Set([...result.selections.map(s => s.subproject), ...result.gaps.flatMap(g => (g.subproject !== undefined ? [g.subproject] : []))]);

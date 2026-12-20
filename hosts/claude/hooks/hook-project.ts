@@ -1,8 +1,8 @@
 // Project lane: connect normalized events to runtime/project-hooks state, selection,
 // fingerprinting, and planning. Loaded only after the dispatcher's cheap prefilter.
 // It never records a project decision, installs tools, formats files, or creates .jstack/.
-import { realpathSync, readFileSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, realpathSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, delimiter, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
     HOOK_CONTEXT_ENV, computeFingerprint, diagnosticReuse, fileProjectView, planActions,
@@ -90,7 +90,26 @@ function pluginVersion(env: NodeJS.ProcessEnv, host: NormalizedEvent['host']): {
     }
     return { version: 'unknown', manifest: hookManifest };
 }
-export function runSelection(root: string, action: Selection, env: NodeJS.ProcessEnv): Verdict | undefined {
+/** Python tools often live only in the project's virtual environment, not on PATH. */
+export function withProjectVenv(root: string, action: Selection, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+    if (action.language !== 'python')
+        return env;
+    const bin = process.platform === 'win32' ? 'Scripts' : 'bin';
+    const dirs: string[] = [];
+    for (let dir = action.subproject; ; dir = dirname(dir)) {
+        const candidate = join(root, dir === '.' ? '' : dir, '.venv', bin);
+        if (existsSync(candidate) && !dirs.includes(candidate))
+            dirs.push(candidate);
+        if (!dir || dir === '.' || dirname(dir) === dir)
+            break;
+    }
+    if (!dirs.length)
+        return env;
+    const key = 'PATH' in env || !('Path' in env) ? 'PATH' : 'Path';
+    return { ...env, [key]: [...dirs, env[key] ?? ''].filter(Boolean).join(delimiter) };
+}
+export function runSelection(root: string, action: Selection, baseEnv: NodeJS.ProcessEnv): Verdict | undefined {
+    const env = withProjectVenv(root, action, baseEnv);
     const tool = resolveExecutable(action.tool, env);
     if (!tool && action.fallback) {
         const note = `${action.id}: ${action.tool} is not available; ran ${action.fallback.argv.join(' ')} instead, so the project's ${action.checker} rules were not checked`;
@@ -134,14 +153,17 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
     const base: PlanInput = { trigger, state: { decision: read.state.decision, status: read.status, explanation: read.explanation }, changes, uncertain: !!uncertain, view };
     let plan: Plan = planActions(base);
     let fingerprint: Fingerprint | undefined;
-    if (plan.gate === 'run' && !plan.oneOff) {
+    if (plan.gate === 'run' && !plan.oneOff && !plan.afterEdit) {
         // Hash only after the plan says checks are due in a configured project.
         const { version, manifest } = pluginVersion(env, event.host);
         const selection = selectCheckers(checkablePaths(changes).paths, view);
         fingerprint = computeFingerprint({ root: location.root, host: event.host, jstackVersion: version, hookManifest: manifest, tools: plan.actions.map(a => a.tool), configFiles: relevantConfigPaths(selection, view), env });
         plan = planActions({ ...base, reuse: diagnosticReuse(read.state, fingerprint), retryAllowed: retryAllowed(read.state.diagnostic, trigger, fingerprint) });
     }
+    const started = Date.now();
     const findings = verdicts(plan, location.root, env, deps);
+    if (plan.afterEdit)
+        logEditCheck(location, plan, findings, Date.now() - started);
     // A pass describes completed checks, never mere checker availability. Record only
     // after every selected action has returned; an unknown or a gap is incomplete.
     if (plan.diagnose && fingerprint) {
@@ -157,6 +179,24 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
     // After the diagnostic status: a recommendation is not an incomplete check.
     findings.push(...recommendations(event, location, base, read.state.advice?.off === true));
     return findings;
+}
+const EDIT_LOG_LIMIT = 256 * 1024;
+/**
+ * One line per after-edit check beside the decision state: when, how long, which checkers,
+ * the outcome. No paths, code or messages. Kept small so it can be compared before and after.
+ */
+function logEditCheck(location: StateLocation, plan: Plan, findings: Verdict[], ms: number): void {
+    const file = join(dirname(location.file), 'edit-checks.jsonl');
+    const status = findings.some(v => v.action === 'deny') ? 'fail' : findings.some(v => v.action === 'unknown') ? 'error' : 'pass';
+    try {
+        mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+        if (existsSync(file) && statSync(file).size > EDIT_LOG_LIMIT) {
+            const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
+            writeFileSync(file, lines.slice(Math.floor(lines.length / 2)).join('\n') + '\n', { mode: 0o600 });
+        }
+        appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), ms, checkers: plan.actions.map(a => a.id), status }) + '\n', { mode: 0o600 });
+    }
+    catch { /* a log failure never changes the check result */ }
 }
 /** Identifies one host session so the recommendation appears once in it; a day when the host names none. */
 function sessionKey(event: NormalizedEvent): string {
