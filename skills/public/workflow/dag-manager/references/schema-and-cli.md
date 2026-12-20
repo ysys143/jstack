@@ -29,7 +29,8 @@
     },
     "axis": ["핵심 진행 축 요약"],
     "unknowns": ["아직 확인하지 못한 전제"],
-    "current_wave": 0
+    "current_wave": 0,
+    "decision_wait_ids": ["W-release-1"]
   },
   "nodes": [
     {
@@ -67,7 +68,9 @@
       "exclusive_resources": ["local-pg16"],
       "last_activity_at": "2026-12-03T11:20:00+09:00",
       "waits_on": {
+        "id": "W-release-1",
         "kind": "decision",
+        "question_id": "release-behavior",
         "what": "출시 동작 변경 승인",
         "since": "2026-12-03 01:30"
       }
@@ -114,6 +117,7 @@
 3. `waits_on.since`로부터 경과 시간이 `--hours` 이상이다.
 - `code`, `embargo`(보안 비공개 권고), `schedule`(서버·자원 큐)은 의도된 정상 대기이므로 별 모양 대기 경보에서 제외해 오경보를 막는다.
 - `update`로 대기를 기록할 때 `--wait-what`/`--wait-since`는 `--wait-kind`와 함께 지정해야 하며, 노드가 `done`/`cancelled`로 전이되면 기존 `waits_on`은 자동으로 정리된다.
+- 결정 응답으로 해제할 대기는 `update --wait-kind decision --wait-question-id <질문 ID>`로 연결한다. `--wait-id`를 생략하면 새 ID를 생성하며, 한 번 등록한 ID는 대기를 교체하거나 삭제한 뒤에도 다시 사용하지 못한다. `decide`는 질문 ID와 대기 ID가 모두 일치하는 대기만 해제한다.
 
 ### 정본 밖 활동 대조 (`wbs.py stale <wbs.json> --hours 2 [--run-probes]`)
 - `status=wip`인 잎의 `last_activity_at`(없으면 마지막 `history.at`)을 현재 시각과 비교해 `hours` 이상 경과 시 `STALE-WIP` 경보(`exit 4`)를 낸다. `last_activity_at`과 `history`가 모두 없는 `wip` 노드도 `no_activity_timestamp` 경보로 보고한다.
@@ -150,6 +154,13 @@ python3 "$CLI" update wbs.json --id 1.1 --status done --commit 60e3e50 \
   --verifier antigravity --evidence "pytest 49/49 PASS" \
   --render WBS.md --render-html WBS.html
 
+# 4-1) 질문과 대기를 연결한 뒤 받은 답을 기록 (같은 전달은 같은 request-id로 재시도)
+python3 "$CLI" update wbs.json --id 1.2 --wait-kind decision --wait-question-id conflict-policy \
+  --wait-id W-conflict-1 --wait-what "충돌 정책" --wait-since "2026-12-18 15:00"
+python3 "$CLI" decide wbs.json --question-id conflict-policy --request-id reply-conflict-1 --expected-revision 0 \
+  --question "충돌 정책은" --option "A=서버 우선" --option "B=최신 우선" \
+  --chosen A --comment "단순함" --affects 1.1 --resolves 1.2=W-conflict-1 --render WBS.md --render-html WBS.html
+
 # 5) 수동 재렌더 (wbs.json 입력 시 기본 출력은 WBS.md + WBS.html, --md-only / --html-only 지원)
 python3 "$CLI" render wbs.json
 python3 "$CLI" render wbs.json --stale-hours 2 --now "2026-12-08 12:00"   # 정체 표시 기준·기준 시각
@@ -162,6 +173,61 @@ python3 "$CLI" validate wbs.json                                         # I1~I3
 ```
 
 ---
+
+### 결정 기록 (`decide`, `meta.user_decisions`)
+
+사용자가 답한 사실을 추가 전용 이력으로 남긴다. 새 항목은 `schema_version: 1`, `action`(`answer` 또는 `withdraw`), `id`(`D1`부터 자동), `at`, `question`, `chosen`, `options`, `comment`, `affects`, `source`를 사용한다. 철회 항목은 `action: withdraw`, `chosen: null`을 명시한다. `source`의 기본값 `AskUserQuestion`은 출처 표시이며 승인자 인증이나 실행 허가를 대신하지 않는다. 화면은 `WBS.md` 6절과 `WBS.html`의 결정 기록 절, 영향받는 카드의 상세 패널에 같은 이력을 보여 준다.
+
+| 식별자 | 용도 | 규칙 |
+| --- | --- | --- |
+| `question_id` | 같은 질문의 응답 계보 | 질문 문구와 선택지 정의는 고정한다. 다른 질문에는 새 ID를 사용한다. |
+| `request_id` | 한 응답 전달과 그 재시도 | 같은 ID·같은 내용은 원래 결정 ID를 반환한다. 같은 ID·다른 내용은 exit 2로 거절한다. |
+| `revision` | 질문별 응답 판본 | 첫 응답은 1이며 명령의 `--expected-revision`은 0이다. 후속 응답·철회는 현재 판본을 전제로 1 증가한다. |
+| `supersedes` | 대체하거나 철회하는 이전 결정 | 같은 질문의 최신 결정 ID여야 한다. 이전 기록은 삭제하지 않는다. |
+| `waits_on.id` | 한 번 등록한 대기의 정체성 | 대기를 교체할 때 새 ID를 사용하며, 삭제한 대기의 ID도 재사용하지 않는다. 질문 ID와 함께 해제 대상을 검증한다. |
+
+`--question-id`를 사용하는 명령에는 `--request-id`와 `--expected-revision`이 필수다. 같은 질문의 두 번째 응답부터는 `--supersedes`로 최신 결정 ID를 함께 지정하며, 오래된 판본이나 다른 질문의 결정을 가리키면 정본을 바꾸지 않고 exit 2로 거절한다. 선택지 정의는 질문별로 고정되며 후속 응답에서 `--option`을 생략하면 이전 정의를 계승한다. 단순 기록만 필요한 기존 `decide --question ... --chosen ...` 형태도 지원하지만, 요청 ID가 없는 반복 호출을 같은 전달로 추정하지 않는다.
+
+대기를 해제하는 `--resolves`의 값은 `카드 ID=대기 ID`이며 쉼표 또는 반복 인자로 여러 대상을 지정한다. 이 명령에는 질문 ID·요청 ID·예상 판본이 필요하고, 모든 대상이 현재 그 질문에 연결된 `decision` 대기인지 확인한 뒤 한 번에 저장한다. 존재하지 않는 대기, 다른 질문의 대기, 다른 종류의 대기, 카드 ID만 지정한 이전 형태는 exit 2로 거절한다. 식별자가 없는 옛 대기를 해제하려면 먼저 질문 ID와 새 대기 ID를 부여한 대기로 등록해야 한다.
+
+실제 해제한 대상은 `resolves` 배열에 `node_id`, `wait_id`, 삭제 전 `wait` 객체 전체로 보존하며 `affects`에도 포함한다. 단순 영향 카드와 실제 해제 대기는 이 기록으로 구분되고, 중복 대상은 정규화한다. 후속 응답과 철회는 이전 항목의 `affects`를 계승하고 새로 지정한 카드와 합치므로 과거 영향 카드에도 변경 이력이 표시된다. 동일 요청의 재시도는 현재 대기를 다시 검사하거나 지우기 전에 기존 처리 결과를 반환하므로 그 뒤 등록된 새 대기가 유지된다. 정본 저장 뒤 화면 생성에 실패했을 때도 같은 요청 ID와 내용으로 재시도하면 결정 이력을 추가하지 않고 요청한 화면을 다시 생성한다.
+
+재시도의 동일성은 `request_fingerprint`에 저장한 정규화된 명령 입력으로 판정하며, 현재 상태에서 계승 값을 다시 계산하지 않는다. 처음 생략한 `--option`을 재시도에만 명시하면 계승 결과와 같더라도 다른 입력이므로 충돌한다. 같은 전달에는 원래 질문·선택·대상·선택지 지정 여부를 유지하며, 화면 출력 경로는 결정 입력에 포함하지 않으므로 재시도에서 바꿀 수 있다.
+
+질문에 연결된 대기의 ID는 `meta.decision_wait_ids`에 보존한다. `update`는 현재 대기뿐 아니라 이 예약 기록과 이미 해제한 대기까지 검사하여 ID 재사용을 거절한다. 따라서 대기 A를 대기 B로 교체한 뒤 A를 다시 등록해도 이전 응답의 해제 대상을 되살릴 수 없다.
+
+`--option`의 키는 비어 있지 않고 유일해야 하며 선택지 목록이 있을 때 `--chosen`은 그중 하나여야 한다. 정본 검증도 선택지의 타입·유일성·선택 값의 소속, 기록 시각, 영향 카드 목록과 참조, 질문별 판본·대체 관계를 검사하며 후속 항목이 이전 영향 범위를 누락하면 거절한다. 새 형식은 `schema_version`으로 식별하므로 철회 항목의 빈 선택을 옛 수입 항목으로 오인하지 않는다. `chosen`도 새 형식 표시도 없는 옛 TOML 수입 항목은 보존하며 결정 검증과 화면에서 제외한다.
+
+### 응답 변경과 철회
+
+후속 응답은 새 요청 ID와 현재 판본, 최신 결정 ID를 명시한다. 다음 예시는 이 질문의 최신 항목이 `D1`, 판본이 1이라고 확인한 경우이며 실제 기록의 값을 사용한다. `--withdraw`는 선택 값 대신 철회 항목을 추가하고 `--resolves` 또는 `--option`과 함께 사용할 수 없다. 질문의 최신 유효 답은 바뀌지만 과거 항목과 해제 증거는 그대로 남는다.
+
+```sh
+# D1 / revision 1의 A 응답을 B로 변경
+python3 "$CLI" decide wbs.json --question-id conflict-policy --request-id reply-conflict-2 \
+  --expected-revision 1 --supersedes D1 --question "충돌 정책은" --chosen B --affects 1.1,1.2
+
+# 위 결과가 D2 / revision 2일 때 응답 철회를 기록
+python3 "$CLI" decide wbs.json --question-id conflict-policy --request-id reply-conflict-3 \
+  --expected-revision 2 --supersedes D2 --question "충돌 정책은" --withdraw --affects 1.1,1.2
+```
+
+질문별 상태는 최신 항목의 `action`과 `revision`으로 해석하며, 이력 전체는 삭제하지 않는다. 같은 선택을 다시 확정한 별도 응답은 새 요청 ID와 최신 판본을 명시하면 새 항목이 되지만 같은 전달의 재시도는 새 항목이 되지 않는다. 철회 뒤 다시 답할 때도 철회 항목이 최신 판본이므로 그 ID를 `--supersedes`로 참조한다.
+
+| 현재 응답 상태 | 입력 조건 | 결과 | 대기 변화 |
+| --- | --- | --- | --- |
+| 미응답, 판본 0 | 새 요청의 응답, 예상 판본 0 | 판본 1의 유효 응답 | 정확히 지정한 현재 대기만 해제 |
+| 유효 응답, 판본 n | 새 요청의 응답, 예상 판본 n, 최신 항목 대체 | 판본 n+1의 유효 응답 | 정확히 지정한 현재 대기만 해제 |
+| 유효 응답, 판본 n | 새 요청의 철회, 예상 판본 n, 최신 항목 대체 | 판본 n+1의 철회, 유효 응답 없음 | 변경 없음 |
+| 철회, 판본 n | 새 요청의 응답, 예상 판본 n, 최신 항목 대체 | 판본 n+1의 유효 응답 | 정확히 지정한 현재 대기만 해제 |
+| 모든 상태 | 이미 처리한 요청 ID와 같은 내용 | 원래 결정 ID 반환, 판본 유지 | 변경 없음 |
+| 모든 상태 | 같은 요청 ID의 다른 내용, 오래된 판본, 다른 질문의 대기, 유효 응답 없는 철회 | exit 2, 정본 유지 | 변경 없음 |
+
+이 전이 모델은 하나의 쓰기 실행자가 정본 갱신을 순서대로 처리한다는 전제를 둔다. 예상 판본 검사는 읽은 정본에 대한 사전조건이며 여러 프로세스 사이의 파일 잠금이나 원자적 비교·교환을 제공하지 않는다. 파일의 원자 교체는 부분 저장을 막지만 동시 쓰기의 갱신 유실까지 막지는 않는다.
+
+결정의 변경·철회는 응답 이력의 효력을 표현하며 이전에 해제한 대기를 자동 복원하지 않는다. `decide`는 카드의 `status`, `approved_by`, `evidence`를 변경하지 않으며 게이트 완료에는 별도의 `update`가 필요하다. 실행 중인 작업의 중단, 완료 결과의 재검증, 승인 철회와 대상 판본 재승인은 오케스트레이터가 실제 상태와 증거를 확인해 별도로 처리한다. 이미 발생한 외부 효과를 응답 기록만으로 되돌렸다고 간주하지 않는다.
+
+`waits_on`은 대기 설명과 준비 목록의 순위에 쓰이며 강제 착수 차단 조건은 아니다. 따라서 대기를 지워도 `blocked` 카드는 그대로이고, `open` 카드의 준비 집합은 그대로인 채 순위만 바뀔 수 있다. `unblocks`는 지정 카드의 완료가 후속 준비 집합에 미치는 차이를 계산하며 결정에 의한 대기 삭제 이력을 반환하지 않는다. 승인 거절을 `cancelled`로 자동 치환해서도 안 되며, 기존 간선 규칙은 취소된 선행도 완료 조건을 충족한 것으로 취급한다.
 
 ## 4. TOML 임포트가 보존하는 것 (2026-12-03 보완)
 
@@ -256,7 +322,7 @@ python3 "$CLI" ready wbs.json --phase S,M1     # 단기와 중기 1
 
 - `WBS.html`: 머리의 메뉴로 두 보기를 오간다. 진행 보드는 KPI, 지금 착수할 일, WBS 간트 순이고, DAG·상세는 DAG(기본 펼침, 불변식 상자 포함), 계층 트리, 기준 축·경보 순이다. 기본은 진행 보드이고 주소 끝 `#dag`로 DAG·상세를 연다. 프로젝트 페이지가 자기 메뉴로 감싸 iframe에 넣으면 머리 없이 DAG·상세로 열린다. KPI는 많아야 다섯 장(진척률, 즉시 착수 가능, 진행 중, 승인 대기, 막힌 일)이고, 막힌 일 카드는 합계 아래에 이유별(결정·일정·코드 반영·막힘·보류·실패) 수를 한 줄로 보여 준다. 카드 배지는 막힌 카드의 이유 라벨을 쓴다. "지금 착수할 일"은 `ready` 카드와 상정할 수 있는 게이트를 모아 보여 주고, 누르면 DAG에서 그 카드를 선택한다. 간트는 `완료 | W0 … Wn | Wave 미배정` 열에 카드를 막대로, 그룹을 자식 범위의 가는 막대로 그린다. 끝난 항목은 기본으로 숨기며(체크박스) 행을 누르면 트리의 그 항목으로 이동한다.
 - `WBS.md`: Wave 배치 표와 같은 구조의 간트 표(텍스트 막대)를 낸다.
-- **이해 확인:** 완료 카드가 있고 `learn_mode`가 `off`가 아니면 진행 보드 간트 아래에 이해 확인 절(네 상태의 개수와 재확인 대상·미확인 카드), 카드 상세에 이해 절, `WBS.md`에 6절 표가 생긴다(화면 규칙 K1~K3).
+- **이해 확인:** 완료 카드가 있고 `learn_mode`가 `off`가 아니면 진행 보드 간트 아래에 이해 확인 절(네 상태의 개수와 재확인 대상·미확인 카드), 카드 상세에 이해 절, `WBS.md`에 7절 표가 생긴다(화면 규칙 K1~K3).
 - **정체 wip:** `stale`과 같은 기준(`render --stale-hours`, 기본 2시간)으로 진행 보드 KPI 진행 중 카드의 빨간 줄("정체 의심 N", 정체가 있을 때만), DAG 카드의 "정체 Nh" 꼬리표, 맨 아래 경보에 표시하고 간트 막대에는 툴팁으로만 남긴다. `last_activity_at`과 이력이 모두 없는 wip도 "활동 시각 없음"으로 표시한다. 화면 생성은 probe를 실행하지 않는다.
 
 ## 7. 이해 확인 (`learn`)

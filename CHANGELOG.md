@@ -2,7 +2,37 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Project checks now run right after an edit in a project where they are turned on, not only
+  at `git commit`. Only checkers that look at the changed files run then: Ruff, Biome or
+  ESLint on the files, and `go vet` or golangci-lint on the changed Go packages. Each took
+  about a second or less on real projects. A `scripts.lint` that runs the whole repository,
+  type checking and Clippy still wait for the commit. Findings reach the model as
+  diagnostics after the edit; a missing tool or timeout is reported as unknown, never as a
+  pass. Each after-edit run adds one line of timing and outcome to `edit-checks.jsonl`
+  beside the project decision.
+
 ### Added
+
+- dag-manager records the answers a user gives to a question as a decision log. `wbs.py decide`
+  writes one entry (question, chosen option, comment, the cards it affects) to
+  `meta.user_decisions`. A named question, delivery request, expected revision, and exact
+  `--resolves NODE=WAIT_ID` binding are required to clear a decision wait. The record keeps
+  the removed wait as evidence, and a replay of the same delivery returns its original
+  decision without removing a newer wait. Unknown targets, ambiguous option keys, stale
+  revisions, or conflicting request payloads are rejected without changing the file.
+  Decision wait IDs cannot be reused after replacement or removal.
+  `--supersedes` and `--withdraw` append explicit response history; they do not restore
+  waits, grant or revoke approval, or change execution state. Revisions retain affected
+  cards from the previous response. `WBS.md` section 6, a "결정 기록" section in `WBS.html`, and a
+  "결정" row in an affected card's detail panel show it. View rule L1 and the section table
+  in `view-design.md` describe it, including superseded and withdrawn answers.
+
+- At a commit, project checks also run the Python type checker the project already
+  configures: mypy, Pyright or ty, the nearest configuration first and only one. Python
+  checkers are found in the project's `.venv` before `PATH`, so a Ruff installed only in
+  the virtual environment is no longer reported as missing.
 
 - dag-manager records whether the user understood each done card. `wbs.py learn` stores one
   multiple-choice check and the user's summary on the card (`learn`): what and why, with an
@@ -13,7 +43,7 @@
   (default) or `off`. The records never block ready cards, gates or `advance` (#98).
   `WBS.html` shows an "이해 확인" section under the Gantt with the four state counts and the
   cards to check, and a card's detail panel shows its check and summary next to the user's own
-  words. `WBS.md` adds the same table. Both disappear when the mode is `off`.
+  words. `WBS.md` adds the same table as section 7. Both disappear when the mode is `off`.
 
 ## 0.0.16 — 2026-12-17
 

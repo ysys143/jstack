@@ -173,6 +173,16 @@ UI_TEXT: dict[str, str] = {
     "detail_only_this": "이것만 남음",
     "detail_acceptance": "완료 기준",
     "detail_notes": "메모",
+    "detail_decisions": "결정",
+    "decisions_title": "결정 기록",
+    "dec_col_id": "번호",
+    "dec_col_at": "시각",
+    "dec_col_q": "질문",
+    "dec_col_pick": "선택",
+    "dec_col_aff": "영향 카드",
+    "dec_withdrawn": "철회",
+    "dec_supersedes": "{id} 대체",
+    "dec_superseded": "대체됨: {id}",
     "detail_evidence": "증거",
     "detail_risk": "위험",
     "detail_learn": "이해",
@@ -1776,6 +1786,7 @@ function laneDetailFill(id) {
     </div>
     ${section("detail_acceptance", text(n.acceptance))}
     ${section("detail_notes", text(n.notes))}
+    ${section("detail_decisions", list((n.decisions || []).map(d => d.id + " " + d.pick)))}
     ${section("detail_evidence", list(n.evidence))}
     ${section("detail_risk", text(n.risk))}
     ${section("detail_learn", learnHtml(n.learn))}
@@ -1853,6 +1864,30 @@ if (typeof window !== "undefined" && window.addEventListener) {
 }
 showView(hashView());
 """
+
+
+def _decision_log(meta: dict[str, Any]) -> list[dict[str, Any]]:
+    """Show decision history, including withdrawals, without changing the canonical records."""
+    entries = [d for d in (meta.get("user_decisions") or [])
+               if isinstance(d, dict) and (d.get("schema_version") == 1 or "chosen" in d)]
+    successors = {d["supersedes"]: d.get("id") for d in entries if d.get("supersedes")}
+    return [{**d, "_superseded_by": successors.get(d.get("id"))} for d in entries]
+
+
+def _decision_pick(d: dict[str, Any]) -> str:
+    if d.get("action") == "withdraw":
+        pick = _t("dec_withdrawn")
+    else:
+        key = str(d.get("chosen"))
+        label = next((str(o.get("label")) for o in d.get("options") or [] if isinstance(o, dict) and o.get("key") == key), key)
+        pick = key if label == key else f"{key}. {label}"
+    if d.get("comment"):
+        pick = f"{pick} ({d['comment']})"
+    if d.get("supersedes"):
+        pick += " · " + _t("dec_supersedes", id=d["supersedes"])
+    if d.get("_superseded_by"):
+        pick += " · " + _t("dec_superseded", id=d["_superseded_by"])
+    return pick
 
 
 def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
@@ -2201,11 +2236,19 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
                 lines.append(f"- `{bg}`: {', '.join(f'`{x}`' for x in nids)}")
             lines.append("")
 
-    # Section 6: understanding checks on done cards (K3)
+    log = _decision_log(meta)
+    if log:
+        lines += ["## 6. 결정 기록", "", "| 번호 | 시각 | 질문 | 선택 | 영향 카드 |", "| --- | --- | --- | --- | --- |"]
+        for d in log:
+            aff = ", ".join(f"`{x}`" for x in d.get("affects") or []) or "-"
+            lines.append(f"| `{d.get('id')}` | {d.get('at') or '-'} | {_md_cell(d.get('question'))} | {_md_cell(_decision_pick(d))} | {aff} |")
+        lines.append("")
+
+    # Section 7: understanding checks on done cards (K3)
     learning = info.get("learning") or {}
     if info.get("learn_on") and any(learning.get(k) for k in LEARN_STATES):
         counts = " · ".join(f"{_t('learn_' + k)} {len(learning[k])}" for k in LEARN_STATES)
-        lines += [f"## 6. {_t('learn_title')}", "", counts, "",
+        lines += [f"## 7. {_t('learn_title')}", "", counts, "",
                   f"| 카드 | 상태 | {_t('learn_what')} | {_t('learn_why')} |", "| --- | --- | --- | --- |"]
         for nid in order:
             n = by_id[nid]
@@ -2240,6 +2283,7 @@ def _learn_payload(n: dict[str, Any], info: dict[str, Any]) -> dict[str, Any] | 
 def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = "wbs.json") -> str:
     """Render a zero-dependency, standalone offline interactive HOTL WBS+DAG dashboard."""
     meta = wbs.get_meta(data)
+    dec_log = _decision_log(meta)
     raw_nodes = data.get("nodes") or []
     pmap = wbs.compute_parent_map(raw_nodes)
     nodes = wbs.tree_order(raw_nodes, pmap)
@@ -2312,6 +2356,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             "acceptance": n.get("acceptance") or "",
             "evidence": list(n.get("evidence") or []),
             "approvedBy": n.get("approved_by") or "",
+            "decisions": [{"id": d.get("id"), "pick": _decision_pick(d)} for d in dec_log if nid in (d.get("affects") or [])],
             "commit": n.get("commit") or "",
             "notes": n.get("notes") or "",
             "risk": n.get("risk") or "",
@@ -2412,6 +2457,20 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             if items
         )
         axis_html = f'<section class="meta-box mb-grid" id="metaBox">{lists}</section>'
+
+    decisions_html = ""
+    if dec_log:
+        head = "".join(f"<th>{_esc(_t(k))}</th>" for k in ("dec_col_id", "dec_col_at", "dec_col_q", "dec_col_pick", "dec_col_aff"))
+        rows = "".join(
+            "<tr>" + "".join(f"<td>{_esc(v)}</td>" for v in (
+                d.get("id"), d.get("at") or "-", d.get("question"), _decision_pick(d), ", ".join(d.get("affects") or []) or "-",
+            )) + "</tr>"
+            for d in dec_log
+        )
+        decisions_html = (
+            f'<section class="meta-box" id="decisions"><h3>{_esc(_t("decisions_title"))}</h3>'
+            f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div></section>'
+        )
 
     baseline = meta.get("baseline") or {}
     base_chip = ""
@@ -2613,6 +2672,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
   </section>
 
   {axis_html}
+  {decisions_html}
   {f'<section class="alerts" id="alerts">{alerts_html}</section>' if alerts_html else ''}
   </div>
 </div>

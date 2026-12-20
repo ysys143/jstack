@@ -79,6 +79,8 @@ description: "Coordinate parallel work with a WBS, dependency gates, and evidenc
 3. **완료·병합·즉시 재투입:**
    - 다중 PR 레포에서는 병합 전 실제 head 일치, CI, AI 표기, `git merge-tree --write-tree` 예상 충돌을 확인한다.
    - 결과를 증거와 대조한 뒤 `update --status done --evidence "..." --render ... --render-html ...`로 반영하고, **`wbs.py unblocks <wbs.json> --id <ID>`**(`done` 전·후 모두 동작)로 풀린 노드를 확인해 이미 위임이 승인된 범위에서 **같은 턴에** 다음 워커에 배정한다.
+   - **사용자에게 결정을 물어 답을 받으면** `wbs.py decide`로 질문, 선택, 영향 카드를 남긴다. 질문에는 `--question-id`, 응답 전달에는 `--request-id`, 현재 판본에는 `--expected-revision`을 쓰고 같은 전달은 같은 ID와 내용으로 재시도한다. 그 답으로 풀 대기는 먼저 `update --wait-kind decision --wait-question-id <질문 ID> --wait-id <새 대기 ID>`로 연결한 뒤 `--resolves <카드 ID>=<대기 ID>`로 지정한다. 응답 변경·철회는 최신 항목을 `--supersedes`로 참조하고 철회에는 `--withdraw`를 사용한다([결정 기록 계약](references/schema-and-cli.md#결정-기록-decide-metauser_decisions)).
+   - **응답 기록·대기 표시·실행 상태를 구분한다.** 대기 해제는 카드 상태나 승인을 바꾸지 않고, 응답 변경·철회는 과거 대기를 복원하거나 실행을 중단하지 않는다. 영향을 받은 승인과 실제 작업은 별도로 재검토하고 증거를 남긴다. `waits_on`은 `ready` 목록에서 뒤로 정렬하는 표시이며 착수 금지 조건을 대신하지 않는다.
 4. **HOTL 게이트:** `kind=gate`의 선행이 모두 끝나면 `--status waiting_gate`로 올리고 사용자 결정을 기다린다. 승인 후 `--approved-by`와 `--evidence`를 기록해 닫는다.
 5. **주기 점검 (장시간·유료 자원 가동 시에만, 30분+ 간격):**
    ```sh
