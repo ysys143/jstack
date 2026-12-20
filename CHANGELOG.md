@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.17 — 2026-12-21
+
 ### Changed
 
 - Project checks now run right after an edit in a project where they are turned on, not only

@@ -83,9 +83,9 @@ dependencies are documented in the [capability catalog](CAPABILITIES.md).
 ## Installation
 
 You need Node.js 20 or newer and at least one host: Claude Code (`claude`), Codex
-(`codex`), or Antigravity CLI (`agy`; on Windows, the native `agy.exe`). jstack `0.0.16` is
+(`codex`), or Antigravity CLI (`agy`; on Windows, the native `agy.exe`). jstack `0.0.17` is
 distributed as a checked local marketplace through the
-[GitHub release](https://github.com/ysys143/jstack/releases/tag/v0.0.16).
+[GitHub release](https://github.com/ysys143/jstack/releases/tag/v0.0.17).
 
 ### Ask your coding agent (recommended)
 
@@ -222,9 +222,9 @@ no link and needs the CLI package, as does Antigravity CLI. The CLI package from
 Codex hook then removes a `~/.local/bin/jst` link into a jstack plugin cache), and is
 required for scheduled disk snapshots.
 
-The `0.0.16` release is distributed as a checked local marketplace, not a
-hosted remote marketplace. Download `jstack-marketplace-0.0.16.zip` from the
-[GitHub release](https://github.com/ysys143/jstack/releases/tag/v0.0.16),
+The `0.0.17` release is distributed as a checked local marketplace, not a
+hosted remote marketplace. Download `jstack-marketplace-0.0.17.zip` from the
+[GitHub release](https://github.com/ysys143/jstack/releases/tag/v0.0.17),
 extract it to a persistent location, and open your terminal in its parent folder.
 The folder must contain
 `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and
@@ -297,17 +297,17 @@ For Antigravity CLI, `agy plugin --help` lists the native plugin commands.
 
 Use this route for jstack-managed install, update, and rollback. Choose one route
 per profile: the jstack installer rejects conflicting unmanaged jstack installations.
-The `0.0.16` release is not published to npm.
+The `0.0.17` release is not published to npm.
 
-**Get the package first.** Download `ysys143-jstack-0.0.16.tgz` from the
-[GitHub release](https://github.com/ysys143/jstack/releases/tag/v0.0.16); it is not
+**Get the package first.** Download `ysys143-jstack-0.0.17.tgz` from the
+[GitHub release](https://github.com/ysys143/jstack/releases/tag/v0.0.17); it is not
 on the npm registry.
 
 Open a terminal in the directory containing the downloaded tarball and the
 extracted `jstack-marketplace` folder, then run:
 
 ```bash
-npm install -g ./ysys143-jstack-0.0.16.tgz
+npm install -g ./ysys143-jstack-0.0.17.tgz
 jst install --source ./jstack-marketplace/plugins/jstack --host all
 jst status
 ```
@@ -319,7 +319,7 @@ jst update --source ./jstack-marketplace/plugins/jstack --host all
 ```
 
 The bare `jst update` command selects the npm registry's `latest` version. Keep
-using `--source` for this GitHub-release route because `0.0.16` is not published
+using `--source` for this GitHub-release route because `0.0.17` is not published
 to npm. Use `jst status --json` when you need machine-readable output.
 
 `--host all` is the default and includes Antigravity CLI when `agy` is available;
