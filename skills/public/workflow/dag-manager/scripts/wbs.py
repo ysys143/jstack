@@ -218,7 +218,7 @@ def save_wbs_atomic(path: Path, data: dict[str, Any]) -> None:
 
     # Learning is private and optional. The WBS commit stands even on sync failure.
     try:
-        if (Path.home() / ".jstack/appropriation/study.sqlite3").is_file():
+        if (Path.home() / ".jstack" / "appropriation" / "study.sqlite3").is_file():
             import runpy
             script = Path(__file__).resolve().parents[2] / "appropriation/scripts/study.py"
             runpy.run_path(str(script))["after_save"](path)
