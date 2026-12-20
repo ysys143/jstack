@@ -11,6 +11,9 @@
   (`meta.learn_recheck_days`) the card is due for one more question; a wrong answer keeps the
   re-explanation. `meta.learn_mode` sets when the orchestrator asks: `card`, `wave`, `manual`
   (default) or `off`. The records never block ready cards, gates or `advance` (#98).
+  `WBS.html` shows an "이해 확인" section under the Gantt with the four state counts and the
+  cards to check, and a card's detail panel shows its check and summary next to the user's own
+  words. `WBS.md` adds the same table. Both disappear when the mode is `off`.
 
 ## 0.0.16 — 2026-12-17
 

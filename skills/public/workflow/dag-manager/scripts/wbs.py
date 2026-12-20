@@ -1476,6 +1476,8 @@ def analyze_wbs(
         "frees": frees,
         "bundles": dict(sorted(bundles.items())),
         "active_questions": q_active,
+        "learning": learning_queue(data, now=ref_now),
+        "learn_on": learn_mode(get_meta(data)) != "off",
     }
 
 

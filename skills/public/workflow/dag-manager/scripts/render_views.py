@@ -175,6 +175,21 @@ UI_TEXT: dict[str, str] = {
     "detail_notes": "메모",
     "detail_evidence": "증거",
     "detail_risk": "위험",
+    "detail_learn": "이해",
+    "learn_title": "이해 확인",
+    "learn_unchecked": "미확인",
+    "learn_recheck": "재확인 대상",
+    "learn_confirmed": "확인",
+    "learn_skipped": "건너뜀",
+    "learn_all_done": "확인할 카드가 없어요",
+    "learn_right": "맞음",
+    "learn_wrong": "틀림",
+    "learn_what": "무엇을",
+    "learn_why": "왜",
+    "learn_else": "언제 다르게",
+    "learn_said": "원래 말",
+    "learn_again": "재확인",
+    "learn_fix": "재설명",
     "detail_facts": "정보",
     "fact_verifier": "검증자",
     "fact_pr": "PR",
@@ -537,6 +552,33 @@ def _ready_queue_html(nodes: list[dict[str, Any]], pmap: dict[str, str | None], 
         f'<section class="rq" id="readyQueue" aria-labelledby="rqTitle">'
         f'<h2 id="rqTitle">{_esc(_t("queue_title"))}{count}</h2>{body}</section>'
     )
+
+
+LEARN_STATES = ("unchecked", "recheck", "confirmed", "skipped")
+
+
+def _learn_html(data: dict[str, Any], info: dict[str, Any]) -> str:
+    """Board section: counts of the four understanding states and the cards to check (K1)."""
+    q = info.get("learning") or {}
+    if not info.get("learn_on") or not any(q.get(k) for k in LEARN_STATES):
+        return ""
+    by_id = {n["id"]: n for n in data.get("nodes") or []}
+    counts = " · ".join(f"{_t('learn_' + k)} {len(q[k])}" for k in LEARN_STATES)
+    items = [
+        f'<li><a class="rq-item" href="#dagPanel" data-go="{_esc(nid)}">'
+        f'<span class="rq-meta"><span class="rq-tag">{_esc(_t("learn_" + k))}</span></span>'
+        f'<span class="rq-title"><code>{_esc(nid)}</code> {_esc(_text(by_id[nid].get("title")))}</span></a></li>'
+        for k in ("recheck", "unchecked") for nid in q[k]
+    ]
+    body = f'<ul class="rq-grid">{"".join(items)}</ul>' if items else f'<p class="rq-empty">{_esc(_t("learn_all_done"))}</p>'
+    return (
+        f'<section class="rq" id="learnBox" aria-labelledby="lbTitle">'
+        f'<h2 id="lbTitle">{_esc(_t("learn_title"))}</h2><p class="lb-counts">{_esc(counts)}</p>{body}</section>'
+    )
+
+
+def _learn_state(n: dict[str, Any], q: dict[str, list[str]]) -> str:
+    return next((k for k in LEARN_STATES if n["id"] in q.get(k, [])), "")
 
 
 def _gantt_col_title(col: Any, cur: int | None) -> str:
@@ -1705,6 +1747,12 @@ function laneDetailFill(id) {
     const mark = done ? `<b class="ld-ck">✓</b>` : `<i style="background:${ms.border}"></i>`;
     return `<button class="ld-item${done ? " done" : ""}" type="button" data-go="${esc(x)}">${mark}<span class="ld-iid">${esc(x)}</span><span class="ld-it">${esc(m.title)}${note ? `<em>${esc(note)}</em>` : ""}</span><span class="ld-is">${esc(done ? ms.label : stateLabel(m))}</span></button>`;
   };
+  const learnHtml = l => {
+    if (!l) return "";
+    const chk = (c, lbl) => c ? `<p>${lbl ? `<b>${esc(T(lbl))}</b> ` : ""}${esc(c.q)} → ${esc(c.pick)} (${esc(T(c.ok ? "learn_right" : "learn_wrong"))})${c.fix ? ` · ${esc(T("learn_fix"))}: ${esc(c.fix)}` : ""}</p>` : "";
+    const notes = l.notes.map(([k, t, s]) => `<dt>${esc(k)}</dt><dd>${esc(t)}<small> ${esc(T("learn_said"))}: ${esc(s)}</small></dd>`).join("");
+    return `<p><b>${esc(l.state)}</b></p>${chk(l.check, "")}${chk(l.recheck, "learn_again")}${notes ? `<dl>${notes}</dl>` : ""}`;
+  };
   const section = (key, html) => html ? `<section class="ld-sec2"><h4>${esc(T(key))}</h4>${html}</section>` : "";
   const text = v => v ? `<p>${esc(v)}</p>` : "";
   const list = arr => (arr && arr.length) ? `<ul>${arr.map(v => `<li>${esc(v)}</li>`).join("")}</ul>` : "";
@@ -1730,6 +1778,7 @@ function laneDetailFill(id) {
     ${section("detail_notes", text(n.notes))}
     ${section("detail_evidence", list(n.evidence))}
     ${section("detail_risk", text(n.risk))}
+    ${section("detail_learn", learnHtml(n.learn))}
     ${facts.length ? `<section class="ld-sec2"><h4>${esc(T("detail_facts"))}</h4><dl>${facts.map(([k, v]) => `<dt>${esc(T(k))}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section>` : ""}`;
   const keep = panel.dataset.id === id ? panel.scrollTop : 0;
   panel.dataset.id = id;
@@ -2152,7 +2201,40 @@ def render_markdown(data: dict[str, Any], info: dict[str, Any]) -> str:
                 lines.append(f"- `{bg}`: {', '.join(f'`{x}`' for x in nids)}")
             lines.append("")
 
+    # Section 6: understanding checks on done cards (K3)
+    learning = info.get("learning") or {}
+    if info.get("learn_on") and any(learning.get(k) for k in LEARN_STATES):
+        counts = " · ".join(f"{_t('learn_' + k)} {len(learning[k])}" for k in LEARN_STATES)
+        lines += [f"## 6. {_t('learn_title')}", "", counts, "",
+                  f"| 카드 | 상태 | {_t('learn_what')} | {_t('learn_why')} |", "| --- | --- | --- | --- |"]
+        for nid in order:
+            n = by_id[nid]
+            state = _learn_state(n, learning)
+            if not state:
+                continue
+            notes = (n.get("learn") or {}).get("notes") or {}
+            cell = lambda f: _md_cell(notes[f].get("text", "")) if isinstance(notes.get(f), dict) else "-"
+            lines.append(f"| `{nid}` {_md_cell(_text(n.get('title')))} | {_t('learn_' + state)} | {cell('what')} | {cell('why')} |")
+        lines.append("")
+
     return "\n".join(lines)
+
+
+def _learn_payload(n: dict[str, Any], info: dict[str, Any]) -> dict[str, Any] | None:
+    """Detail-panel data for a done leaf (K2); None when the feature is off or the card is not done."""
+    state = _learn_state(n, info.get("learning") or {})
+    if not info.get("learn_on") or not state:
+        return None
+    learn = n.get("learn") or {}
+    out: dict[str, Any] = {"state": _t("learn_" + state)}
+    for key in ("check", "recheck"):
+        c = learn.get(key)
+        if isinstance(c, dict):
+            out[key] = {"q": c.get("question", ""), "pick": (c.get("options") or {}).get(c.get("chosen"), ""),
+                        "ok": bool(c.get("correct")), "fix": c.get("correction", "")}
+    notes = learn.get("notes") or {}
+    out["notes"] = [[_t("learn_" + f), notes[f].get("text", ""), notes[f].get("said", "")] for f in ("what", "why", "else") if isinstance(notes.get(f), dict)]
+    return out
 
 
 def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = "wbs.json") -> str:
@@ -2233,6 +2315,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
             "commit": n.get("commit") or "",
             "notes": n.get("notes") or "",
             "risk": n.get("risk") or "",
+            "learn": _learn_payload(n, info),
             "dynamic": bool(n.get("added_dynamically")),
             "rollup": info["group_rollup"].get(nid) if is_grp else None,
         })
@@ -2352,6 +2435,7 @@ def render_html(data: dict[str, Any], info: dict[str, Any], source_label: str = 
 
     wave_box = _wave_box_html(info)
     gantt_html = _gantt_html(data, info)
+    learn_html = _learn_html(data, info)
     title_esc = _esc(meta.get("title") or "DAG Manager WBS")
     goal_esc = _esc(meta.get("goal") or "")
     updated_esc = _esc(_snapshot_time(meta.get("updated_at") or meta.get("as_of") or wbs.now_iso()))
@@ -2491,6 +2575,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
   {queue_html}
 
   {gantt_html}
+  {learn_html}
   </div>
 
   <div class="view" id="dagView">
@@ -2716,7 +2801,7 @@ function applySelectionHighlight() {{
 }}
 
 document.getElementById("btnDagScope").addEventListener("click", () => {{ dagActiveOnly = !dagActiveOnly; renderDag(); }});
-document.querySelectorAll("#readyQueue .rq-item").forEach(a => a.addEventListener("click", ev => {{
+document.querySelectorAll("#readyQueue .rq-item, #learnBox .rq-item").forEach(a => a.addEventListener("click", ev => {{
   ev.preventDefault();
   goView("dag");
   const panel = document.getElementById("dagPanel");

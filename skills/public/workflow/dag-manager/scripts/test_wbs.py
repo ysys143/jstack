@@ -1600,7 +1600,7 @@ class ViewDesignTest(unittest.TestCase):
     # --- S: section order and defaults ---
     def test_sections_follow_the_spec_order_and_panels_start_open(self) -> None:
         ids = [r[1] for r in self.tables["sections"]]
-        self.assertEqual(ids, ["kpis", "readyQueue", "wbsChart", "dagPanel", "wbsTree", "metaBox", "alerts"])
+        self.assertEqual(ids, ["kpis", "readyQueue", "wbsChart", "learnBox", "dagPanel", "wbsTree", "metaBox", "alerts"])
         for page in (self.after, self.broken, self.failed):
             pos = [page.index(f'id="{i}"') for i in ids]
             self.assertEqual(pos, sorted(pos), "section order")
@@ -1635,9 +1635,9 @@ class ViewDesignTest(unittest.TestCase):
         ids = [r[1] for r in self.tables["sections"]]
         board, dag = page.index('id="boardView"'), page.index('id="dagView"')
         self.assertLess(board, dag)
-        for i in ids[:3]:
+        for i in ids[:4]:
             self.assertTrue(board < page.index(f'id="{i}"') < dag, i)
-        for i in ids[3:]:
+        for i in ids[4:]:
             self.assertLess(dag, page.index(f'id="{i}"'), i)
         self.assertLess(page.index('id="alerts"'), page.index('<aside class="lane-detail" id="laneDetail"'))
         # The progress board shows first; a Gantt row opens DAG·상세 and its tree row.
@@ -2421,7 +2421,7 @@ class ViewDesignTest(unittest.TestCase):
         sq = self.after[self.after.index('id="readyQueue"'):self.after.index("</section>", self.after.index('id="readyQueue"'))]
         self.assertIn(f'<span class="rq-tag cur">{T["queue_current"]}</span>', sq)
         # Clicking an item opens the DAG panel and selects the card.
-        self.assertIn('document.querySelectorAll("#readyQueue .rq-item").forEach(a => a.addEventListener("click", ev => {', page)
+        self.assertIn('document.querySelectorAll("#readyQueue .rq-item, #learnBox .rq-item").forEach(a => a.addEventListener("click", ev => {', page)
         self.assertIn("if (panel && panel.open === false) panel.open = true;\n  selectNode(a.dataset.go);", page)
         # Nothing startable: the empty line. Nothing left: no section.
         none_ready = plan_doc(card("A.1", "wip"), card("A.2", after=("A.1",)))
@@ -2503,7 +2503,7 @@ class ViewDesignTest(unittest.TestCase):
         for nid in ("G.13", "G.17"):
             self.assertNotIn(f'data-go="{nid}"', queue)
         # The same click handler selects the card.
-        self.assertIn('document.querySelectorAll("#readyQueue .rq-item")', page)
+        self.assertIn('document.querySelectorAll("#readyQueue .rq-item, #learnBox .rq-item")', page)
         # Anything startable, or no card holding work up: no list.
         for ready_doc in (self.wait_doc(), plan_doc(card("A.1", "blocked"), card("A.2", "wip"))):
             self.assertNotIn('id="rqUnblock"', render_views.render_html(ready_doc, wbs.analyze_wbs(ready_doc)))
@@ -2548,6 +2548,77 @@ class ViewDesignTest(unittest.TestCase):
             counts.append(spy.call_count)
         self.assertEqual(counts[0], counts[1])
         CHECKED_RULES.update({"R2", "D17"})
+
+    def _learned(self, mode: str | None = None) -> tuple[dict, dict]:
+        data = copy.deepcopy(self.after_data)
+        if mode:
+            data["meta"]["learn_mode"] = mode
+        by_id = {n["id"]: n for n in data["nodes"]}
+        check = {"at": "2026-12-01T10:00:00+09:00", "question": "상한이 바뀌면?", "options": {"a": "유지", "b": "변경"},
+                 "chosen": "a", "answer": "b", "correct": False}
+        by_id["1.1"]["learn"] = {"state": "confirmed", "check": dict(check, at="2026-12-08T10:00:00+09:00"),
+                                 "notes": {"what": {"said": "쪼갬", "text": "경로를 조각으로 썼다."},
+                                           "why": {"said": "오탐", "text": "점검기가 오인했다."}}}
+        by_id["1.2"]["learn"] = {"state": "confirmed", "check": check,
+                                 "notes": {"what": {"said": "w", "text": "W"}, "why": {"said": "y", "text": "Y"}}}
+        by_id["1.3"]["learn"] = {"state": "skipped", "at": "2026-12-01T10:00:00+09:00"}
+        self.assertEqual(wbs.validate_wbs(data), [])
+        return data, wbs.analyze_wbs(data, now=wbs.parse_timestamp("2026-12-08 21:00"), stale_hours=2.0)
+
+    def test_learn_box_counts_states_and_lists_recheck_then_unchecked_cards(self) -> None:
+        T = render_views.UI_TEXT
+        data, info = self._learned()
+        page = render_views.render_html(data, info)
+        box = page[page.index('id="learnBox"'):]
+        box = box[:box.index("</section>")]
+        self.assertIn(f"{T['learn_unchecked']} 23 · {T['learn_recheck']} 1 · {T['learn_confirmed']} 1 · {T['learn_skipped']} 1", box)
+        # 1.2 was checked seven days ago, so it is due before every unchecked card; 1.1 and 1.3 are not listed.
+        listed = re.findall(r'data-go="([^"]+)"', box)
+        self.assertEqual(listed[:2], ["1.2", "1.4"])
+        self.assertNotIn("1.1", listed)
+        self.assertNotIn("1.3", listed)
+        self.assertLess(page.index('id="wbsChart"'), page.index('id="learnBox"'))
+        self.assertLess(page.index('id="learnBox"'), page.index('id="dagView"'))
+        # Off, or no done card: no section.
+        self.assertNotIn('id="learnBox"', render_views.render_html(*self._learned("off")))
+        fresh = copy.deepcopy(self.before_data)
+        for n in fresh["nodes"]:
+            n.pop("status", None)
+        self.assertNotIn('id="learnBox"', render_views.render_html(fresh, wbs.analyze_wbs(fresh)))
+        # Every listed card confirmed or skipped: the empty line.
+        for n in data["nodes"]:
+            if n["id"] in info["learning"]["unchecked"] + info["learning"]["recheck"]:
+                n["learn"] = {"state": "skipped", "at": "2026-12-08T10:00:00+09:00"}
+        done_page = render_views.render_html(data, wbs.analyze_wbs(data, now=wbs.parse_timestamp("2026-12-08 21:00")))
+        self.assertIn(T["learn_all_done"], done_page)
+        CHECKED_RULES.add("K1")
+
+    def test_learn_detail_shows_check_result_polished_notes_and_the_users_words(self) -> None:
+        T = render_views.UI_TEXT
+        data, info = self._learned()
+        page = render_views.render_html(data, info)
+        panel = run_page_script(page, pick="1.1")["panel"]
+        self.assertIn(f"<h4>{T['detail_learn']}</h4>", panel)
+        self.assertIn(f"<b>{T['learn_confirmed']}</b>", panel)
+        self.assertIn(f"상한이 바뀌면? → 유지 ({T['learn_wrong']})", panel)
+        self.assertIn(f"<dt>{T['learn_what']}</dt><dd>경로를 조각으로 썼다.<small> {T['learn_said']}: 쪼갬</small></dd>", panel)
+        self.assertNotIn(T["learn_else"], panel)
+        self.assertIn(f"<b>{T['learn_unchecked']}</b>", run_page_script(page, pick="1.4")["panel"])
+        open_card = next(n["id"] for n in data["nodes"] if n["id"] in info["leaf_ids"] and n["id"] not in sum(info["learning"].values(), []))
+        self.assertNotIn(f"<h4>{T['detail_learn']}</h4>", run_page_script(page, pick=open_card)["panel"])
+        off = render_views.render_html(*self._learned("off"))
+        self.assertNotIn(f"<h4>{T['detail_learn']}</h4>", run_page_script(off, pick="1.1")["panel"])
+        CHECKED_RULES.add("K2")
+
+    def test_learn_markdown_section(self) -> None:
+        data, info = self._learned()
+        md = render_views.render_markdown(data, info)
+        self.assertIn("## 6. 이해 확인\n\n미확인 23 · 재확인 대상 1 · 확인 1 · 건너뜀 1", md)
+        self.assertIn("| `1.1` ", md)
+        self.assertIn("| 확인 | 경로를 조각으로 썼다. | 점검기가 오인했다. |", md)
+        self.assertIn("| 건너뜀 | - | - |", md)
+        self.assertNotIn("이해 확인", render_views.render_markdown(*self._learned("off")))
+        CHECKED_RULES.add("K3")
 
     def test_zz_every_rule_in_the_spec_has_a_check(self) -> None:
         # The zz prefix makes unittest run this last, after every other check has recorded its rule numbers.
