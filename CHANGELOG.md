@@ -15,6 +15,20 @@
 
 ### Added
 
+- dag-manager records the answers a user gives to a question as a decision log. `wbs.py decide`
+  writes one entry (question, chosen option, comment, the cards it affects) to
+  `meta.user_decisions`. A named question, delivery request, expected revision, and exact
+  `--resolves NODE=WAIT_ID` binding are required to clear a decision wait. The record keeps
+  the removed wait as evidence, and a replay of the same delivery returns its original
+  decision without removing a newer wait. Unknown targets, ambiguous option keys, stale
+  revisions, or conflicting request payloads are rejected without changing the file.
+  Decision wait IDs cannot be reused after replacement or removal.
+  `--supersedes` and `--withdraw` append explicit response history; they do not restore
+  waits, grant or revoke approval, or change execution state. Revisions retain affected
+  cards from the previous response. `WBS.md` section 6, a "결정 기록" section in `WBS.html`, and a
+  "결정" row in an affected card's detail panel show it. View rule L1 and the section table
+  in `view-design.md` describe it, including superseded and withdrawn answers.
+
 - At a commit, project checks also run the Python type checker the project already
   configures: mypy, Pyright or ty, the nearest configuration first and only one. Python
   checkers are found in the project's `.venv` before `PATH`, so a Ruff installed only in
