@@ -257,3 +257,36 @@ python3 "$CLI" ready wbs.json --phase S,M1     # 단기와 중기 1
 - `WBS.html`: 머리의 메뉴로 두 보기를 오간다. 진행 보드는 KPI, 지금 착수할 일, WBS 간트 순이고, DAG·상세는 DAG(기본 펼침, 불변식 상자 포함), 계층 트리, 기준 축·경보 순이다. 기본은 진행 보드이고 주소 끝 `#dag`로 DAG·상세를 연다. 프로젝트 페이지가 자기 메뉴로 감싸 iframe에 넣으면 머리 없이 DAG·상세로 열린다. KPI는 많아야 다섯 장(진척률, 즉시 착수 가능, 진행 중, 승인 대기, 막힌 일)이고, 막힌 일 카드는 합계 아래에 이유별(결정·일정·코드 반영·막힘·보류·실패) 수를 한 줄로 보여 준다. 카드 배지는 막힌 카드의 이유 라벨을 쓴다. "지금 착수할 일"은 `ready` 카드와 상정할 수 있는 게이트를 모아 보여 주고, 누르면 DAG에서 그 카드를 선택한다. 간트는 `완료 | W0 … Wn | Wave 미배정` 열에 카드를 막대로, 그룹을 자식 범위의 가는 막대로 그린다. 끝난 항목은 기본으로 숨기며(체크박스) 행을 누르면 트리의 그 항목으로 이동한다.
 - `WBS.md`: Wave 배치 표와 같은 구조의 간트 표(텍스트 막대)를 낸다.
 - **정체 wip:** `stale`과 같은 기준(`render --stale-hours`, 기본 2시간)으로 진행 보드 KPI 진행 중 카드의 빨간 줄("정체 의심 N", 정체가 있을 때만), DAG 카드의 "정체 Nh" 꼬리표, 맨 아래 경보에 표시하고 간트 막대에는 툴팁으로만 남긴다. `last_activity_at`과 이력이 모두 없는 wip도 "활동 시각 없음"으로 표시한다. 화면 생성은 probe를 실행하지 않는다.
+
+## 7. 이해 확인 (`learn`)
+
+완료된 잎 카드에만 기록한다. 기록이 없으면 미확인이다. 진행·`ready`·게이트·`advance`는 이 기록을 읽지 않는다.
+
+```json
+"meta": {"learn_mode": "manual", "learn_recheck_days": 7},
+"learn": {
+  "state": "confirmed",
+  "check": {"at": "...", "question": "...", "options": {"a": "...", "b": "..."}, "chosen": "a", "answer": "b", "correct": false},
+  "notes": {
+    "what": {"said": "사용자의 원래 말", "text": "다듬은 문장"},
+    "why": {"said": "...", "text": "..."},
+    "else": {"said": "...", "text": "..."}
+  },
+  "recheck": {"at": "...", "question": "...", "options": {}, "chosen": "b", "answer": "b", "correct": true}
+}
+```
+
+- `meta.learn_mode`: `card` / `wave` / `manual`(기본) / `off`. `off`면 대기 목록이 비고 기록 명령은 exit 2다.
+- `state`: `confirmed` 또는 `skipped`(`{"state": "skipped", "at": ...}`). `notes.else`는 선택이다. 틀린 `recheck`에는 `correction`이 필수다.
+- `validate`는 위 형식과 `correct == (chosen == answer)`를 검사한다.
+
+```sh
+python3 "$CLI" learn <wbs.json>                       # 모드, 미확인·재확인 대상·확인·건너뜀
+python3 "$CLI" learn <wbs.json> --id 1.2 --question "..." --option a=... --option b=... --chosen a --answer b \
+  --what-said "..." --what "..." --why-said "..." --why "..." [--else-said "..." --else "..."]
+python3 "$CLI" learn <wbs.json> --id 1.2 --skip | --unskip
+python3 "$CLI" learn <wbs.json> --id 1.2 --recheck --question "..." --option ... --chosen b --answer b [--correction "..."]
+python3 "$CLI" meta <wbs.json> --learn-mode card --learn-recheck-days 7
+```
+
+이미 확인한 카드의 재확인은 한 번이고, 완료되지 않은 카드나 잘못된 키는 파일을 바꾸지 않고 exit 2다.

@@ -1375,6 +1375,108 @@ class ReadyRankingTest(unittest.TestCase):
             self.assertLess(status.index("  - A (task"), status.index("  - B (task"))
 
 
+class CardLearningTest(unittest.TestCase):
+    """Understanding checks on done cards: record, skip and undo, delayed recheck, modes."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.wjson = Path(self.tmp.name) / "wbs.json"
+        self.run_cli("init", "--title", "학습")
+        self.run_cli("add", "--id", "1", "--title", "경로 수정")
+        self.run_cli("add", "--id", "2", "--title", "설명 줄이기", "--after", "1")
+        self.run_cli("update", "--id", "1", "--status", "done", "--evidence", "c1")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def run_cli(self, cmd: str, *argv: str, code: int = 0) -> subprocess.CompletedProcess[str]:
+        r = subprocess.run([sys.executable, str(SCRIPT_DIR / "wbs.py"), cmd, str(self.wjson), *argv], capture_output=True, text=True)
+        self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        return r
+
+    def data(self) -> dict:
+        return json.loads(self.wjson.read_text(encoding="utf-8"))
+
+    def node(self, nid: str) -> dict:
+        return next(n for n in self.data()["nodes"] if n["id"] == nid)
+
+    CHECK = ("--question", "조건이 바뀌면?", "--option", "a=유지", "--option", "b=변경", "--answer", "b")
+    NOTES = ("--what-said", "경로 쪼갬", "--what", "경로를 조각으로 나눠 썼다.",
+             "--why-said", "점검 오탐", "--why", "점검기가 경로 문자열을 패키지 파일로 오인했다.")
+
+    def test_confirm_keeps_said_and_text_and_else_is_optional(self) -> None:
+        self.run_cli("learn", "--id", "1", *self.CHECK, "--chosen", "a", *self.NOTES)
+        learn = self.node("1")["learn"]
+        self.assertEqual(learn["state"], "confirmed")
+        self.assertFalse(learn["check"]["correct"])
+        self.assertEqual(learn["notes"]["what"], {"said": "경로 쪼갬", "text": "경로를 조각으로 나눠 썼다."})
+        self.assertNotIn("else", learn["notes"])
+        # A second confirmation is refused and changes nothing.
+        before = self.wjson.read_bytes()
+        self.run_cli("learn", "--id", "1", *self.CHECK, "--chosen", "b", *self.NOTES, code=2)
+        self.assertEqual(self.wjson.read_bytes(), before)
+
+    def test_refuses_open_cards_missing_notes_and_bad_keys_without_writing(self) -> None:
+        before = self.wjson.read_bytes()
+        self.run_cli("learn", "--id", "2", *self.CHECK, "--chosen", "a", *self.NOTES, code=2)
+        self.run_cli("learn", "--id", "1", *self.CHECK, "--chosen", "z", *self.NOTES, code=2)
+        self.run_cli("learn", "--id", "1", *self.CHECK, "--chosen", "a", "--what-said", "x", "--what", "y", code=2)
+        self.run_cli("learn", "--id", "1", *self.CHECK, "--chosen", "a", *self.NOTES, "--else-said", "상한", code=2)
+        self.assertEqual(self.wjson.read_bytes(), before)
+
+    def test_skip_needs_no_reason_and_can_be_undone(self) -> None:
+        self.run_cli("learn", "--id", "1", "--skip")
+        self.assertEqual(self.node("1")["learn"]["state"], "skipped")
+        self.assertEqual(wbs.learning_queue(self.data())["skipped"], ["1"])
+        self.run_cli("learn", "--id", "1", "--unskip")
+        self.assertNotIn("learn", self.node("1"))
+        self.assertEqual(wbs.learning_queue(self.data())["unchecked"], ["1"])
+        self.run_cli("learn", "--id", "1", "--unskip", code=2)
+
+    def test_recheck_is_due_after_the_configured_days_and_wrong_answers_need_a_correction(self) -> None:
+        self.run_cli("learn", "--id", "1", *self.CHECK, "--chosen", "b", *self.NOTES)
+        at = wbs.parse_timestamp(self.node("1")["learn"]["check"]["at"])
+        data = self.data()
+        self.assertEqual(wbs.learning_queue(data, now=at + timedelta(days=6))["confirmed"], ["1"])
+        self.assertEqual(wbs.learning_queue(data, now=at + timedelta(days=7))["recheck"], ["1"])
+        self.run_cli("meta", "--learn-recheck-days", "3")
+        self.assertEqual(wbs.learning_queue(self.data(), now=at + timedelta(days=3))["recheck"], ["1"])
+        self.run_cli("learn", "--id", "1", "--recheck", *self.CHECK, "--chosen", "a", code=2)
+        self.run_cli("learn", "--id", "1", "--recheck", *self.CHECK, "--chosen", "a", "--correction", "상한이 바뀌면 변경")
+        learn = self.node("1")["learn"]
+        self.assertEqual(learn["state"], "confirmed")
+        self.assertFalse(learn["recheck"]["correct"])
+        self.assertEqual(wbs.learning_queue(self.data(), now=at + timedelta(days=30))["confirmed"], ["1"])
+        self.run_cli("learn", "--id", "1", "--recheck", *self.CHECK, "--chosen", "b", code=2)
+
+    def test_modes_default_manual_and_off_hides_and_refuses(self) -> None:
+        self.assertIn("모드: manual", self.run_cli("learn").stdout)
+        self.run_cli("meta", "--learn-mode", "off")
+        self.assertEqual(wbs.learning_queue(self.data())["unchecked"], [])
+        self.run_cli("learn", "--id", "1", "--skip", code=2)
+        for mode in ("card", "wave", "manual"):
+            self.run_cli("meta", "--learn-mode", mode)
+            self.assertEqual(wbs.learning_queue(self.data())["unchecked"], ["1"])
+
+    def test_learning_never_blocks_progress(self) -> None:
+        # Card 1 is done but unchecked: card 2 is still ready, the wave can advance and the data validates.
+        ready = [x if isinstance(x, str) else x["id"] for x in wbs.compute_ready(self.data())["ready_tasks"]]
+        self.assertEqual(ready, ["2"])
+        self.assertEqual(wbs.validate_wbs(self.data()), [])
+
+    def test_validate_rejects_hand_edited_records(self) -> None:
+        data = self.data()
+        node = next(n for n in data["nodes"] if n["id"] == "1")
+        node["learn"] = {"state": "confirmed", "check": {"question": "q", "options": {"a": "A", "b": "B"}, "chosen": "a", "answer": "b", "correct": True, "at": "x"}, "notes": {"what": {"said": "s"}}}
+        errs = "\n".join(wbs.validate_wbs(data))
+        self.assertIn("correct는", errs)
+        self.assertIn("learn.notes.what", errs)
+        self.assertIn("learn.notes.why", errs)
+        data["meta"]["learn_mode"] = "always"
+        self.assertIn("meta.learn_mode", "\n".join(wbs.validate_wbs(data)))
+
+
 class _TextCollector(HTMLParser):
     """Texts of the static UI elements (headers, buttons, labels, titles, legend, boxes)."""
 

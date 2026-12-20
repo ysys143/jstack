@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- dag-manager records whether the user understood each done card. `wbs.py learn` stores one
+  multiple-choice check and the user's summary on the card (`learn`): what and why, with an
+  optional "when to choose differently", each kept as the user's own words and a polished
+  sentence. A card can be skipped without a reason and restored. Seven days after a check
+  (`meta.learn_recheck_days`) the card is due for one more question; a wrong answer keeps the
+  re-explanation. `meta.learn_mode` sets when the orchestrator asks: `card`, `wave`, `manual`
+  (default) or `off`. The records never block ready cards, gates or `advance` (#98).
+
 ## 0.0.16 — 2026-12-17
 
 ### Fixed

@@ -598,6 +598,7 @@ def validate_wbs(raw_data: dict[str, Any]) -> list[str]:
         if len(holders) > 1:
             errors.append(f"쓰기 워크스페이스 충돌({ws}): 동시 wip 금지 -> {', '.join(holders)}")
 
+    errors.extend(_validate_learning(meta, by_id))
     return errors
 
 
@@ -1737,6 +1738,105 @@ def _note_plan_violations(data: dict[str, Any]) -> None:
         print(f"[주의] Wave 계획: {v}", file=sys.stderr)
 
 
+# --- Card learning (understanding checks) ---
+
+LEARN_MODES = ("card", "wave", "manual", "off")
+DEFAULT_LEARN_MODE = "manual"
+DEFAULT_RECHECK_DAYS = 7
+LEARN_STATES = ("confirmed", "skipped")
+LEARN_NOTE_FIELDS = ("what", "why", "else")
+
+
+def learn_mode(meta: dict[str, Any]) -> str:
+    mode = meta.get("learn_mode")
+    return mode if mode in LEARN_MODES else DEFAULT_LEARN_MODE
+
+
+def recheck_days(meta: dict[str, Any]) -> int:
+    days = meta.get("learn_recheck_days")
+    return days if isinstance(days, int) and not isinstance(days, bool) and days > 0 else DEFAULT_RECHECK_DAYS
+
+
+def _check_entry(where: str, entry: Any, errors: list[str]) -> None:
+    """A check is one multiple-choice question: options, the user's pick and the right key."""
+    if not isinstance(entry, dict):
+        errors.append(f"{where}: 확인 기록은 객체여야 합니다.")
+        return
+    if not str(entry.get("question") or "").strip():
+        errors.append(f"{where}: question이 비어 있습니다.")
+    options = entry.get("options")
+    if not isinstance(options, dict) or len(options) < 2:
+        errors.append(f"{where}: options에는 선택지가 2개 이상 필요합니다.")
+        options = {}
+    for key in ("chosen", "answer"):
+        if entry.get(key) not in options:
+            errors.append(f"{where}: {key}는 options의 키 중 하나여야 합니다.")
+    if entry.get("correct") is not (entry.get("chosen") == entry.get("answer")):
+        errors.append(f"{where}: correct는 chosen과 answer의 일치 여부와 같아야 합니다.")
+    if not str(entry.get("at") or "").strip():
+        errors.append(f"{where}: at(기록 시각)이 비어 있습니다.")
+
+
+def _validate_learning(meta: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> list[str]:
+    errors: list[str] = []
+    if "learn_mode" in meta and meta["learn_mode"] not in LEARN_MODES:
+        errors.append(f"meta.learn_mode는 {'/'.join(LEARN_MODES)} 중 하나여야 합니다.")
+    if "learn_recheck_days" in meta and recheck_days(meta) != meta["learn_recheck_days"]:
+        errors.append("meta.learn_recheck_days는 양의 정수여야 합니다.")
+    for nid, n in by_id.items():
+        learn = n.get("learn")
+        if learn is None:
+            continue
+        if not isinstance(learn, dict) or learn.get("state") not in LEARN_STATES:
+            errors.append(f"{nid}: learn.state는 {'/'.join(LEARN_STATES)} 중 하나여야 합니다.")
+            continue
+        if learn["state"] == "skipped":
+            continue
+        _check_entry(f"{nid}: learn.check", learn.get("check"), errors)
+        notes = learn.get("notes")
+        if not isinstance(notes, dict):
+            errors.append(f"{nid}: learn.notes가 없습니다.")
+            notes = {}
+        for field in LEARN_NOTE_FIELDS:
+            note = notes.get(field)
+            if note is None and field == "else":
+                continue
+            if not isinstance(note, dict) or not str(note.get("said") or "").strip() or not str(note.get("text") or "").strip():
+                errors.append(f"{nid}: learn.notes.{field}에는 원래 말(said)과 다듬은 문장(text)이 모두 필요합니다.")
+        recheck = learn.get("recheck")
+        if recheck is not None:
+            _check_entry(f"{nid}: learn.recheck", recheck, errors)
+            if not recheck.get("correct") and not str(recheck.get("correction") or "").strip():
+                errors.append(f"{nid}: 틀린 재확인에는 correction(재설명)이 필요합니다.")
+    return errors
+
+
+def learning_queue(data: dict[str, Any], now: datetime | None = None) -> dict[str, list[str]]:
+    """Done leaves by understanding state. Empty when the feature is off."""
+    meta = get_meta(data)
+    out: dict[str, list[str]] = {"unchecked": [], "recheck": [], "confirmed": [], "skipped": []}
+    if learn_mode(meta) == "off":
+        return out
+    now = now or now_kst()
+    days = recheck_days(meta)
+    nodes = data.get("nodes") or []
+    lids = leaf_ids(nodes)
+    for nid in ordered_leaf_ids(nodes):
+        n = next(x for x in nodes if x.get("id") == nid)
+        if nid not in lids or normalize_status(n.get("status") or "open") != "done":
+            continue
+        learn = n.get("learn") or {}
+        state = learn.get("state")
+        if state == "skipped":
+            out["skipped"].append(nid)
+        elif state == "confirmed":
+            due = parse_timestamp(learn["check"]["at"]) + timedelta(days=days)
+            out["recheck" if learn.get("recheck") is None and now >= due else "confirmed"].append(nid)
+        else:
+            out["unchecked"].append(nid)
+    return out
+
+
 # --- CLI Subcommands ---
 
 def cmd_init(args: argparse.Namespace) -> int:
@@ -1819,6 +1919,10 @@ def cmd_meta(args: argparse.Namespace) -> int:
         meta.setdefault("axis", []).extend(args.add_axis)
     if args.add_unknown:
         meta.setdefault("unknowns", []).extend(args.add_unknown)
+    if args.learn_mode is not None:
+        meta["learn_mode"] = args.learn_mode
+    if args.learn_recheck_days is not None:
+        meta["learn_recheck_days"] = args.learn_recheck_days
     meta["updated_at"] = now_iso()
 
     errs = validate_wbs(data)
@@ -2234,6 +2338,108 @@ def cmd_advance(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_check(args: argparse.Namespace) -> tuple[dict[str, Any] | None, str]:
+    options: dict[str, str] = {}
+    for item in args.option or []:
+        key, sep, label = item.partition("=")
+        if not sep or not key.strip() or not label.strip() or key.strip() in options:
+            return None, f"--option은 서로 다른 `키=이름`이어야 합니다: {item}"
+        options[key.strip()] = label.strip()
+    if not (args.question or "").strip() or len(options) < 2:
+        return None, "확인 기록에는 --question과 --option 2개 이상이 필요합니다."
+    if args.chosen not in options or args.answer not in options:
+        return None, "--chosen과 --answer는 --option의 키 중 하나여야 합니다."
+    return {
+        "at": now_iso(),
+        "question": args.question.strip(),
+        "options": options,
+        "chosen": args.chosen,
+        "answer": args.answer,
+        "correct": args.chosen == args.answer,
+    }, ""
+
+
+def cmd_learn(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    data = load_wbs(path)
+    meta = get_meta(data)
+    if args.id is None:
+        queue = learning_queue(data)
+        print(f"이해 확인 모드: {learn_mode(meta)} (재확인 {recheck_days(meta)}일)")
+        for key, label in (("unchecked", "미확인"), ("recheck", "재확인 대상"), ("confirmed", "확인"), ("skipped", "건너뜀")):
+            print(f"{label}: {', '.join(queue[key]) or '-'}")
+        return 0
+    if learn_mode(meta) == "off":
+        print("오류: 이해 확인이 꺼져 있습니다(meta.learn_mode=off).", file=sys.stderr)
+        return 2
+    nodes = data.get("nodes") or []
+    node = next((n for n in nodes if n.get("id") == args.id), None)
+    if node is None or args.id not in leaf_ids(nodes) or normalize_status(node.get("status") or "open") != "done":
+        print(f"오류: {args.id}는 완료된 잎 카드가 아닙니다.", file=sys.stderr)
+        return 2
+    learn = node.get("learn")
+    state = (learn or {}).get("state")
+
+    if args.skip:
+        if state is not None:
+            print(f"오류: {args.id}는 이미 {state} 상태입니다.", file=sys.stderr)
+            return 2
+        node["learn"] = {"state": "skipped", "at": now_iso()}
+        msg = f"건너뜀: {args.id}"
+    elif args.unskip:
+        if state != "skipped":
+            print(f"오류: {args.id}는 건너뛴 카드가 아닙니다.", file=sys.stderr)
+            return 2
+        del node["learn"]
+        msg = f"미확인으로 되돌림: {args.id}"
+    elif args.recheck:
+        if state != "confirmed" or learn.get("recheck") is not None:
+            print(f"오류: {args.id}는 재확인할 수 있는 카드가 아닙니다(확인 후 1회).", file=sys.stderr)
+            return 2
+        entry, err = _parse_check(args)
+        if entry is None:
+            print(f"오류: {err}", file=sys.stderr)
+            return 2
+        if not entry["correct"] and not (args.correction or "").strip():
+            print("오류: 틀린 재확인에는 --correction(재설명)이 필요합니다.", file=sys.stderr)
+            return 2
+        if (args.correction or "").strip():
+            entry["correction"] = args.correction.strip()
+        learn["recheck"] = entry
+        msg = f"재확인 기록: {args.id} ({'맞음' if entry['correct'] else '틀림, 재설명 기록'})"
+    else:
+        if state is not None:
+            print(f"오류: {args.id}는 이미 {state} 상태입니다.", file=sys.stderr)
+            return 2
+        entry, err = _parse_check(args)
+        if entry is None:
+            print(f"오류: {err}", file=sys.stderr)
+            return 2
+        notes: dict[str, dict[str, str]] = {}
+        for field in LEARN_NOTE_FIELDS:
+            said = (getattr(args, f"{field}_said") or "").strip()
+            text = (getattr(args, field) or "").strip()
+            if not said and not text and field == "else":
+                continue
+            if not said or not text:
+                print(f"오류: --{field}-said와 --{field}가 모두 필요합니다.", file=sys.stderr)
+                return 2
+            notes[field] = {"said": said, "text": text}
+        node["learn"] = {"state": "confirmed", "check": entry, "notes": notes}
+        msg = f"이해 확인 기록: {args.id} ({'맞음' if entry['correct'] else '틀림'})"
+
+    meta["updated_at"] = now_iso()
+    errs = validate_wbs(data)
+    if errs:
+        for e in errs:
+            print(f"[검증 실패] {e}", file=sys.stderr)
+        return 2
+    save_wbs_atomic(path, data)
+    _render_outputs(path, data, args.render, args.render_html)
+    print(msg)
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     src = Path(args.file)
     data = load_wbs(src)
@@ -2286,6 +2492,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_meta.add_argument("--set-probe", action="append")
     p_meta.add_argument("--add-axis", action="append")
     p_meta.add_argument("--add-unknown", action="append")
+    p_meta.add_argument("--learn-mode", choices=LEARN_MODES, default=None, help="이해 확인을 묻는 시점 (기본 manual)")
+    p_meta.add_argument("--learn-recheck-days", type=int, default=None, help="재확인까지 날수 (기본 7)")
     p_meta.add_argument("--render", default=None)
     p_meta.add_argument("--render-html", default=None)
     p_meta.set_defaults(func=cmd_meta)
@@ -2422,6 +2630,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_adv.add_argument("--render", default=None)
     p_adv.add_argument("--render-html", default=None)
     p_adv.set_defaults(func=cmd_advance)
+
+    p_ln = sub.add_parser("learn", help="완료 카드 이해 확인 기록·건너뛰기·재확인 (--id 없으면 대기 목록)")
+    p_ln.add_argument("file")
+    p_ln.add_argument("--id", default=None)
+    act = p_ln.add_mutually_exclusive_group()
+    act.add_argument("--skip", action="store_true", help="이해 확인 건너뛰기")
+    act.add_argument("--unskip", action="store_true", help="건너뛴 카드를 미확인으로 되돌리기")
+    act.add_argument("--recheck", action="store_true", help="지연 재확인 기록")
+    p_ln.add_argument("--question", default="")
+    p_ln.add_argument("--option", action="append", help="선택지 `키=이름` (여러 번)")
+    p_ln.add_argument("--chosen", default=None, help="사용자가 고른 키")
+    p_ln.add_argument("--answer", default=None, help="맞는 키")
+    p_ln.add_argument("--correction", default="", help="틀린 재확인의 재설명")
+    for field, label in (("what", "무엇을"), ("why", "왜"), ("else", "언제 다르게(선택)")):
+        p_ln.add_argument(f"--{field}-said", dest=f"{field}_said", default="", help=f"{label}: 사용자의 원래 말")
+        p_ln.add_argument(f"--{field}", dest=field, default="", help=f"{label}: 다듬은 문장")
+    p_ln.add_argument("--render", default=None)
+    p_ln.add_argument("--render-html", default=None)
+    p_ln.set_defaults(func=cmd_learn)
 
     p_ren = sub.add_parser("render", help="wbs.json에서 WBS.md + WBS.html 생성")
     p_ren.add_argument("file")
