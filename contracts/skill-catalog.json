@@ -164,6 +164,17 @@
       "invocation": "explicit"
     },
     {
+      "owner": "appropriation",
+      "name": "appropriation",
+      "label": "Review delegated work",
+      "labelKo": "위임 작업 복습",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [],
+      "purpose": "Recall delegated WBS work independently and test transfer after a delay.",
+      "invocation": "explicit"
+    },
+    {
       "owner": "cleanup",
       "name": "refactor",
       "label": "Refactor safely",

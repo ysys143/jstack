@@ -1,3 +1,7 @@
+## Integrated workflow
+
+Use the [appropriation skill](../../skills/public/workflow/appropriation/SKILL.md) for opt-in WBS save synchronization, private recall and delayed transfer. The older experiment below uses a separate database. No personal answers are migrated automatically. The integrated version uses a per-path, per-leaf queue and fixed transfer scenarios. Topic grouping and isolated user identities in the RFC remain future work.
+
 # Human recall pilot
 
 [Workflow protocol and design](RFC.md) · Tracking issue #98

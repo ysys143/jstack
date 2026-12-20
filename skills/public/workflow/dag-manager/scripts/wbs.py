@@ -216,6 +216,16 @@ def save_wbs_atomic(path: Path, data: dict[str, Any]) -> None:
         raise
 
 
+    # Learning is private and optional. The WBS commit stands even on sync failure.
+    try:
+        if (Path.home() / ".jstack/appropriation/study.sqlite3").is_file():
+            import runpy
+            script = Path(__file__).resolve().parents[2] / "appropriation/scripts/study.py"
+            runpy.run_path(str(script))["after_save"](path)
+    except Exception:
+        print("학습 대기열 동기화 실패. 다음 queue 조회에서 재시도한다.", file=sys.stderr)
+
+
 def get_meta(data: dict[str, Any]) -> dict[str, Any]:
     meta = data.get("meta")
     return meta if isinstance(meta, dict) else {}

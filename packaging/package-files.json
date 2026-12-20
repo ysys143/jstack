@@ -1746,6 +1746,22 @@
       "target": "skills/agent-maintenance/tests/run_tests.ts"
     },
     {
+      "source": "skills/public/workflow/appropriation/SKILL.md",
+      "target": "skills/appropriation/SKILL.md"
+    },
+    {
+      "source": "skills/public/workflow/appropriation/scripts/study.py",
+      "target": "skills/appropriation/scripts/study.py"
+    },
+    {
+      "source": "skills/public/workflow/appropriation/scripts/test_study.py",
+      "target": "skills/appropriation/scripts/test_study.py"
+    },
+    {
+      "source": "skills/public/workflow/appropriation/tests/run_tests.ts",
+      "target": "skills/appropriation/tests/run_tests.ts"
+    },
+    {
       "source": "skills/public/workflow/review/NOTICE",
       "target": "skills/audit/NOTICE"
     },
