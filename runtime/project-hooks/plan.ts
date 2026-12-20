@@ -34,6 +34,8 @@ export interface Plan {
   offers: Gap[];
   /** True for an explicitly requested run that leaves the project decision unchanged. */
   oneOff: boolean;
+  /** True for the fast checks right after an edit; they never touch the recorded diagnostic. */
+  afterEdit?: boolean;
   reason: string;
 }
 
@@ -90,7 +92,14 @@ export function planActions(input: PlanInput): Plan {
   if (decision === 'undecided') return empty('skip', 'project checks are off until the user turns them on', { unknowns: input.state.explanation ? [input.state.explanation] : [] });
   if (decision === 'without-setup') return empty('skip', 'user chose to work without jstack project setup');
 
-  if (input.trigger === 'edit') return empty('deferred', 'single edit; checks run at the next edit batch or commit boundary');
+  if (input.trigger === 'edit') {
+    // Right after an edit, only the fast checkers that look at the changed files run; the
+    // commit runs everything. Nothing is recorded as the project diagnostic, and gaps wait
+    // for the commit so a single edit is not followed by setup advice.
+    const fast = selectCheckers(paths, input.view, { afterEdit: true }).selections.filter(s => s.kind === 'lint');
+    if (!fast.length) return empty('deferred', 'no fast checker for this edit; checks run at the commit boundary');
+    return { gate: 'run', actions: fast, diagnose: false, unknowns: [], offers: [], oneOff: false, afterEdit: true, reason: 'edit in a configured project: fast checks on the changed files' };
+  }
   const reusable = input.reuse?.reuse === true;
   const diagnose = !reusable && input.retryAllowed === true;
   if (!reusable && !diagnose) unknowns.push(input.reuse?.reason === 'not-successful'
