@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.18 — 2026-12-21
+
 ### Added
 
 - In a project where checks are turned on, the Python type checker the project configures
