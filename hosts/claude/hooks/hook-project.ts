@@ -10,6 +10,7 @@ import {
     checkablePaths, type Fingerprint, type Plan, type PlanChange, type PlanInput, type ReadResult, type RetryTrigger, type Selection, type StateLocation,
 } from '../../../runtime/project-hooks/index.js';
 import { adviceContext, adviceNotice, lintAdvice, unseenAdvice } from '../../../runtime/project-hooks/advice.js';
+import { captureSnapshot, checkAfterEdit, typeCheckBudgetMs, type TypeContext, type TypeLogEntry } from './hook-typecheck.js';
 import type { ChangedPath, NormalizedEvent } from './hook-event.js';
 import type { Verdict } from './hook-output.js';
 const POLICY = 'project';
@@ -135,9 +136,29 @@ export interface LaneDeps {
     /** Replace checker execution in tests. */
     runAction?: (root: string, action: Selection, env: NodeJS.ProcessEnv) => Verdict | undefined;
 }
+/** Before an edit: take the type-check snapshot the edit will be compared with. Always silent. */
+function snapshotBeforeEdit(event: NormalizedEvent, env: NodeJS.ProcessEnv, deps: LaneDeps): Verdict[] {
+    const location = (deps.resolveLocation ?? resolveStateLocation)(event.cwd);
+    const read = readState(location);
+    if (read.status !== 'ok' || read.state.decision !== 'configured')
+        return [];
+    const changes = planChanges(location.root, event.changes).changes;
+    const view = fileProjectView(location.root);
+    const typed = selectCheckers(checkablePaths(changes).paths, view, { afterEdit: true }).selections.filter(s => s.incremental);
+    if (!typed.length)
+        return [];
+    const ctx: TypeContext = { location, changes, budgetMs: typeCheckBudgetMs(env), log: [] };
+    const started = Date.now();
+    for (const action of typed)
+        captureSnapshot(location.root, action, withProjectVenv(location.root, action, env), ctx);
+    logEditCheck(location, 'snapshot', typed, [], ctx.log, Date.now() - started);
+    return [];
+}
 export async function runProjectLane(event: NormalizedEvent, env: NodeJS.ProcessEnv = process.env, deps: LaneDeps = {}): Promise<Verdict[]> {
     // Decision writers refuse to run under this marker; the hook only reads and asks.
     env[HOOK_CONTEXT_ENV] = '1';
+    if (event.event === 'PreToolUse' && event.kind === 'edit')
+        return snapshotBeforeEdit(event, env, deps);
     const location = (deps.resolveLocation ?? resolveStateLocation)(event.cwd);
     const read: ReadResult = readState(location);
     const trigger: RetryTrigger = event.event === 'PreToolUse' ? 'commit' : 'edit';
@@ -161,9 +182,10 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
         plan = planActions({ ...base, reuse: diagnosticReuse(read.state, fingerprint), retryAllowed: retryAllowed(read.state.diagnostic, trigger, fingerprint) });
     }
     const started = Date.now();
-    const findings = verdicts(plan, location.root, env, deps);
+    const typeCtx: TypeContext = { location, changes, budgetMs: typeCheckBudgetMs(env), log: [] };
+    const findings = verdicts(plan, location.root, env, deps, typeCtx);
     if (plan.afterEdit)
-        logEditCheck(location, plan, findings, Date.now() - started);
+        logEditCheck(location, 'edit', plan.actions, findings, typeCtx.log, Date.now() - started);
     // A pass describes completed checks, never mere checker availability. Record only
     // after every selected action has returned; an unknown or a gap is incomplete.
     if (plan.diagnose && fingerprint) {
@@ -185,7 +207,7 @@ const EDIT_LOG_LIMIT = 256 * 1024;
  * One line per after-edit check beside the decision state: when, how long, which checkers,
  * the outcome. No paths, code or messages. Kept small so it can be compared before and after.
  */
-function logEditCheck(location: StateLocation, plan: Plan, findings: Verdict[], ms: number): void {
+function logEditCheck(location: StateLocation, phase: 'edit' | 'snapshot', actions: readonly Selection[], findings: Verdict[], types: TypeLogEntry[], ms: number): void {
     const file = join(dirname(location.file), 'edit-checks.jsonl');
     const status = findings.some(v => v.action === 'deny') ? 'fail' : findings.some(v => v.action === 'unknown') ? 'error' : 'pass';
     try {
@@ -194,7 +216,7 @@ function logEditCheck(location: StateLocation, plan: Plan, findings: Verdict[], 
             const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
             writeFileSync(file, lines.slice(Math.floor(lines.length / 2)).join('\n') + '\n', { mode: 0o600 });
         }
-        appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), ms, checkers: plan.actions.map(a => a.id), status }) + '\n', { mode: 0o600 });
+        appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), phase, ms, checkers: actions.map(a => a.id), status, ...(types.length ? { types } : {}) }) + '\n', { mode: 0o600 });
     }
     catch { /* a log failure never changes the check result */ }
 }
@@ -225,10 +247,10 @@ function adviceVerdicts(event: NormalizedEvent, location: StateLocation, input: 
         return [];
     return [{ action: 'context', policy: POLICY, text: adviceContext(advice, status !== 'ok' && status !== 'missing') }, { action: 'message', policy: POLICY, text: adviceNotice(advice) }];
 }
-function verdicts(plan: Plan, root: string, env: NodeJS.ProcessEnv, deps: LaneDeps): Verdict[] {
+function verdicts(plan: Plan, root: string, env: NodeJS.ProcessEnv, deps: LaneDeps, typeCtx: TypeContext): Verdict[] {
     const out: Verdict[] = [];
     if (plan.gate === 'run') {
-        const run = deps.runAction ?? runSelection;
+        const run = deps.runAction ?? ((r: string, a: Selection, e: NodeJS.ProcessEnv) => a.incremental ? checkAfterEdit(r, a, withProjectVenv(r, a, e), typeCtx) : runSelection(r, a, e));
         for (const action of plan.actions) {
             const verdict = run(root, action, env);
             if (verdict)

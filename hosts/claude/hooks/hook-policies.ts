@@ -28,6 +28,7 @@ const PUBLISH = /register_local\.(?:sh|js)/;
 const PYTHON = /\.pyi?$/;
 /** Mirrors the project check selection extensions without loading that module. */
 export const PROJECT_EXTENSIONS = /\.(?:pyi?|[cm]?[jt]sx?|go|rs)$/i;
+const PYTHON_EXTENSIONS = /\.pyi?$/i;
 /** Text a content policy should inspect: parsed new text, or raw added lines when parsing was uncertain. */
 export function inspectedText(event: NormalizedEvent): string {
     if (event.kind === 'shell')
@@ -183,6 +184,9 @@ export const POLICIES: readonly Policy[] = [
         prefilter: (event, env) => {
             if (falsy(env.JSTACK_PROJECT_HOOKS))
                 return false;
+            // Before an edit the lane only takes the type-check snapshot, and only for Python files.
+            if (event.event === 'PreToolUse' && event.kind === 'edit')
+                return event.changes.some(c => PYTHON_EXTENSIONS.test(c.moveTo ?? c.path));
             if (event.event === 'PreToolUse')
                 return shellOnly(event, GIT_COMMIT);
             return event.event === 'PostToolUse' && event.kind === 'edit' && (!!event.uncertain || event.changes.some(c => PROJECT_EXTENSIONS.test(c.moveTo ?? c.path)));

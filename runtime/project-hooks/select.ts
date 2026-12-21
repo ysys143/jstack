@@ -22,6 +22,13 @@ export interface Selection {
   paths: string[];
   /** False when the tool cannot be restricted to paths (package scripts, clippy). */
   pathScoped: boolean;
+  /**
+   * Set for a type checker that is run after an edit although it reads the whole project:
+   * an edit to one module can break callers that were not touched. Its result is compared
+   * with a snapshot taken before the edit instead of being reported whole. Independent of
+   * `pathScoped`; a path-scoped linter and a dependency-aware type checker are different things.
+   */
+  incremental?: 'dependency';
   source: 'project-script' | 'project-config' | 'ecosystem-default';
   /** Run instead when `tool` is absent; the configured rules then stay unchecked and say so. */
   fallback?: { tool: string; argv: string[] };
@@ -37,8 +44,9 @@ export interface SelectOptions {
   formatOptIn?: boolean;
   /**
    * Right after an edit: only checkers that look at the changed files (or their Go packages)
-   * and finish in about a second, measured on real projects. Package scripts, type checkers
-   * and Clippy wait for the commit. No gap is reported; the commit boundary reports them.
+   * and finish in about a second, measured on real projects, plus the project's own Python type
+   * checker marked `incremental` (its cost is bounded at run time). Package scripts and Clippy
+   * wait for the commit. No gap is reported; the commit boundary reports them.
    */
   afterEdit?: boolean;
 }
@@ -106,6 +114,14 @@ const TYPE_CHECKERS: { checker: 'mypy' | 'pyright' | 'ty'; files: string[]; tabl
   { checker: 'pyright', files: ['pyrightconfig.json'], table: /^\s*\[tool\.pyright(\.|\])/m, argv: ['pyright'] },
   { checker: 'ty', files: ['ty.toml'], table: /^\s*\[tool\.ty(\.|\])/m, argv: ['ty', 'check'] },
 ];
+/** The `[tool.mypy]`, `[mypy]` or `mypy.ini` section text, where the project may name its own targets. */
+function mypySection(dir: string, view: ProjectView): string {
+  const ini = (text: string, header: RegExp) => { const m = header.exec(text); if (!m) return ''; const rest = text.slice(m.index + m[0].length); const next = /^\s*\[/m.exec(rest); return next ? rest.slice(0, next.index) : rest; };
+  return [ini(view.read(join(dir, 'pyproject.toml')) ?? '', /^\s*\[tool\.mypy\][^\n]*$/m), ini(view.read(join(dir, 'mypy.ini')) ?? '', /^\s*\[mypy\][^\n]*$/m),
+    ini(view.read(join(dir, '.mypy.ini')) ?? '', /^\s*\[mypy\][^\n]*$/m), ini(view.read(join(dir, 'setup.cfg')) ?? '', /^\s*\[mypy\][^\n]*$/m)].join('\n');
+}
+/** mypy given a path ignores the project's own `files`, `packages` and `modules`: leave the target to the project when it names one. */
+const namesTargets = (section: string) => /^\s*(files|packages|modules)\s*=/m.test(section);
 /** The type checker the project already configures, nearest directory first; run from that directory. */
 export function findTypeChecker(start: string, view: ProjectView): { checker: 'mypy' | 'pyright' | 'ty'; dir: string; argv: string[] } | undefined {
   for (const dir of ancestors(start)) {
@@ -114,7 +130,7 @@ export function findTypeChecker(start: string, view: ProjectView): { checker: 'm
     for (const tc of TYPE_CHECKERS) {
       const configured = tc.files.some(name => view.exists(join(dir, name))) || tc.table.test(pyproject)
         || (tc.checker === 'mypy' && /^\s*\[mypy(\]|-)/m.test(setupCfg));
-      if (configured) return { checker: tc.checker, dir, argv: tc.argv };
+      if (configured) return { checker: tc.checker, dir, argv: tc.checker === 'mypy' && namesTargets(mypySection(dir, view)) ? ['mypy'] : tc.argv };
     }
   }
   return undefined;
@@ -137,23 +153,44 @@ const choosePython: Choose = ({ subproject, paths }, view, options) => {
   const rel = paths.map(p => relativeTo(subproject, p));
   const pyproject = view.read(join(subproject, 'pyproject.toml'));
   const ruffConfig = findRuffConfig(subproject, view);
+  const typed = findTypeChecker(subproject, view);
   const gaps: Gap[] = [];
+  if (options.afterEdit) {
+    // The type checker the project configures does not depend on Ruff being configured.
+    const selections: Omit<Selection, 'id'>[] = [];
+    if (ruffConfig) selections.push({ subproject, language: 'python', checker: 'ruff', kind: 'lint', tool: 'ruff', argv: ['ruff', 'check', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
+    if (typed) selections.push(incrementalTypeCheck(typed, paths));
+    return { selections, gaps: [] };
+  }
   if (pyproject === undefined) gaps.push({ kind: 'missing-manifest', language: 'python', subproject, paths, offer: 'create-pyproject',
     message: `Python subproject '${subproject || '.'}' has no pyproject.toml; offer to create one after examining its Python version, dependencies, and layout` });
   if (!ruffConfig) {
-    if (options.afterEdit) return { selections: [], gaps: [] };
     gaps.push({ kind: 'no-configured-checker', language: 'python', subproject, paths, offer: 'configure-linter',
       message: `no Ruff configuration found for '${subproject || '.'}'; lint result is unknown, not a pass` });
     return { selections: [], gaps };
   }
   const selections: Omit<Selection, 'id'>[] = [{ subproject, language: 'python', checker: 'ruff', kind: 'lint', tool: 'ruff', argv: ['ruff', 'check', '--', ...rel], paths, pathScoped: true, source: 'project-config' }];
-  if (options.afterEdit) return { selections, gaps: [] };
-  const typed = findTypeChecker(subproject, view);
   // Whole project, not the changed files: a type error usually shows up in a caller.
   if (typed) selections.push({ subproject: typed.dir, language: 'python', checker: typed.checker, kind: 'typecheck', tool: typed.argv[0]!, argv: typed.argv, paths, pathScoped: false, source: 'project-config' });
   if (options.formatOptIn) selections.push({ subproject, language: 'python', checker: 'ruff', kind: 'format', tool: 'ruff', argv: ['ruff', 'format', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
   return { selections, gaps };
 };
+
+/**
+ * The checker's own command with output that can be told apart per diagnostic. mypy runs as
+ * its plain command: its incremental cache makes a rerun fast and gives the result of a full
+ * run. The mypy daemon was measured and rejected: after an update it reports a different set
+ * of errors than a full run (it drops "unused type: ignore" errors and adds others in files
+ * that did not change), so a snapshot and a later result would not be comparable.
+ */
+const MYPY_OUTPUT = ['--show-error-codes', '--no-error-summary', '--no-color-output', '--no-pretty'];
+function incrementalTypeCheck(typed: { checker: 'mypy' | 'pyright' | 'ty'; dir: string; argv: string[] }, paths: string[]): Omit<Selection, 'id'> {
+  const target = typed.argv.slice(1);
+  const base = { subproject: typed.dir, language: 'python' as const, checker: typed.checker, kind: 'typecheck' as const, paths, pathScoped: false, incremental: 'dependency' as const, source: 'project-config' as const };
+  if (typed.checker === 'mypy') return { ...base, tool: 'mypy', argv: ['mypy', ...target, ...MYPY_OUTPUT] };
+  if (typed.checker === 'pyright') return { ...base, tool: 'pyright', argv: ['pyright', '--outputjson'] };
+  return { ...base, tool: 'ty', argv: ['ty', 'check', '--output-format', 'concise'] };
+}
 
 const chooseJavaScript: Choose = ({ subproject, paths }, view, options) => {
   const rel = paths.map(p => relativeTo(subproject, p));

@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Added
+
+- In a project where checks are turned on, the Python type checker the project configures
+  (mypy, Pyright or ty) now also runs right after an edit, independently of Ruff. Only the
+  errors that edit added are reported, including errors in callers that were not touched.
+  They are compared with a snapshot taken before the first edit, kept per commit and
+  configuration in `type-checks.json` beside the project decision; an error that only moved,
+  or existed before and came back after an undo, is not reported. A checker that does not
+  finish within 5 s (`JSTACK_TYPECHECK_BUDGET_MS`), is missing, or whose output cannot be read
+  is reported once as unknown, never as a pass, and waits for the commit, which still runs the
+  full check. On three open-source projects (24, 108 and 273 files) the hook reported every
+  new error a full run found and none it did not; edits took 0.07 to 0.5 s with ty, 0.26 to
+  3.9 s with mypy and 1.8 to 33 s with Pyright (too slow beyond small projects). mypy uses its
+  own cache, not its daemon, whose results differ from a full run.
+
+### Changed
+
+- A project whose `mypy` configuration names `files`, `packages` or `modules` is now checked
+  without the `.` path, so the project's own targets apply at the commit as well.
+
 ## 0.0.17 — 2026-12-21
 
 ### Changed

@@ -189,14 +189,17 @@ test('right after an edit only fast checkers on the changed files run; the commi
     planActions({ trigger: 'edit', state, changes: changes.map(relative => ({ relative, op: 'update' as const })), view: view(files) });
   const ids = (plan: ReturnType<typeof planActions>) => plan.actions.map(a => a.id);
 
-  // Python: Ruff on the file now, the configured type checker only at the commit.
+  // Python: Ruff on the file and the configured type checker (compared with its pre-edit snapshot) now.
   const py = { 'pyproject.toml': '[tool.ruff]\n[tool.mypy]\nstrict = true\n', 'a.py': '' };
   const pyEdit = edit(py, ['a.py']);
   assert.equal(pyEdit.gate, 'run');
   assert.equal(pyEdit.afterEdit, true);
   assert.equal(pyEdit.diagnose, false);
-  assert.deepEqual(ids(pyEdit), ['.#ruff#lint']);
+  assert.deepEqual(ids(pyEdit), ['.#ruff#lint', '.#mypy#typecheck']);
   assert.deepEqual(pyEdit.actions[0]!.argv, ['ruff', 'check', '--', 'a.py']);
+  assert.equal(pyEdit.actions[0]!.incremental, undefined);
+  assert.equal(pyEdit.actions[1]!.incremental, 'dependency');
+  assert.equal(pyEdit.actions[1]!.pathScoped, false);
   const pyCommit = planActions({ trigger: 'commit', state, changes: [{ relative: 'a.py', op: 'update' }], view: view(py) });
   assert.deepEqual(ids(pyCommit), ['.#ruff#lint', '.#mypy#typecheck']);
 
@@ -233,4 +236,37 @@ test('the type checker is the one the project configures, nearest directory firs
   assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff }), []);
   // `[tool.mypy-plugins]`-like names and a pyright mention in a comment are not a configuration.
   assert.deepEqual(pick({ 'pkg/pyproject.toml': ruff + '# use [tool.pyright] later\n[tool.mypyc]\n' }), []);
+});
+
+test('right after an edit the project type checker is chosen on its own, without Ruff, and marked incremental', () => {
+  const pick = (files: Record<string, string>, afterEdit = true) =>
+    selectCheckers(['pkg/a.py'], view(files), { afterEdit }).selections.map(s => [s.checker, s.kind, s.argv.join(' '), s.pathScoped, s.incremental ?? '']);
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': '[tool.pyright]\n' }),
+    [['pyright', 'typecheck', 'pyright --outputjson', false, 'dependency']]);
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': '[project]\n', 'pkg/ty.toml': '' }),
+    [['ty', 'typecheck', 'ty check --output-format concise', false, 'dependency']]);
+  const mypy = selectCheckers(['pkg/a.py'], view({ 'pkg/pyproject.toml': '[tool.ruff]\n[tool.mypy]\n' }), { afterEdit: true }).selections;
+  assert.deepEqual(mypy.map(s => s.id), ['pkg#ruff#lint', 'pkg#mypy#typecheck']);
+  assert.equal(mypy[1]!.tool, 'mypy');
+  assert.deepEqual(mypy[1]!.argv.slice(0, 2), ['mypy', '.']);
+  assert.equal(mypy[1]!.fallback, undefined);
+  // Without a configured type checker nothing is selected, and the commit boundary keeps reporting the gap.
+  assert.deepEqual(pick({ 'pkg/pyproject.toml': '[project]\n' }), []);
+  assert.equal(selectCheckers(['pkg/a.py'], view({ 'pkg/pyproject.toml': '[project]\n' })).gaps.length > 0, true);
+  // At the commit the type checker still runs the whole project, never marked incremental.
+  assert.deepEqual(selectCheckers(['pkg/a.py'], view({ 'pkg/pyproject.toml': '[tool.ruff]\n[tool.pyright]\n' })).selections.map(s => s.incremental), [undefined, undefined]);
+});
+
+test('mypy is not given a path when the project configuration names its own targets', () => {
+  const argv = (files: Record<string, string>) => selectCheckers(['a.py'], view(files)).selections.find(s => s.checker === 'mypy')?.argv;
+  const ruff = '[tool.ruff]\n';
+  assert.deepEqual(argv({ 'pyproject.toml': `${ruff}[tool.mypy]\nfiles = ["src"]\n` }), ['mypy']);
+  assert.deepEqual(argv({ 'pyproject.toml': `${ruff}[tool.mypy]\npackages = ["x"]\n` }), ['mypy']);
+  assert.deepEqual(argv({ 'pyproject.toml': `${ruff}[tool.mypy]\nstrict = true\n` }), ['mypy', '.']);
+  assert.deepEqual(argv({ 'pyproject.toml': `${ruff}[tool.mypy]\nstrict = true\n[tool.setuptools]\npackages = ["x"]\n` }), ['mypy', '.']);
+  assert.deepEqual(argv({ 'pyproject.toml': ruff, 'mypy.ini': '[mypy]\nfiles = pkg\n' }), ['mypy']);
+  assert.deepEqual(argv({ 'pyproject.toml': ruff, 'setup.cfg': '[mypy]\nmodules = a, b\n' }), ['mypy']);
+  const edit = selectCheckers(['a.py'], view({ 'pyproject.toml': `${ruff}[tool.mypy]\nfiles = ["src"]\n` }), { afterEdit: true }).selections.find(s => s.incremental)!;
+  assert.equal(edit.argv[0], 'mypy');
+  assert.equal(edit.argv.includes('.'), false);
 });

@@ -962,6 +962,14 @@
       "target": "hooks/hook-project.ts"
     },
     {
+      "source": "hosts/claude/hooks/hook-typecheck.test.ts",
+      "target": "hooks/hook-typecheck.test.ts"
+    },
+    {
+      "source": "hosts/claude/hooks/hook-typecheck.ts",
+      "target": "hooks/hook-typecheck.ts"
+    },
+    {
       "source": "hosts/claude/hooks/hooks-contracts.test.ts",
       "target": "hooks/hooks-contracts.test.ts"
     },
@@ -1396,6 +1404,14 @@
     {
       "source": "runtime/project-hooks/state.ts",
       "target": "runtime/project-hooks/state.ts"
+    },
+    {
+      "source": "runtime/project-hooks/typediff.test.ts",
+      "target": "runtime/project-hooks/typediff.test.ts"
+    },
+    {
+      "source": "runtime/project-hooks/typediff.ts",
+      "target": "runtime/project-hooks/typediff.ts"
     },
     {
       "source": "runtime/project-hooks/view.ts",
