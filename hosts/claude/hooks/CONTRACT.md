@@ -1065,12 +1065,14 @@ This is static schema evidence, not an observed trusted-hook execution.
 | `ruff_check_before_commit` | block, auto-format, restage | only with `JSTACK_HOOK_LEGACY_RUFF=1`; the project lane owns commit checks |
 
 The project lane (`runtime/project-hooks`) runs only on `git commit` (PreToolUse)
-or on edits to Python, JavaScript/TypeScript, Go, or Rust paths (PostToolUse). In a
-configured project an edit runs at once only the checkers that take the changed files:
-Ruff, Biome or ESLint on the files (even where a `scripts.lint` exists) and `go vet` or
-golangci-lint on the changed Go packages. Their findings are additionalContext
-diagnostics; a missing tool or a timeout is `[UNKNOWN]`, never a pass. Each such run
-appends one line (time, duration, checker ids, pass/fail/error, no paths or output) to
+or on edits to Python, JavaScript/TypeScript, Go, or Rust paths (PostToolUse); a Python
+edit also reaches it before the edit (PreToolUse), where it only takes a type-check
+snapshot (below) and never blocks. In a configured project an edit runs at once the
+checkers that take the changed files: Ruff, Biome or ESLint on the files (even where a
+`scripts.lint` exists) and `go vet` or golangci-lint on the changed Go packages. Their
+findings are additionalContext diagnostics; a missing tool or a timeout is `[UNKNOWN]`,
+never a pass. Each such run appends one line (time, phase, duration, checker ids,
+pass/fail/error, per type checker the outcome and time; no paths or output) to
 `edit-checks.jsonl` beside the decision state, kept under 256 KiB. The commit runs the
 full selection, including package lint and typecheck scripts, the Python type checker
 the project configures (mypy, Pyright or ty, nearest directory first, one only) and
@@ -1081,6 +1083,34 @@ never asks for or records a decision, installs a tool, formats files, or creates
 `.jstack/`. An undecided project is off: the lane runs no checker and, apart from
 the recommendation below, stays quiet unless the state file is damaged.
 `JSTACK_PROJECT_HOOKS=0` disables the lane, including the recommendation.
+
+**Type check after an edit** (`hook-typecheck.js`, `runtime/project-hooks/typediff.js`).
+The type checker the project configures is also run after a Python edit, independently
+of whether Ruff is configured. It reads the whole project, because an edit to one module
+can break callers that were not touched, so it is selected as `incremental: dependency`,
+a property separate from `pathScoped`, and its result is compared with a snapshot instead
+of being reported whole. The snapshot is taken before the first edit (PreToolUse) and kept
+in `type-checks.json` beside the decision state, per selection, for the current `HEAD`,
+the configuration and lock files, the checker binary and its command. A commit, a
+configuration change or another checker binary starts a new one. A diagnostic is identified
+by file, rule and message with line numbers removed and is counted: an error that only moved
+is not new, two equal errors are two, a file moved by the edit keeps its errors, and the
+snapshot never shrinks, so an error that existed before the edit is not new when an undo
+brings it back. Only errors beyond the snapshot are reported (a deny diagnostic, at most 10
+shown, with the count). Nothing is a pass unless the checker finished and its output was
+read: no snapshot (the result is recorded as the baseline and said to be unable to tell old
+from new errors), a checker over the budget, a missing tool, an unreadable or fatal
+output (`mypy` exit 2, for example) and edited files that changed while the checker ran
+are all `[UNKNOWN]`. A checker that outran the budget, or whose output cannot be read, is
+told once and then left alone for 24 hours or until `HEAD`, configuration or tool changes;
+the commit still runs the full check and stays the authority. The per-edit budget is 5 s
+(`JSTACK_TYPECHECK_BUDGET_MS`, at least 500); the snapshot may take four times that, once,
+and a checker whose snapshot run already exceeds the per-edit budget is not run after edits.
+mypy runs as its plain command with its own cache, without a path when the project's
+`[tool.mypy]`, `mypy.ini` or `setup.cfg` names `files`, `packages` or `modules`; the mypy
+daemon is not used because its result after an update differs from a full run. Pyright and
+ty run as their full commands. The snapshot holds diagnostic messages and stays under
+`.git`; the log holds none.
 
 **Lint recommendation** (`runtime/project-hooks/advice.js`). In a Git project that
 is undecided or configured, a changed or staged file whose language has no project

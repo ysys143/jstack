@@ -275,12 +275,12 @@ test('after an edit in a configured project the fast check runs, is logged, and 
         const event: NormalizedEvent = { host: 'claude', event: 'PostToolUse', toolName: 'Edit', kind: 'edit', changes: [{ path: join(root, 'a.py'), relative: 'a.py', op: 'update' }], cwd: root, raw: { session_id: 's' } };
         const ran: string[] = [];
         const failed = await runProjectLane(event, { ...process.env }, { runAction: (_root, action) => { ran.push(action.id); return { action: 'deny', policy: 'project', text: 'F401 unused' }; } });
-        assert.deepEqual(ran, ['.#ruff#lint']);
+        assert.deepEqual(ran, ['.#ruff#lint', '.#pyright#typecheck']);
         assert.ok(failed.some(v => v.action === 'deny' && v.text === 'F401 unused'));
         assert.equal(readState(location).state.diagnostic, undefined);
         await runProjectLane(event, { ...process.env }, { runAction: () => ({ action: 'unknown', policy: 'project', text: 'ruff is not available' }) });
         const log = readFileSync(join(dirname(location.file), 'edit-checks.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
-        assert.deepEqual(log.map(row => [row.checkers, row.status]), [[['.#ruff#lint'], 'fail'], [['.#ruff#lint'], 'error']]);
+        assert.deepEqual(log.map(row => [row.checkers, row.status]), [[['.#ruff#lint', '.#pyright#typecheck'], 'fail'], [['.#ruff#lint', '.#pyright#typecheck'], 'error']]);
         assert.ok(log.every(row => typeof row.ms === 'number' && !JSON.stringify(row).includes('a.py')));
     }
     finally { rmSync(root, { recursive: true, force: true }); }

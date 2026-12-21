@@ -4,3 +4,4 @@ export * from './fingerprint.js';
 export * from './select.js';
 export * from './plan.js';
 export * from './view.js';
+export * from './typediff.js';
