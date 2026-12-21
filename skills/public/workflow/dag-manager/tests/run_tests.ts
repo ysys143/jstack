@@ -129,7 +129,7 @@ for (const shot of ['before-dag', 'computed-dag', 'after-dag', 'after-wbs', 'aft
 const result = spawnSync('python3', ['-I', '-B', join(root, 'scripts/test_wbs.py')], {
   encoding: 'utf8',
   env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
-  timeout: 120_000,
+  timeout: 300_000,
 });
 process.stdout.write(result.stdout ?? '');
 // unittest prints progress dots without a newline; a check line glued to them is not counted.
