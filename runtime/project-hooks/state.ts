@@ -49,8 +49,27 @@ export interface HookState {
   advice?: { off: boolean; host: Host; recordedAt: string; messageRef: string };
   observed: { host: Host; jstackVersion: string };
   diagnostic?: Diagnostic; updatedAt: string;
+  /**
+   * Digest of the repository's `.jstack/project.json` the user approved with `configured`.
+   * Declared checks run only while the current file has this digest.
+   */
+  projectConfig?: { digest: string };
 }
-export interface StateLocation { kind: 'git' | 'directory'; key: string; file: string; root: string; }
+/**
+ * `git` is the worktree's own Git directory; `git-repository` is the clone's common Git
+ * directory, which linked worktrees share and inherit from when they have no decision of
+ * their own; `directory` is the user-local cache for non-Git workspaces.
+ */
+export interface StateLocation { kind: 'git' | 'git-repository' | 'directory'; key: string; file: string; root: string; }
+/** Where the decision in force came from. */
+export type DecisionSource = 'worktree' | 'repository' | 'none';
+export interface EffectiveState {
+  /** The worktree's own state: diagnostics, logs and advice are kept here. */
+  location: StateLocation; read: ReadResult;
+  /** The decision in force: the worktree's own, else the repository scope's, else undecided. */
+  effective: ReadResult; source: DecisionSource;
+  repository?: { location: StateLocation; read: ReadResult };
+}
 export type ReadStatus = 'missing' | 'ok' | 'malformed' | 'incompatible';
 export interface ReadResult { state: HookState; status: ReadStatus; explanation?: string; }
 export class StateConflict extends StateError {
@@ -65,6 +84,7 @@ const HISTORY_LIMIT = 20;
 const sha = (value: string) => createHash('sha256').update(value).digest('hex');
 const isoNow = (now?: number) => new Date(now ?? Date.now()).toISOString();
 
+const SHA256 = /^[0-9a-f]{64}$/;
 /** User-local cache root for non-Git workspaces. Distinct from `~/.jstack` profiles and task records. */
 export function defaultStateHome(env: NodeJS.ProcessEnv = process.env, home = os.homedir()): string {
   if (env.XDG_STATE_HOME && path.isAbsolute(env.XDG_STATE_HOME)) return path.join(env.XDG_STATE_HOME, 'jstack', 'project-hooks');
@@ -96,6 +116,39 @@ export function resolveStateLocation(cwd = process.cwd(), options: { stateHome?:
   // directory does not carry consent to a different location.
   const key = sha(`directory:${real}`);
   return { kind: 'directory', key, file: path.join(canonicalStateHome(options.stateHome ?? defaultStateHome()), key, 'hook-state.json'), root: real };
+}
+
+/**
+ * The clone's common Git directory, shared by its linked worktrees. A decision recorded here
+ * applies to every worktree of this clone that has no decision of its own. It is still local
+ * to this clone on this machine: a new clone or machine decides independently. The file name
+ * differs from the worktree state so a main worktree (whose Git directory is the common
+ * directory) keeps both decisions apart. Undefined outside Git.
+ */
+export function resolveRepositoryLocation(cwd = process.cwd()): StateLocation | undefined {
+  const real = fs.realpathSync(cwd);
+  const git = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'], { cwd: real, encoding: 'utf8', timeout: 5000, windowsHide: true });
+  const lines = git.status === 0 ? git.stdout.split(/\r?\n/).filter(Boolean) : [];
+  if (lines.length !== 2) return undefined;
+  const common = fs.realpathSync(lines[0]!); const root = fs.realpathSync(lines[1]!);
+  return { kind: 'git-repository', key: sha(`git-repository:${common}`), file: path.join(common, 'jstack', 'hook-state.repository.json'), root };
+}
+
+/**
+ * The decision in force for a worktree. Its own explicit decision wins. A worktree with no
+ * decision (missing, or reopened to undecided) inherits the repository scope's explicit
+ * decision. Damaged worktree state is never overridden: it stays undecided with its note.
+ */
+export function effectiveState(location: StateLocation, read: ReadResult, repositoryLocation?: StateLocation): EffectiveState {
+  const own: EffectiveState = { location, read, effective: read, source: read.status === 'ok' && read.state.decision !== 'undecided' ? 'worktree' : 'none' };
+  if (own.source === 'worktree' || (read.status !== 'ok' && read.status !== 'missing') || !repositoryLocation || repositoryLocation.file === location.file) return own;
+  const repoRead = readState(repositoryLocation);
+  const repository = { location: repositoryLocation, read: repoRead };
+  if (repoRead.status === 'ok' && repoRead.state.decision !== 'undecided')
+    return { ...own, repository, source: 'repository', effective: { state: repoRead.state, status: 'ok', explanation: 'decision inherited from the repository scope; choose in this worktree to override it' } };
+  if (repoRead.status === 'malformed' || repoRead.status === 'incompatible')
+    return { ...own, repository, effective: { ...read, explanation: `repository-scope ${repoRead.explanation}` } };
+  return { ...own, repository };
 }
 
 export function initialState(location: StateLocation, observed: HookState['observed'] = { host: 'unknown', jstackVersion: 'unknown' }, now?: number): HookState {
@@ -147,6 +200,8 @@ function parseState(raw: string, location: StateLocation): ReadResult | HookStat
   if (advice !== undefined && !(isObject(advice) && typeof advice.off === 'boolean' && HOSTS.includes(advice.host as Host) && isIso(advice.recordedAt) && shortText(advice.messageRef, 200))) return bad('has an invalid advice setting');
   if (!isObject(data.observed) || !HOSTS.includes(data.observed.host as Host) || typeof data.observed.jstackVersion !== 'string') return bad('has invalid observed metadata');
   if (data.diagnostic !== undefined && !validDiagnostic(data.diagnostic)) return bad('has an invalid diagnostic');
+  const project = data.projectConfig;
+  if (project !== undefined && !(isObject(project) && typeof project.digest === 'string' && SHA256.test(project.digest) && data.decision === 'configured')) return bad('has an invalid project configuration approval');
   if (!isIso(data.updatedAt)) return bad('has an invalid timestamp');
   return data as unknown as HookState;
 }
@@ -184,7 +239,11 @@ function update(location: StateLocation, expectedRevision: number, mutate: (curr
   });
 }
 
-export interface RecordDecisionInput { approval: Approval; expectedRevision: number; observed?: HookState['observed']; now?: number; }
+export interface RecordDecisionInput {
+  approval: Approval; expectedRevision: number; observed?: HookState['observed']; now?: number;
+  /** Digest of the `.jstack/project.json` content the user approved with `configured`, when the file exists. */
+  projectConfigDigest?: string;
+}
 /**
  * Record the user's actual answer. Only a user-invoked command path may call this;
  * hooks never ask and never record. Replaces malformed state only because the
@@ -196,8 +255,11 @@ export function recordDecision(location: StateLocation, input: RecordDecisionInp
   return update(location, input.expectedRevision, current => {
     const base = current.status === 'ok' ? current.state : initialState(location);
     const { messageRef: _m, answerSha256: _a, ...summary } = input.approval;
+    if (input.projectConfigDigest !== undefined && !SHA256.test(input.projectConfigDigest)) throw new StateError('project configuration digest must be a SHA-256 hex digest');
+    const { projectConfig: _p, ...rest } = base;
+    const approved = input.approval.choice === 'configured' && input.projectConfigDigest ? { projectConfig: { digest: input.projectConfigDigest } } : {};
     return {
-      ...base, decision: input.approval.choice, approval: input.approval, pending: undefined,
+      ...rest, ...approved, decision: input.approval.choice, approval: input.approval, pending: undefined,
       history: [...base.history, summary].slice(-HISTORY_LIMIT),
       observed: input.observed ?? base.observed, updatedAt: isoNow(input.now),
     };
@@ -210,7 +272,7 @@ export function reopenDecision(location: StateLocation, input: { provenance: Pro
   if (!PROVENANCE.includes(input.provenance)) throw new StateError('reopening requires an explicit provenance');
   if (!shortText(input.messageRef, 200)) throw new StateError('reopening needs a messageRef naming the user command invocation');
   return update(location, input.expectedRevision, current => {
-    const { approval: _approval, ...rest } = current.state;
+    const { approval: _approval, projectConfig: _project, ...rest } = current.state;
     return { ...rest, decision: 'undecided', pending: undefined, updatedAt: isoNow(input.now) };
   }, { replaceInvalid: true });
 }

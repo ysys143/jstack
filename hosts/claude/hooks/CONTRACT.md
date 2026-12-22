@@ -1077,7 +1077,27 @@ pass/fail/error, per type checker the outcome and time; no paths or output) to
 full selection, including package lint and typecheck scripts, the Python type checker
 the project configures (mypy, Pyright or ty, nearest directory first, one only) and
 Clippy. Python tools are looked up in the subproject's and its parents' `.venv` before
-PATH. It sets `JSTACK_HOOK_CONTEXT=1`, reads decision state, and records a diagnostic
+PATH; a missing tool's `[UNKNOWN]` names the usual fix (the `.venv`, `node_modules`).
+
+The decision in force is the worktree's own; a worktree without one (missing, or reopened
+to undecided) follows the clone's repository-scope decision in the common Git directory
+(`jstack/hook-state.repository.json`), which only `choose --scope repository` writes.
+Damaged worktree state is not overridden. The inheritance is reported by `status`, not as a
+verdict; diagnostics, logs and advice stay in the worktree's own state.
+
+An approved `.jstack/project.json` (schema 1) declares project commands as `checks`, each
+with `run` (argv, no shell, an optional `{files}` element replaced by the matched files
+relative to `cwd`), root-relative `paths` globs and `on` (`edit`, `commit`). A declared
+check is selected only when a changed path matches its globs, after an edit when `edit` is
+listed and at a commit when `commit` is; a path a declared check of that phase covers is not
+reported as a missing manifest. Declared checks run only while the file's SHA-256 equals the
+digest recorded when the user chose `configured`; otherwise each reports `[UNKNOWN]` and does
+not run. An invalid file runs nothing and is reported. The file's `timeoutSeconds` (default
+60, per check override) bounds every selected checker, and `unavailable: deny` turns a
+missing tool or a timeout from `[UNKNOWN]` into a deny; the default stays `unknown`. A declared
+command may name its executable by path; `.venv` lookup applies to it as to Python tools.
+
+It sets `JSTACK_HOOK_CONTEXT=1`, reads decision state, and records a diagnostic
 at the commit only; it
 never asks for or records a decision, installs a tool, formats files, or creates
 `.jstack/`. An undecided project is off: the lane runs no checker and, apart from

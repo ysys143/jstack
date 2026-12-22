@@ -958,6 +958,10 @@
       "target": "hooks/hook-policies.ts"
     },
     {
+      "source": "hosts/claude/hooks/hook-project-declared.test.ts",
+      "target": "hooks/hook-project-declared.test.ts"
+    },
+    {
       "source": "hosts/claude/hooks/hook-project.ts",
       "target": "hooks/hook-project.ts"
     },
@@ -1382,6 +1386,10 @@
       "target": "runtime/project-hooks/decision_cli.ts"
     },
     {
+      "source": "runtime/project-hooks/exec.ts",
+      "target": "runtime/project-hooks/exec.ts"
+    },
+    {
       "source": "runtime/project-hooks/fingerprint.ts",
       "target": "runtime/project-hooks/fingerprint.ts"
     },
@@ -1394,8 +1402,20 @@
       "target": "runtime/project-hooks/plan.ts"
     },
     {
+      "source": "runtime/project-hooks/project_config.test.ts",
+      "target": "runtime/project-hooks/project_config.test.ts"
+    },
+    {
+      "source": "runtime/project-hooks/project_config.ts",
+      "target": "runtime/project-hooks/project_config.ts"
+    },
+    {
       "source": "runtime/project-hooks/recommend.ts",
       "target": "runtime/project-hooks/recommend.ts"
+    },
+    {
+      "source": "runtime/project-hooks/scope.test.ts",
+      "target": "runtime/project-hooks/scope.test.ts"
     },
     {
       "source": "runtime/project-hooks/select.ts",

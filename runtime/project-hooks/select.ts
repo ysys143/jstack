@@ -2,7 +2,11 @@
  * Pure checker selection from changed paths and the nearest owning subproject.
  * Configuration existence alone never selects a language: only changed files do.
  * All paths are root-relative with forward slashes; the view is injected.
+ * Checks declared in an approved `.jstack/project.json` are selected the same way: only
+ * when a changed path matches the check's own globs.
  */
+import { posix } from 'node:path';
+import { FILES_PLACEHOLDER, PROJECT_CONFIG_PATH, coveredBy, readProjectConfig, type DeclaredCheck, type ProjectConfig, type UnavailablePolicy } from './project_config.js';
 
 export interface ProjectView {
   exists(relative: string): boolean;
@@ -10,11 +14,13 @@ export interface ProjectView {
   read(relative: string): string | undefined;
 }
 export type Language = 'python' | 'javascript' | 'go' | 'rust';
-export type CheckerId = 'ruff' | 'eslint' | 'biome' | 'package-script' | 'go-vet' | 'golangci-lint' | 'clippy' | 'mypy' | 'pyright' | 'ty';
+/** A declared project check is not tied to one language. */
+export type SelectionLanguage = Language | 'project';
+export type CheckerId = 'ruff' | 'eslint' | 'biome' | 'package-script' | 'go-vet' | 'golangci-lint' | 'clippy' | 'mypy' | 'pyright' | 'ty' | 'declared';
 export type ActionKind = 'lint' | 'format' | 'typecheck' | 'test';
 export interface Selection {
   /** Stable key `<subproject>#<checker>#<kind>` used for batching and deduplication. */
-  id: string; subproject: string; language: Language; checker: CheckerId; kind: ActionKind;
+  id: string; subproject: string; language: SelectionLanguage; checker: CheckerId; kind: ActionKind;
   /** Executable the dispatcher must find before running; absence is an unknown result. */
   tool: string;
   /** Command with argv semantics (no shell), run with cwd = subproject. Paths are subproject-relative. */
@@ -29,11 +35,17 @@ export interface Selection {
    * `pathScoped`; a path-scoped linter and a dependency-aware type checker are different things.
    */
   incremental?: 'dependency';
-  source: 'project-script' | 'project-config' | 'ecosystem-default';
+  source: 'project-script' | 'project-config' | 'ecosystem-default' | 'project-declared';
   /** Run instead when `tool` is absent; the configured rules then stay unchecked and say so. */
   fallback?: { tool: string; argv: string[] };
+  /** From `.jstack/project.json`: how long the command may run before its result is judged. */
+  timeoutMs?: number;
+  /** From `.jstack/project.json`: whether a missing tool or a timeout blocks (`deny`) or stays unknown. */
+  unavailable?: UnavailablePolicy;
+  /** A declared check runs only while the configuration digest matches the user's approval. */
+  declared?: { id: string; digest: string };
 }
-export type GapKind = 'missing-manifest' | 'no-configured-checker' | 'standalone-script' | 'uncertain-path';
+export type GapKind = 'missing-manifest' | 'no-configured-checker' | 'standalone-script' | 'uncertain-path' | 'invalid-project-config';
 export interface Gap {
   kind: GapKind; language?: Language; subproject?: string; paths: string[]; message: string;
   /** A proposal that needs separate user authorization before any file is created. */
@@ -75,7 +87,8 @@ const extname = (rel: string) => { const base = rel.slice(rel.lastIndexOf('/') +
 function ancestors(dir: string): string[] {
   const out = [dir]; while (dir) { dir = dirname(dir); out.push(dir); } return out;
 }
-const relativeTo = (sub: string, rel: string) => (sub ? rel.slice(sub.length + 1) : rel);
+/** Path of a root-relative file as seen from a subproject directory; may climb out of it. */
+const relativeTo = (sub: string, rel: string) => (sub ? posix.relative(sub, rel) : rel);
 
 /** Normalize a root-relative path; undefined when it is absolute, escapes, or is unclear. */
 export function normalizeRelative(input: string): string | undefined {
@@ -249,6 +262,9 @@ function orphanGap(language: Language, paths: string[], view: ProjectView): Gap 
 
 export function selectCheckers(changedPaths: readonly string[], view: ProjectView, options: SelectOptions = {}): SelectionResult {
   const groups = new Map<string, Group>(); const orphans = new Map<Language, string[]>();
+  const project = readProjectConfig(view);
+  const phase = options.afterEdit ? 'edit' : 'commit';
+  const declaredFor = project.status === 'ok' ? project.config.checks.filter(c => c.on.includes(phase)) : [];
   const gaps: Gap[] = []; const ignored: string[] = []; const uncertain: string[] = [];
   for (const input of changedPaths) {
     const rel = normalizeRelative(input);
@@ -270,8 +286,38 @@ export function selectCheckers(changedPaths: readonly string[], view: ProjectVie
     for (const s of chosen.selections) selections.push({ ...s, id: `${s.subproject || '.'}#${s.checker}#${s.kind}` });
     gaps.push(...chosen.gaps);
   }
-  for (const [language, paths] of orphans) gaps.push(orphanGap(language, paths.sort(), view));
+  // A path a declared check of this phase covers is checked by the project's own command.
+  for (const [language, paths] of orphans) {
+    const left = paths.filter(p => !declaredFor.some(check => coveredBy(check, p)));
+    if (left.length) gaps.push(orphanGap(language, left.sort(), view));
+  }
+  if (project.status === 'invalid' && changedPaths.length)
+    gaps.push({ kind: 'invalid-project-config', paths: [PROJECT_CONFIG_PATH],
+      message: `${PROJECT_CONFIG_PATH} ${project.error}; its declared checks did not run and their result is unknown` });
+  if (project.status === 'ok') {
+    selections.push(...declaredSelections(declaredFor, changedPaths, project.config, project.digest));
+    for (const s of selections) applyPolicy(s, project.config);
+  }
   return { selections, gaps, ignored: ignored.sort() };
+}
+
+/** Expand `{files}` into the matched files, relative to the check's working directory. */
+function declaredSelections(checks: readonly DeclaredCheck[], changedPaths: readonly string[], config: ProjectConfig, digest: string): Selection[] {
+  const normalized = [...new Set(changedPaths.map(normalizeRelative).filter((p): p is string => p !== undefined))].sort();
+  const out: Selection[] = [];
+  for (const check of checks) {
+    const paths = normalized.filter(p => coveredBy(check, p));
+    if (!paths.length) continue;
+    const argv = check.run.flatMap(a => (a === FILES_PLACEHOLDER ? paths.map(p => relativeTo(check.cwd, p)) : [a]));
+    out.push({ id: `${check.cwd || '.'}#declared:${check.id}#lint`, subproject: check.cwd, language: 'project', checker: 'declared', kind: 'lint',
+      tool: check.run[0]!, argv, paths, pathScoped: check.run.includes(FILES_PLACEHOLDER), source: 'project-declared',
+      timeoutMs: (check.timeoutSeconds ?? config.timeoutSeconds) * 1000, declared: { id: check.id, digest } });
+  }
+  return out;
+}
+function applyPolicy(selection: Selection, config: ProjectConfig): void {
+  selection.timeoutMs ??= config.timeoutSeconds * 1000;
+  selection.unavailable = config.unavailable;
 }
 
 /** Root-relative configuration and lock paths relevant to the selected subprojects, for fingerprinting. */
@@ -281,5 +327,6 @@ export function relevantConfigPaths(result: SelectionResult, view: ProjectView):
   const out = new Set<string>();
   const subs = new Set([...result.selections.map(s => s.subproject), ...result.gaps.flatMap(g => (g.subproject !== undefined ? [g.subproject] : []))]);
   for (const sub of subs) for (const dir of ancestors(sub)) for (const name of names) if (view.exists(join(dir, name))) out.add(join(dir, name));
+  if (view.exists(PROJECT_CONFIG_PATH)) out.add(PROJECT_CONFIG_PATH);
   return [...out].sort();
 }
