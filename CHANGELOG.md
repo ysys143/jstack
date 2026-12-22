@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.19 — 2026-12-22
+
 ### Added
 
 - Project checks can be turned on for every worktree of a clone with

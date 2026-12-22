@@ -1,7 +1,7 @@
 {
   "name": "jstack",
   "description": "A shared Claude Code, Codex, and Antigravity CLI plugin for development, research, and document work.",
-  "version": "0.0.18",
+  "version": "0.0.19",
   "author": {
     "name": "Jaesol Shin"
   },
