@@ -2,6 +2,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { check_body_deletion, check_contract_coverage, check_no_constant_assertions, check_skill_body, check_total, split_frontmatter, type Result } from '../../../../_suite_lib.js';
 import { countDiagnostics, main, newDiagnostics, parseDiagnostics, parseExceptions, pythonSuppressions, scanSuppressions, scriptSuppressions } from '../scripts/type_ratchet.js';
@@ -116,18 +117,41 @@ check('Ratchet: tsc, ESLint and Ruff outputs parse to root-relative diagnostics'
 const work = mkdtempSync(join(tmpdir(), 'type-adoption-'));
 try {
   writeFileSync(join(work, 'empty.json'), '');
-  const write = process.stderr.write.bind(process.stderr);
-  process.stderr.write = () => true;
-  let code: number;
-  try { code = main(['measure', '--tool', 'mypy', '--input', join(work, 'empty.json'), '--output', join(work, 'base.json')]); } finally { process.stderr.write = write; }
+  const quiet = (args: string[]): number => {
+    const err = process.stderr.write, out = process.stdout.write;
+    process.stderr.write = () => true; process.stdout.write = () => true;
+    try { return main(args); } finally { process.stderr.write = err; process.stdout.write = out; }
+  };
+  const code = quiet(['measure', '--tool', 'mypy', '--input', join(work, 'empty.json'), '--output', join(work, 'base.json')]);
   check('Ratchet: an empty measurement is refused', code === 2 && !existsSync(join(work, 'base.json')));
+  const baseline = join(work, 'baseline.json');
+  const ratchet = (tool: string, text: string, status?: number, command = 'compare') => {
+    writeFileSync(baseline, JSON.stringify({ schemaVersion: 1, tool, total: 0, counts: {} }));
+    writeFileSync(join(work, 'out.txt'), text);
+    return quiet([command, '--tool', tool, '--input', join(work, 'out.txt'), ...(command === 'compare' ? ['--baseline', baseline] : ['--output', join(work, 'new.json')]), ...(status === undefined ? [] : ['--exit-code', String(status)])]);
+  };
+  const crash = 'Traceback (most recent call last):\nRuntimeError: boom\n';
+  check('Ratchet: compare refuses an empty output of every tool', ['mypy', 'ruff', 'tsc', 'eslint'].every(tool => ratchet(tool, '') === 2));
+  check('Ratchet: crash text is not a zero', ['compare', 'measure'].every(command => ['mypy', 'tsc'].every(tool => ratchet(tool, crash, undefined, command) === 2 && ratchet(tool, crash, 1, command) === 2)));
+  check('Ratchet: an exit status of an unfinished run is refused', ratchet('mypy', 'a.py:1: error: Bad  [misc]\n', 2) === 2 && ratchet('eslint', '[]', 2) === 2 && ratchet('ruff', '[]', 2) === 2);
+  check('Ratchet: a clean mypy or tsc run with exit status 0 is a zero', ['compare', 'measure'].every(command => ['mypy', 'tsc'].every(tool => ratchet(tool, '\n', 0, command) === 0)));
+  check('Ratchet: an empty JSON list is a finished clean run', ratchet('ruff', '[]') === 0 && ratchet('eslint', '[]') === 0);
+  check('Ratchet: a tsc configuration error is not a measurement', ratchet('tsc', "error TS5058: The specified path does not exist: 'x'.\n", 1) === 2);
+  check('Ratchet: a new error still fails compare', ratchet('mypy', 'a.py:1: error: Bad  [misc]\n', 1) === 1);
+  spawnSync('git', ['init', '-q'], { cwd: work });
+  writeFileSync(join(work, 'gone.py'), 'x = 1\n'); writeFileSync(join(work, 'kept.py'), 'x = 1\n');
+  spawnSync('git', ['add', 'gone.py', 'kept.py'], { cwd: work });
+  rmSync(join(work, 'gone.py'));
+  check('Ratchet: a tracked file deleted in the working tree does not stop the scan', quiet(['suppressions', '--root', work]) === 0);
+  writeFileSync(join(work, 'kept.py'), 'x = 1  # type: ignore\n');
+  check('Ratchet: the remaining files are still scanned', quiet(['suppressions', '--root', work]) === 1);
 } finally { rmSync(work, { recursive: true, force: true }); }
 
 check_skill_body(check, ROOT, { needles: ['## 1. Diagnose before you change anything', '## 3. Ratchet: no new errors, then zero', '## 6. Hand enforcement to the hooks and CI', 'type_ratchet.js'], floor: 1, semantic: true });
 check_contract_coverage(check, SUITE_FILE, ROOT, { per_file: { 'SKILL.md': 42, 'references/mutation-catalog.md': 9, 'references/measurement-pitfalls.md': 8, 'references/boundary-contracts.md': 6 } });
 check_body_deletion(check, SUITE_FILE, ROOT, { minimum: 42 });
 check_no_constant_assertions(check, SUITE_FILE);
-check_total(check, results, 106);
+check_total(check, results, 115);
 const passed = results.filter(([, ok]) => ok).length;
 console.log(`\n${passed}/${results.length} 통과`);
 process.exitCode = passed === results.length ? 0 : 1;

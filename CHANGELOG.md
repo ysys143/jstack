@@ -11,9 +11,11 @@
   ecosystem checkers: each names its argv (with an optional `{files}`), the globs that select
   it and whether it runs after an edit, at a commit, or both. A path such a check covers is no
   longer reported as a missing manifest. `configured` approves the file's current content;
-  after a change its declared checks report unknown until it is approved again.
+  after a change its declared checks do not run until it is approved again. A commit after
+  the approved file was changed, broken or deleted says so and names the approved checks.
 - `.jstack/project.json` can set `unavailable: deny`, so a missing checker or a timeout blocks
-  the commit instead of staying unknown, and `timeoutSeconds` (default 60) for every check.
+  the commit instead of staying unknown. An approved `deny` cannot be relaxed by editing the
+  file: the commit is blocked until the new content is approved. It also sets `timeoutSeconds` (default 60) for every check.
 - `status --checks` lists what runs after an edit and at a commit for the tracked files,
   whether each checker can be found, and the remaining gaps. It runs no checker.
 - The lint setup guide covers strict type checkers (mypy `strict` and `disallow_any_*`,
@@ -24,12 +26,20 @@
   baseline, ratchet it to zero without changing behavior, generate boundary contracts, prove
   each check with a mutation, then hand enforcement to project checks and CI. It ships
   starter configurations for mypy, Ruff, typed ESLint and `.jstack/project.json`, and
-  `type_ratchet.js`, which fails when suppressions or type errors grow.
+  `type_ratchet.js`, which fails when suppressions or type errors grow and refuses the output
+  of a checker that did not finish (`--exit-code` tells a clean run from a crash).
 
 ### Changed
 
 - A missing checker's unknown result now names the usual fix (the project's `.venv`, the
   subproject's `node_modules`). A declared command may name its executable by path.
+
+### Fixed
+
+- Biome no longer reports a failure for a changed file that the project's Biome configuration
+  ignores.
+- On Windows, an edited file named through a short 8.3 path is recognized as part of the
+  project, so the checks after an edit run for it.
 
 ## 0.0.18 — 2026-12-21
 

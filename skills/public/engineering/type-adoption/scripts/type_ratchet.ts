@@ -196,6 +196,26 @@ export function scanSuppressions(files: { path: string; source: string }[], exce
 const withoutLines = (message: string) => message.replace(/\bline \d+\b/gi, 'line N').replace(/\s+/g, ' ').trim();
 const rel = (root: string, file: string) => (isAbsolute(file) ? relative(root, file) : file).split('\\').join('/');
 
+/** Exit statuses that mean the checker finished, with or without findings. */
+const FINISHED: Record<Tool, readonly number[]> = { mypy: [0, 1], ruff: [0, 1], tsc: [0, 1, 2], eslint: [0, 1] };
+/**
+ * Read a checker's output only when it is evidence of a finished run. An empty output, or text
+ * without one diagnostic, looks the same for a clean project and for a crash; only the checker's
+ * own exit status tells them apart. Throws when the run cannot be told from a failed one.
+ */
+export function measuredDiagnostics(tool: Tool, output: string, root: string, exitCode?: number): Diagnostic[] {
+  if (exitCode !== undefined && !FINISHED[tool].includes(exitCode)) throw new Error(`${tool} exited ${exitCode}: it did not finish, so its output is not a measurement`);
+  if (tool === 'tsc' && /^error TS\d+:/m.test(output)) throw new Error('tsc reported an error without a file (a configuration problem); its output is not a measurement');
+  if (!output.trim()) {
+    if (exitCode === 0 && (tool === 'mypy' || tool === 'tsc')) return [];
+    throw new Error('the checker output is empty; an empty measurement is not a zero. Pass the checker\'s own exit status with --exit-code');
+  }
+  const diagnostics = parseDiagnostics(tool, output, root);
+  if (!diagnostics.length && (tool === 'mypy' || tool === 'tsc') && exitCode !== 0 && !(exitCode === undefined && tool === 'mypy' && /^Success: no issues found/m.test(output)))
+    throw new Error(`the ${tool} output has text but no diagnostic, so a clean run cannot be told from a failed one. Pass the checker's own exit status with --exit-code`);
+  return diagnostics;
+}
+
 /** Diagnostics from a checker's machine-readable output. Only errors count; warnings and notes do not. */
 export function parseDiagnostics(tool: Tool, output: string, root: string): Diagnostic[] {
   const out: Diagnostic[] = [];
@@ -211,7 +231,7 @@ export function parseDiagnostics(tool: Tool, output: string, root: string): Diag
       if (m) out.push({ file: rel(root, m[1]!), rule: m[3] ?? 'misc', message: withoutLines(m[2]!) });
     }
   } else if (tool === 'ruff') {
-    for (const row of JSON.parse(output || '[]') as { filename: string; code: string | null; message: string }[])
+    for (const row of JSON.parse(output) as { filename: string; code: string | null; message: string }[])
       out.push({ file: rel(root, row.filename), rule: row.code ?? 'syntax', message: withoutLines(row.message) });
   } else if (tool === 'tsc') {
     for (const line of output.split('\n')) {
@@ -219,7 +239,7 @@ export function parseDiagnostics(tool: Tool, output: string, root: string): Diag
       if (m) out.push({ file: rel(root, m[1]!), rule: m[2]!, message: withoutLines(m[3]!) });
     }
   } else {
-    for (const file of JSON.parse(output || '[]') as { filePath: string; messages: { ruleId: string | null; message: string; severity: number }[] }[])
+    for (const file of JSON.parse(output) as { filePath: string; messages: { ruleId: string | null; message: string; severity: number }[] }[])
       for (const msg of file.messages) if (msg.severity === 2) out.push({ file: rel(root, file.filePath), rule: msg.ruleId ?? 'eslint-directive', message: withoutLines(msg.message) });
   }
   return out;
@@ -244,20 +264,27 @@ export function newDiagnostics(baseline: Record<string, number>, diagnostics: re
 function trackedFiles(root: string): string[] {
   return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
 }
+/** A tracked file deleted only in the working tree has no suppression left to report. */
+function readTracked(file: string): string | undefined {
+  try { return readFileSync(file, 'utf8'); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error; }
+}
 function option(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(name);
   return i >= 0 ? argv[i + 1] : undefined;
 }
 export const HELP = `Usage:
   node type_ratchet.js suppressions [--root DIR] [--exceptions FILE] [--rules ANN401,TID251]
-  node type_ratchet.js measure --tool mypy|ruff|tsc|eslint --input OUTPUT_FILE --output BASELINE.json [--root DIR]
-  node type_ratchet.js compare --tool mypy|ruff|tsc|eslint --input OUTPUT_FILE --baseline BASELINE.json [--root DIR]
+  node type_ratchet.js measure --tool mypy|ruff|tsc|eslint --input OUTPUT_FILE --output BASELINE.json [--exit-code N] [--root DIR]
+  node type_ratchet.js compare --tool mypy|ruff|tsc|eslint --input OUTPUT_FILE --baseline BASELINE.json [--exit-code N] [--root DIR]
 
 suppressions scans tracked files and exits 1 on a type-hiding suppression no exception covers,
 or on an exception that covers nothing. measure writes a counted baseline; compare exits 1 when
 the output has diagnostics beyond it. Produce OUTPUT_FILE with: mypy --output json;
 ruff check --output-format json; tsc --pretty false --noEmit; eslint --format json.
-An empty measurement is refused: a checker that printed nothing did not measure.
+--exit-code is the checker's own exit status. mypy and tsc print nothing on a clean project, so a
+zero needs it: without it an empty output, or text without a diagnostic, is refused (exit 2).
+A status that means the checker did not finish is refused too.
 `;
 
 export function main(argv: string[] = process.argv.slice(2)): number {
@@ -269,7 +296,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
       const exceptionsFile = option(rest, '--exceptions');
       const exceptions = exceptionsFile ? parseExceptions(readFileSync(resolve(root, exceptionsFile), 'utf8')) : [];
       const typeRules = option(rest, '--rules')?.split(',').map(r => r.trim()).filter(Boolean) ?? DEFAULT_TYPE_RULES;
-      const files = trackedFiles(root).filter(p => PY.test(p) || JS.test(p)).map(path => ({ path, source: readFileSync(resolve(root, path), 'utf8') }));
+      const files = trackedFiles(root).filter(p => PY.test(p) || JS.test(p)).flatMap(path => { const source = readTracked(resolve(root, path)); return source === undefined ? [] : [{ path, source }]; });
       const result = scanSuppressions(files, exceptions, typeRules);
       for (const s of result.open) process.stdout.write(`${s.file}:${s.line}: ${s.kind} ${s.text}\n`);
       for (const e of result.stale) process.stdout.write(`stale exception: ${e.path} "${e.match}" covers nothing; remove it\n`);
@@ -282,11 +309,12 @@ export function main(argv: string[] = process.argv.slice(2)): number {
       const input = option(rest, '--input');
       if (!input) throw new Error('--input is required');
       const output = readFileSync(resolve(input), 'utf8');
-      const diagnostics = parseDiagnostics(tool, output, root);
+      const status = option(rest, '--exit-code');
+      if (rest.includes('--exit-code') && !/^\d+$/.test(status ?? '')) throw new Error('--exit-code must be the checker\'s numeric exit status');
+      const diagnostics = measuredDiagnostics(tool, output, root, status === undefined ? undefined : Number(status));
       if (command === 'measure') {
         const target = option(rest, '--output');
         if (!target) throw new Error('--output is required');
-        if (!output.trim()) throw new Error('the checker output is empty; an empty measurement is not a zero');
         writeFileSync(resolve(target), `${JSON.stringify({ schemaVersion: 1, tool, total: diagnostics.length, counts: countDiagnostics(diagnostics) }, null, 2)}\n`);
         process.stdout.write(`${tool}: ${diagnostics.length} errors recorded\n`);
         return 0;

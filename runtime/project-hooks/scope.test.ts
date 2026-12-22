@@ -85,6 +85,8 @@ test('configured approves the current .jstack/project.json; a change or an inval
     assert.deepEqual(status(main).projectConfig, { status: 'ok', approved: true, checks: ['ratchet'], unavailable: 'unknown', timeoutSeconds: 60 });
     writeFileSync(join(main, PROJECT_CONFIG_PATH), valid.replace('ratchet"]', 'ratchet", "--absolute"]'));
     assert.equal(status(main).projectConfig.approved, false);
+    rmSync(join(main, PROJECT_CONFIG_PATH));
+    assert.deepEqual(status(main).projectConfig, { status: 'absent', approved: false, approvedFileMissing: true });
     run(['choose', 'without-setup', '--message-ref', 'cmd-3'], {}, main);
     assert.equal(readState(resolveStateLocation(main)).state.projectConfig, undefined, 'a no-setup choice approves no commands');
   } finally { rmSync(base, { recursive: true, force: true }); }

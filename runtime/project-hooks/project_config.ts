@@ -113,6 +113,10 @@ export function readProjectConfig(view: ProjectView): ProjectConfigRead {
   catch (error) { return { status: 'invalid', digest, error: (error as Error).message }; }
 }
 
+/** What `configured` records about a valid file: its content, and the policy and checks it promises. */
+export const approvalOf = (read: Extract<ProjectConfigRead, { status: 'ok' }>) =>
+  ({ digest: read.digest, unavailable: read.config.unavailable, checks: read.config.checks.map(c => c.id) });
+
 /** `/**\/` is zero or more directories, `**` any characters, `*` any characters within one name. */
 export function globMatch(path: string, pattern: string): boolean {
   let rx = '';
