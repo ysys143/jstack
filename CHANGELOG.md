@@ -20,6 +20,12 @@
   Ruff `ANN401`, `TID251`, `PGH003`, `PGH004`, typed ESLint) and requires rules to live in
   the configuration the hook reads rather than in CI-only flags.
 
+- New `type-adoption` skill, started by name, for bringing strict types to a loosely typed codebase: measure a
+  baseline, ratchet it to zero without changing behavior, generate boundary contracts, prove
+  each check with a mutation, then hand enforcement to project checks and CI. It ships
+  starter configurations for mypy, Ruff, typed ESLint and `.jstack/project.json`, and
+  `type_ratchet.js`, which fails when suppressions or type errors grow.
+
 ### Changed
 
 - A missing checker's unknown result now names the usual fix (the project's `.venv`, the

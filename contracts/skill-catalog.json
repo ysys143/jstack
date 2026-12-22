@@ -284,6 +284,17 @@
       "invocation": "explicit"
     },
     {
+      "owner": "type-adoption",
+      "name": "type-adoption",
+      "label": "Adopt strict types",
+      "labelKo": "타입 시스템 도입",
+      "visibility": "public",
+      "category": "engineering",
+      "purpose": "Drive a loosely typed codebase to strict types with a measured ratchet, then hand enforcement to project hooks and CI.",
+      "aliases": [],
+      "invocation": "explicit"
+    },
+    {
       "owner": "statechart",
       "name": "statechart",
       "label": "Check a state model",

@@ -58,6 +58,7 @@ or what the plugin can do; answering a work request with a map delays the work.
 | Make a repository ready to work in | `setup` |
 | Commit, branch, and shape history | `gitrules` |
 | Apply the coding rules for this project's stack: Java/Spring, Python/FastAPI, Rust, C, TypeScript, React | `language-runbook` |
+| Bring strict types to an untyped or loosely typed codebase and keep them enforced (explicit call) | `type-adoption` |
 | Check an interface for accessibility, focus, forms | `ui` |
 | Remove decorative emoji without damaging content | `emoji` |
 | Remove AI tells, fix translationese, or apply and audit ASD-STE100 technical clarity | `humanize` |

@@ -63,6 +63,7 @@ export const IGNORE: Rule[] = [
   ["^\\.jstack/project\\.json$", "Check declarations that each project writes for itself; the package ships none", "^(?:CHANGELOG\\.md|commands/project-checks\\.md|hooks/(?:CONTRACT\\.md|hook-project\\.js)|skills/setup/references/lint-setup\\.md)$"],
   ["^jstack/hook-state\\.repository\\.json$", "Repository-scope decision stored under the clone's common Git directory", "^hooks/CONTRACT\\.md$"],
   ["^\\.cargo/config\\.toml$", "The lint recommendation reads the Cargo configuration of the user's project", "^runtime/project-hooks/advice\\.(?:js|ts)$"],
+  ["^\\.jstack/project\\.json$|^tools/type_ratchet\\.js$|^tsconfig\\.json$|^web/(?:eslint\\.types\\.mjs|node_modules/eslint/bin/eslint\\.js)$", "Type adoption guidance and templates name files in the caller's project", "^skills/type-adoption/(?:SKILL\\.md|references/|assets/)"],
   ["^STYLE_GUIDE\\.md$|^subagents\\.yaml$", "DeepAgents examples explicitly author these user-project inputs", "^skills/deepagents/references/(?:tools-and-skills|api|subagents)\\.md$"],
   ["^/missing-fixture/file\\.json$|^hooks/validation-hook-template/validate_template\\.js$", "Validation template examples exercise a missing input and its copied installation path", "^skills/author/references/templates/validation-hook-template/(?:README\\.md|hooks\\.json)$"],
   ["^/absolute/path/", "Installation example points to the user's supplied candidate tarball", "^README(?:\\.ko)?\\.md$"],

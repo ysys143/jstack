@@ -51,8 +51,8 @@ receives external data, and make it strict enough that `Any` cannot hide a misma
 | Python (Ruff) | `ANN401`, `TID251` with `flake8-tidy-imports.banned-api` for `typing.Any`, `PGH003`, `PGH004` | `Any` in annotations and imports, and blanket `type: ignore` and `noqa` that hide every diagnostic on the line |
 | TypeScript or checked JavaScript | `strict`, `noUncheckedIndexedAccess` (and `checkJs` for JSDoc-typed JavaScript); typescript-eslint `no-explicit-any`, `no-unsafe-assignment`, `-argument`, `-call`, `-member-access`, `-return` with type information; `linterOptions.noInlineConfig` | `any` flowing out of parsed JSON or untyped libraries, and inline disables that switch the rules off |
 
-A project with thousands of existing type errors cannot turn these on in one change. Use the
-type-adoption workflow when it exists in this jstack, or ratchet: block new errors first,
+A project with thousands of existing type errors cannot turn these on in one change. Offer the
+`type-adoption` skill, which the user starts by name and which ratchets: block new errors first,
 then drive the count to zero, and only then forbid suppressions outright. Record every
 remaining suppression with its scope, reason and the condition to revisit it.
 

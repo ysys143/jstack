@@ -1,4 +1,4 @@
-# blob:4e3d0d5274e7e8f44475042b4dd59d7eb2464aa9
+# blob:f874bfbefb618de24c7efe458565e1c263948481
 # Help — routed by decision, not by name
 ## Why a map and not a list
 A list of names tells you what exists; it does not tell you which one applies.
@@ -46,6 +46,7 @@ or what the plugin can do; answering a work request with a map delays the work.
 | Make a repository ready to work in | `setup` |
 | Commit, branch, and shape history | `gitrules` |
 | Apply the coding rules for this project's stack: Java/Spring, Python/FastAPI, Rust, C, TypeScript, React | `language-runbook` |
+| Bring strict types to an untyped or loosely typed codebase and keep them enforced (explicit call) | `type-adoption` |
 | Check an interface for accessibility, focus, forms | `ui` |
 | Remove decorative emoji without damaging content | `emoji` |
 | Remove AI tells, fix translationese, or apply and audit ASD-STE100 technical clarity | `humanize` |

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "unavailable": "deny",
+  "timeoutSeconds": 120,
+  "checks": [
+    {
+      "id": "suppression-ratchet",
+      "run": ["node", "tools/type_ratchet.js", "suppressions", "--exceptions", "type-exceptions.json"],
+      "paths": ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs"],
+      "on": ["commit"]
+    },
+    {
+      "id": "contract-drift",
+      "run": ["python3", "-m", "scripts.generate_contracts", "--check"],
+      "paths": ["app/models/**", "web/src/generated/**"],
+      "on": ["commit"]
+    },
+    {
+      "id": "typed-eslint-outside-web",
+      "run": ["node", "web/node_modules/eslint/bin/eslint.js", "--config", "web/eslint.types.mjs", "--max-warnings=0", "{files}"],
+      "paths": ["scripts/**/*.mjs"],
+      "on": ["edit", "commit"]
+    }
+  ]
+}

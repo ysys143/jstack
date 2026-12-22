@@ -1,0 +1,29 @@
+# Strict Python type settings to merge into pyproject.toml.
+# Adapt python_version, plugins and excludes to the project; keep every rule in this file,
+# not only in a CI command, so the project hooks enforce it too.
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+disallow_any_explicit = true
+disallow_any_expr = true
+disallow_any_unimported = true
+warn_unused_ignores = true
+# Name the targets so `mypy` with no path checks the whole project the same way everywhere.
+files = ["**/*.py"]
+exclude = ['(^|/)(node_modules|\.venv|dist)/']
+# Add the plugin of a model library the code uses, for example:
+# plugins = ["pydantic.mypy"]
+
+[tool.ruff.lint]
+# Merge into the project's existing select list.
+extend-select = [
+    "ANN401",  # typing.Any in annotations
+    "TID251",  # banned imports below
+    "PGH003",  # blanket `type: ignore`
+    "PGH004",  # blanket `noqa`
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any".msg = "Use a concrete type"
+"typing_extensions.Any".msg = "Use a concrete type"
