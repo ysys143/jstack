@@ -1,10 +1,10 @@
 /** User-invoked project-check decision command. Hooks cannot record a choice. */
 import { spawnSync } from 'node:child_process';
 import { isMain } from '../entry.js';
-import { effectiveState, readState, recordAdvice, recordDecision, reopenDecision, resolveRepositoryLocation, resolveStateLocation, type Choice, type Host, type StateLocation } from './state.js';
+import { effectiveState, readState, recordAdvice, recordDecision, reopenDecision, resolveRepositoryLocation, resolveStateLocation, type Choice, type Host, type ProjectConfigApproval, type StateLocation } from './state.js';
 import { recommendProjectChecks } from './recommend.js';
 import { fileProjectView } from './view.js';
-import { PROJECT_CONFIG_PATH, readProjectConfig } from './project_config.js';
+import { PROJECT_CONFIG_PATH, approvalOf, readProjectConfig } from './project_config.js';
 import { selectCheckers, type Selection } from './select.js';
 import { installHint, selectionExecutable } from './exec.js';
 
@@ -20,7 +20,8 @@ The command records a decision in the worktree Git directory or user-local state
 --scope repository records it in the clone's common Git directory instead: every linked
 worktree of this clone without a decision of its own follows it. It stays local to this clone.
 configured also approves the current .jstack/project.json, when present; its declared checks
-run only while the file keeps the approved content.
+run only while the file keeps the approved content. A commit after the file was changed or
+deleted reports it, and is blocked when the approved file set unavailable to deny.
 status --checks lists, for the tracked files, which checks run after an edit and at a commit,
 and whether each checker can be found.
 advice turns only the lint recommendation off or on; project checks stay as chosen.
@@ -73,11 +74,11 @@ function writeLocation(cwd: string, scope: Scope): StateLocation {
   return repository;
 }
 
-/** The digest the user approves with `configured`. An invalid file is refused, not approved. */
-function approvableProjectConfig(root: string): string | undefined {
+/** The content the user approves with `configured`. An invalid file is refused, not approved. */
+function approvableProjectConfig(root: string): ProjectConfigApproval | undefined {
   const project = readProjectConfig(fileProjectView(root));
   if (project.status === 'invalid') throw new Error(`${PROJECT_CONFIG_PATH} ${project.error}; fix it before approving configured`);
-  return project.status === 'ok' ? project.digest : undefined;
+  return project.status === 'ok' ? approvalOf(project) : undefined;
 }
 
 const MAX_SUMMARY_PATHS = 50000;
@@ -118,7 +119,7 @@ export function run(argv: readonly string[], env: NodeJS.ProcessEnv = process.en
     return {
       location: location.kind, file: location.file, status: read.status, decision: effective.state.decision, source: view.source, explanation: effective.explanation,
       ...(view.repository ? { repository: { file: view.repository.location.file, status: view.repository.read.status, decision: view.repository.read.state.decision } } : {}),
-      projectConfig: project.status === 'absent' ? { status: 'absent' }
+      projectConfig: project.status === 'absent' ? { status: 'absent', ...(approvedDigest ? { approved: false, approvedFileMissing: true } : {}) }
         : project.status === 'invalid' ? { status: 'invalid', error: project.error }
           : { status: 'ok', approved: project.digest === approvedDigest, checks: project.config.checks.map(c => c.id), unavailable: project.config.unavailable, timeoutSeconds: project.config.timeoutSeconds },
       lintRecommendation: (read.state.advice ?? effective.state.advice)?.off ? 'off' : 'on', diagnostic: read.state.diagnostic,
@@ -133,11 +134,11 @@ export function run(argv: readonly string[], env: NodeJS.ProcessEnv = process.en
     return { location: location.kind, file: location.file, decision: state.decision, lintRecommendation: state.advice?.off ? 'off' : 'on', revision: state.revision };
   }
   if (args.action === 'choose') {
-    const projectConfigDigest = args.choice === 'configured' ? approvableProjectConfig(location.root) : undefined;
+    const projectConfig = args.choice === 'configured' ? approvableProjectConfig(location.root) : undefined;
     const state = recordDecision(location, { approval: {
       provenance: 'explicit-command', choice: args.choice!, host: args.host,
       recordedAt: new Date().toISOString(), messageRef: args.messageRef!,
-    }, expectedRevision, ...(projectConfigDigest ? { projectConfigDigest } : {}) }, env);
+    }, expectedRevision, ...(projectConfig ? { projectConfig } : {}) }, env);
     return { location: location.kind, file: location.file, scope: args.scope, decision: state.decision, revision: state.revision, ...(state.projectConfig ? { projectConfigApproved: true } : {}) };
   }
   const state = reopenDecision(location, { provenance: 'explicit-command', host: args.host, messageRef: args.messageRef!, expectedRevision }, env);

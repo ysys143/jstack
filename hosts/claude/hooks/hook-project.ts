@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import {
     HOOK_CONTEXT_ENV, computeFingerprint, diagnosticReuse, effectiveState, fileProjectView, installHint, planActions,
     readState, recordDiagnostic, relevantConfigPaths, resolveRepositoryLocation, resolveTool, resolveStateLocation, retryAllowed, selectCheckers,
-    withProjectVenv, checkablePaths, type EffectiveState, type Fingerprint, type Plan, type PlanChange, type PlanInput, type RetryTrigger, type Selection, type StateLocation,
+    PROJECT_CONFIG_PATH, readProjectConfig, withProjectVenv, checkablePaths, type EffectiveState, type Fingerprint, type Plan, type PlanChange, type PlanInput, type ProjectConfigApproval, type ProjectView, type RetryTrigger, type Selection, type StateLocation,
 } from '../../../runtime/project-hooks/index.js';
 import { adviceContext, adviceNotice, lintAdvice, unseenAdvice } from '../../../runtime/project-hooks/advice.js';
 import { captureSnapshot, checkAfterEdit, typeCheckBudgetMs, type TypeContext, type TypeLogEntry } from './hook-typecheck.js';
@@ -15,19 +15,26 @@ import type { ChangedPath, NormalizedEvent } from './hook-event.js';
 import type { Verdict } from './hook-output.js';
 const POLICY = 'project';
 const CHECK_TIMEOUT_MS = 60000;
+/** The native call also expands Windows 8.3 names, which Git's long root path never uses. */
+const canonical = (path: string) => realpathSync.native(path);
 /** Root-relative forward-slash path, or undefined when the path lies outside the root. */
 export function rootRelative(root: string, file: string): string | undefined {
     let real = file;
     try {
-        real = realpathSync(file);
+        real = canonical(file);
     }
     catch {
         try {
-            real = join(realpathSync(dirname(file)), basename(file));
+            real = join(canonical(dirname(file)), basename(file));
         }
         catch { /* keep the lexical path */ }
     }
-    const rel = relative(root, real);
+    let base = root;
+    try {
+        base = canonical(root);
+    }
+    catch { /* keep the given root */ }
+    const rel = relative(base, real);
     if (!rel || rel.startsWith('..') || isAbsolute(rel))
         return;
     return rel.split(sep).join('/');
@@ -135,7 +142,6 @@ export interface LaneDeps {
     /** Replace checker execution in tests. */
     runAction?: (root: string, action: Selection, env: NodeJS.ProcessEnv) => Verdict | undefined;
 }
-/** Before an edit: take the type-check snapshot the edit will be compared with. Always silent. */
 /** The worktree's own state plus the decision in force (its own, else the repository scope's). */
 function laneState(cwd: string, deps: LaneDeps): EffectiveState {
     const location = (deps.resolveLocation ?? resolveStateLocation)(cwd);
@@ -146,7 +152,7 @@ function laneState(cwd: string, deps: LaneDeps): EffectiveState {
  * Declared checks run repository-supplied commands, so they run only while
  * `.jstack/project.json` is the content the user approved with `configured`.
  */
-function gateDeclared(plan: Plan, approved: string | undefined): Plan {
+function gateDeclared(plan: Plan, approved: string | undefined, reported: boolean): Plan {
     if (plan.gate !== 'run')
         return plan;
     const blocked = plan.actions.filter(a => a.declared && a.declared.digest !== approved);
@@ -154,8 +160,26 @@ function gateDeclared(plan: Plan, approved: string | undefined): Plan {
         return plan;
     const why = approved ? 'changed since it was approved' : 'has not been approved';
     return { ...plan, actions: plan.actions.filter(a => !blocked.includes(a)),
-        unknowns: [...plan.unknowns, ...blocked.map(a => `${a.id}: .jstack/project.json ${why}; its declared check did not run. Approve it with the project-checks command (configured)`)] };
+        unknowns: reported ? plan.unknowns : [...plan.unknowns, ...blocked.map(a => `${a.id}: .jstack/project.json ${why}; its declared check did not run. Approve it with the project-checks command (configured)`)] };
 }
+/**
+ * At a commit, an approved `.jstack/project.json` that was changed, broken or deleted is itself a
+ * finding, whatever was staged: a removed check leaves nothing in the plan to report. The approved
+ * policy decides how it is judged, so the edited file cannot relax its own enforcement.
+ */
+function approvalDrift(approval: ProjectConfigApproval | undefined, view: ProjectView): Verdict | undefined {
+    if (!approval)
+        return;
+    const current = readProjectConfig(view);
+    if (current.status !== 'absent' && current.digest === approval.digest)
+        return;
+    const what = current.status === 'absent' ? 'was approved but is missing' : 'changed since it was approved';
+    const checks = approval.checks?.length ? `; approved checks that did not run: ${approval.checks.join(', ')}` : '';
+    const fix = 'Restore the approved content, or have the user approve the current state with the project-checks command (configured)';
+    const text = `${PROJECT_CONFIG_PATH} ${what}${checks}. ${fix}`;
+    return approval.unavailable === 'deny' ? { action: 'deny', policy: POLICY, text: `[FAIL] ${text}` } : { action: 'unknown', policy: POLICY, text };
+}
+/** Before an edit: take the type-check snapshot the edit will be compared with. Always silent. */
 function snapshotBeforeEdit(event: NormalizedEvent, env: NodeJS.ProcessEnv, deps: LaneDeps): Verdict[] {
     const { location, effective } = laneState(event.cwd, deps);
     if (effective.status !== 'ok' || effective.state.decision !== 'configured')
@@ -191,19 +215,24 @@ export async function runProjectLane(event: NormalizedEvent, env: NodeJS.Process
     // Inheriting the repository-scope decision is not an unknown check result: status reports it, verdicts do not.
     const explanation = source === 'repository' ? undefined : effective.explanation;
     const base: PlanInput = { trigger, state: { decision: effective.state.decision, status: effective.status, ...(explanation ? { explanation } : {}) }, changes, uncertain: !!uncertain, view };
-    const approved = effective.state.projectConfig?.digest;
-    let plan: Plan = gateDeclared(planActions(base), approved);
+    const approval = effective.status === 'ok' && effective.state.decision === 'configured' ? effective.state.projectConfig : undefined;
+    const approved = approval?.digest;
+    const drift = trigger === 'commit' ? approvalDrift(approval, view) : undefined;
+    // An unapproved file may ask for more than the approved one, never for less.
+    const strict = (p: Plan): Plan => approval?.unavailable === 'deny' ? { ...p, actions: p.actions.map(a => ({ ...a, unavailable: 'deny' as const })) } : p;
+    const gated = (input: PlanInput) => strict(gateDeclared(planActions(input), approved, !!drift));
+    let plan: Plan = gated(base);
     let fingerprint: Fingerprint | undefined;
     if (plan.gate === 'run' && !plan.oneOff && !plan.afterEdit) {
         // Hash only after the plan says checks are due in a configured project.
         const { version, manifest } = pluginVersion(env, event.host);
         const selection = selectCheckers(checkablePaths(changes).paths, view);
         fingerprint = computeFingerprint({ root: location.root, host: event.host, jstackVersion: version, hookManifest: manifest, tools: plan.actions.map(a => a.tool), configFiles: relevantConfigPaths(selection, view), env });
-        plan = gateDeclared(planActions({ ...base, reuse: diagnosticReuse(read.state, fingerprint), retryAllowed: retryAllowed(read.state.diagnostic, trigger, fingerprint) }), approved);
+        plan = gated({ ...base, reuse: diagnosticReuse(read.state, fingerprint), retryAllowed: retryAllowed(read.state.diagnostic, trigger, fingerprint) });
     }
     const started = Date.now();
     const typeCtx: TypeContext = { location, changes, budgetMs: typeCheckBudgetMs(env), log: [] };
-    const findings = verdicts(plan, location.root, env, deps, typeCtx);
+    const findings = [...(drift ? [drift] : []), ...verdicts(plan, location.root, env, deps, typeCtx)];
     if (plan.afterEdit)
         logEditCheck(location, 'edit', plan.actions, findings, typeCtx.log, Date.now() - started);
     // A pass describes completed checks, never mere checker availability. Record only

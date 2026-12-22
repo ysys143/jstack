@@ -39,6 +39,8 @@ export interface Diagnostic {
   summary?: string;
 }
 export interface PendingPrompt { since: string; host: Host; }
+/** What the user approved with `configured`. */
+export interface ProjectConfigApproval { digest: string; unavailable?: 'unknown' | 'deny'; checks?: string[]; }
 export interface HookState {
   schemaVersion: typeof SCHEMA_VERSION; revision: number;
   location: { kind: StateLocation['kind']; key: string };
@@ -51,9 +53,10 @@ export interface HookState {
   diagnostic?: Diagnostic; updatedAt: string;
   /**
    * Digest of the repository's `.jstack/project.json` the user approved with `configured`.
-   * Declared checks run only while the current file has this digest.
+   * Declared checks run only while the current file has this digest. The approved policy and
+   * check names are kept with it, so a changed or deleted file cannot relax or drop them unseen.
    */
-  projectConfig?: { digest: string };
+  projectConfig?: ProjectConfigApproval;
 }
 /**
  * `git` is the worktree's own Git directory; `git-repository` is the clone's common Git
@@ -85,6 +88,9 @@ const sha = (value: string) => createHash('sha256').update(value).digest('hex');
 const isoNow = (now?: number) => new Date(now ?? Date.now()).toISOString();
 
 const SHA256 = /^[0-9a-f]{64}$/;
+const validProjectApproval = (v: Record<string, unknown>) => typeof v.digest === 'string' && SHA256.test(v.digest)
+  && (v.unavailable === undefined || v.unavailable === 'unknown' || v.unavailable === 'deny')
+  && (v.checks === undefined || (Array.isArray(v.checks) && v.checks.every(c => typeof c === 'string')));
 /** User-local cache root for non-Git workspaces. Distinct from `~/.jstack` profiles and task records. */
 export function defaultStateHome(env: NodeJS.ProcessEnv = process.env, home = os.homedir()): string {
   if (env.XDG_STATE_HOME && path.isAbsolute(env.XDG_STATE_HOME)) return path.join(env.XDG_STATE_HOME, 'jstack', 'project-hooks');
@@ -201,7 +207,7 @@ function parseState(raw: string, location: StateLocation): ReadResult | HookStat
   if (!isObject(data.observed) || !HOSTS.includes(data.observed.host as Host) || typeof data.observed.jstackVersion !== 'string') return bad('has invalid observed metadata');
   if (data.diagnostic !== undefined && !validDiagnostic(data.diagnostic)) return bad('has an invalid diagnostic');
   const project = data.projectConfig;
-  if (project !== undefined && !(isObject(project) && typeof project.digest === 'string' && SHA256.test(project.digest) && data.decision === 'configured')) return bad('has an invalid project configuration approval');
+  if (project !== undefined && !(isObject(project) && validProjectApproval(project) && data.decision === 'configured')) return bad('has an invalid project configuration approval');
   if (!isIso(data.updatedAt)) return bad('has an invalid timestamp');
   return data as unknown as HookState;
 }
@@ -241,8 +247,8 @@ function update(location: StateLocation, expectedRevision: number, mutate: (curr
 
 export interface RecordDecisionInput {
   approval: Approval; expectedRevision: number; observed?: HookState['observed']; now?: number;
-  /** Digest of the `.jstack/project.json` content the user approved with `configured`, when the file exists. */
-  projectConfigDigest?: string;
+  /** The `.jstack/project.json` content the user approved with `configured`, when the file exists. */
+  projectConfig?: ProjectConfigApproval;
 }
 /**
  * Record the user's actual answer. Only a user-invoked command path may call this;
@@ -255,9 +261,9 @@ export function recordDecision(location: StateLocation, input: RecordDecisionInp
   return update(location, input.expectedRevision, current => {
     const base = current.status === 'ok' ? current.state : initialState(location);
     const { messageRef: _m, answerSha256: _a, ...summary } = input.approval;
-    if (input.projectConfigDigest !== undefined && !SHA256.test(input.projectConfigDigest)) throw new StateError('project configuration digest must be a SHA-256 hex digest');
+    if (input.projectConfig !== undefined && !validProjectApproval({ ...input.projectConfig })) throw new StateError('project configuration approval needs a SHA-256 hex digest');
     const { projectConfig: _p, ...rest } = base;
-    const approved = input.approval.choice === 'configured' && input.projectConfigDigest ? { projectConfig: { digest: input.projectConfigDigest } } : {};
+    const approved = input.approval.choice === 'configured' && input.projectConfig ? { projectConfig: input.projectConfig } : {};
     return {
       ...rest, ...approved, decision: input.approval.choice, approval: input.approval, pending: undefined,
       history: [...base.history, summary].slice(-HISTORY_LIMIT),

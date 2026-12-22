@@ -21,9 +21,11 @@ back up.
 - Measure the baseline with the strict settings you intend to adopt, in a run that writes
   no file. Record the command, the revision and the count per tool and per file.
 - Save each checker's machine-readable output and turn it into a baseline:
-  `node "${JSTACK_PLUGIN_ROOT}/skills/type-adoption/scripts/type_ratchet.js" measure --tool mypy --input mypy.json --output baseline-mypy.json`.
-  The script refuses an empty output. A checker that printed nothing did not measure, and
-  an empty measurement is never a zero.
+  `node "${JSTACK_PLUGIN_ROOT}/skills/type-adoption/scripts/type_ratchet.js" measure --tool mypy --input mypy.json --exit-code "$status" --output baseline-mypy.json`,
+  where `$status` is the checker's own exit status. mypy and
+  `tsc` print nothing on a clean project, so only status 0 makes an empty output a zero; without
+  it the script refuses it. A checker that printed nothing did not measure, and an empty
+  measurement is never a zero.
 - Count the suppressions that already hide diagnostics (`type: ignore`, `noqa`,
   `@ts-ignore`, `eslint-disable`) with `suppressions`. They are debt the
   baseline does not show.

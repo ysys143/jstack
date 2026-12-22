@@ -213,14 +213,14 @@ const chooseJavaScript: Choose = ({ subproject, paths }, view, options) => {
   const selections: Omit<Selection, 'id'>[] = [];
   if (options.afterEdit) {
     // The lint script may run the whole repository (tests included); the linter itself can take just these files.
-    if (findUp(subproject, BIOME_CONFIGS, view)) selections.push({ subproject, language: 'javascript', checker: 'biome', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'biome', 'lint', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
+    if (findUp(subproject, BIOME_CONFIGS, view)) selections.push({ subproject, language: 'javascript', checker: 'biome', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'biome', 'lint', '--no-errors-on-unmatched', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
     else if (findUp(subproject, ESLINT_CONFIGS, view) || (pkg && 'eslintConfig' in pkg)) selections.push({ subproject, language: 'javascript', checker: 'eslint', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'eslint', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
     return { selections, gaps: [] };
   }
   if (typeof scripts.lint === 'string') {
     selections.push({ subproject, language: 'javascript', checker: 'package-script', kind: 'lint', tool: runner, argv: [runner, 'run', 'lint'], paths, pathScoped: false, source: 'project-script' });
   } else if (findUp(subproject, BIOME_CONFIGS, view)) {
-    selections.push({ subproject, language: 'javascript', checker: 'biome', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'biome', 'lint', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
+    selections.push({ subproject, language: 'javascript', checker: 'biome', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'biome', 'lint', '--no-errors-on-unmatched', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
   } else if (findUp(subproject, ESLINT_CONFIGS, view) || (pkg && 'eslintConfig' in pkg)) {
     selections.push({ subproject, language: 'javascript', checker: 'eslint', kind: 'lint', tool: 'npx', argv: ['npx', '--no-install', 'eslint', '--', ...rel], paths, pathScoped: true, source: 'project-config' });
   }

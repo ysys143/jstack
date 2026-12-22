@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readState, recordDecision, resolveStateLocation } from '../../../runtime/project-hooks/index.js';
 import { runProjectLane } from './hook-project.js';
@@ -15,7 +15,7 @@ interface Fixture { root: string; bin: string; fake: string; env: NodeJS.Process
 /** A configured git project whose type checker is a script printing what the test wrote to `out`. */
 function fixture(config = '[tool.mypy]\n', tools: string[] = ['mypy']): Fixture {
     const root = mkdtempSync(join(tmpdir(), 'jstack-typecheck-'));
-    const bin = join(root, '..', `${root.split('/').pop()}-bin`), fake = join(root, '..', `${root.split('/').pop()}-fake`);
+    const bin = `${root}-bin`, fake = `${root}-fake`;
     mkdirSync(bin); mkdirSync(fake);
     spawnSync('git', ['init', '-q'], { cwd: root });
     writeFileSync(join(root, 'pyproject.toml'), config);
@@ -29,7 +29,7 @@ function fixture(config = '[tool.mypy]\n', tools: string[] = ['mypy']): Fixture 
     }
     const location = resolveStateLocation(root);
     recordDecision(location, { approval: { provenance: 'explicit-command', choice: 'configured', host: 'claude', recordedAt: new Date().toISOString(), messageRef: 'test' }, expectedRevision: 0 });
-    return { root, bin, fake, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE: fake, JSTACK_TYPECHECK_BUDGET_MS: '4000' } };
+    return { root, bin, fake, env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE: fake, JSTACK_TYPECHECK_BUDGET_MS: '4000' } };
 }
 const cleanup = (f: Fixture) => { for (const dir of [f.root, f.bin, f.fake]) rmSync(dir, { recursive: true, force: true }); };
 const setOut = (f: Fixture, text: string, rc: number) => { writeFileSync(join(f.fake, 'out'), text); writeFileSync(join(f.fake, 'rc'), String(rc)); };

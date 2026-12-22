@@ -1092,7 +1092,11 @@ check is selected only when a changed path matches its globs, after an edit when
 listed and at a commit when `commit` is; a path a declared check of that phase covers is not
 reported as a missing manifest. Declared checks run only while the file's SHA-256 equals the
 digest recorded when the user chose `configured`; otherwise each reports `[UNKNOWN]` and does
-not run. An invalid file runs nothing and is reported. The file's `timeoutSeconds` (default
+not run. An invalid file runs nothing and is reported. The approval also keeps the file's
+`unavailable` policy and check names. At a commit, whatever is staged, an approved file that
+was changed, broken or deleted is one finding that names the approved checks: `[UNKNOWN]`, or
+a deny when the approved policy was `deny`. The approved `deny` keeps applying to every
+selected checker until the user approves the new content. The file's `timeoutSeconds` (default
 60, per check override) bounds every selected checker, and `unavailable: deny` turns a
 missing tool or a timeout from `[UNKNOWN]` into a deny; the default stays `unknown`. A declared
 command may name its executable by path; `.venv` lookup applies to it as to Python tools.
