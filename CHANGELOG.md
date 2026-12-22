@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Added
+
+- Project checks can be turned on for every worktree of a clone with
+  `choose configured --scope repository`. A worktree without its own decision follows it;
+  a decision made in a worktree still wins there. The choice stays local to the clone.
+- An approved `.jstack/project.json` declares project commands the hooks run besides the
+  ecosystem checkers: each names its argv (with an optional `{files}`), the globs that select
+  it and whether it runs after an edit, at a commit, or both. A path such a check covers is no
+  longer reported as a missing manifest. `configured` approves the file's current content;
+  after a change its declared checks report unknown until it is approved again.
+- `.jstack/project.json` can set `unavailable: deny`, so a missing checker or a timeout blocks
+  the commit instead of staying unknown, and `timeoutSeconds` (default 60) for every check.
+- `status --checks` lists what runs after an edit and at a commit for the tracked files,
+  whether each checker can be found, and the remaining gaps. It runs no checker.
+- The lint setup guide covers strict type checkers (mypy `strict` and `disallow_any_*`,
+  Ruff `ANN401`, `TID251`, `PGH003`, `PGH004`, typed ESLint) and requires rules to live in
+  the configuration the hook reads rather than in CI-only flags.
+
+### Changed
+
+- A missing checker's unknown result now names the usual fix (the project's `.venv`, the
+  subproject's `node_modules`). A declared command may name its executable by path.
+
 ## 0.0.18 — 2026-12-21
 
 ### Added

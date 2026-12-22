@@ -40,6 +40,22 @@ starter preset pasted unchanged is not a project rule set.
 Rule and preset names change between releases. Check each one against the
 documentation of the version this project installs before proposing it.
 
+### Type checkers and suppressions
+
+A linter does not replace a type checker. Propose one where the project ships typed code or
+receives external data, and make it strict enough that `Any` cannot hide a mismatch.
+
+| Language | Setting | What it catches |
+|---|---|---|
+| Python (mypy) | `strict = true`, `disallow_any_explicit`, `disallow_any_expr`, `disallow_any_unimported`, `warn_unused_ignores`; the plugin of a model library the code uses (for example `pydantic.mypy`) | Untyped definitions, values that silently become `Any` through untyped calls or imports, and ignores that no longer hide anything |
+| Python (Ruff) | `ANN401`, `TID251` with `flake8-tidy-imports.banned-api` for `typing.Any`, `PGH003`, `PGH004` | `Any` in annotations and imports, and blanket `type: ignore` and `noqa` that hide every diagnostic on the line |
+| TypeScript or checked JavaScript | `strict`, `noUncheckedIndexedAccess` (and `checkJs` for JSDoc-typed JavaScript); typescript-eslint `no-explicit-any`, `no-unsafe-assignment`, `-argument`, `-call`, `-member-access`, `-return` with type information; `linterOptions.noInlineConfig` | `any` flowing out of parsed JSON or untyped libraries, and inline disables that switch the rules off |
+
+A project with thousands of existing type errors cannot turn these on in one change. Use the
+type-adoption workflow when it exists in this jstack, or ratchet: block new errors first,
+then drive the count to zero, and only then forbid suppressions outright. Record every
+remaining suppression with its scope, reason and the condition to revisit it.
+
 ### Rust
 
 Clippy leaves the lints below off by default, and a warning never fails a build.
@@ -81,11 +97,19 @@ violation counts and the ratchet, the files to be written, and the packages to b
 installed.
 
 After approval, write the configuration where the project hook finds it: `ruff.toml`
-or `[tool.ruff]` in `pyproject.toml`; an ESLint or Biome configuration or a
+or `[tool.ruff]` in `pyproject.toml`; `[tool.mypy]`, `mypy.ini`, `pyrightconfig.json` or
+`[tool.ty]` for the Python type checker; an ESLint or Biome configuration or a
 `scripts.lint` entry in `package.json`; `.golangci.yml`, which makes the hook run
 `golangci-lint`; `[lints]` in each crate's `Cargo.toml` at `deny`, since a warning
 does not fail the hook. A Python or JavaScript project also needs its manifest for
-the hook to select a checker. A project that already uses another linter keeps it:
+the hook to select a checker. Put every chosen rule in that configuration, not only in a CI
+command: a rule enabled by a flag such as `ruff check --select ANN401` exists only where that
+command runs, and the hook never sees it. A typed ESLint configuration kept in a separate file
+belongs in the `lint` script the hook runs. A check no ecosystem configuration can express (a
+suppression ratchet, a generated-contract drift check, a linter for files outside any
+manifest) is declared in `.jstack/project.json` with its command, globs and phases, and is
+approved together with `configured`. Choose `unavailable: deny` there when a missing tool must
+not pass silently, and check `status --checks` to see what each phase actually enforces. A project that already uses another linter keeps it:
 the hook does not run it, so enforce it in CI and say that. Propose the same command
 for CI. Then ask the user to turn checks on with `/jstack:project-checks configured`.
 

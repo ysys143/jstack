@@ -1,5 +1,5 @@
 /** Read-only project check advice. Jev shadow never records setup consent or executes a checker. */
-import { readState, resolveStateLocation } from './state.js';
+import { effectiveState, readState, resolveRepositoryLocation, resolveStateLocation } from './state.js';
 import { fileProjectView } from './view.js';
 import { normalizeRelative, selectCheckers } from './select.js';
 import { compareShadow, jevSettings, type ProjectChecksState, type ShadowOptions } from '../jev.js';
@@ -12,8 +12,9 @@ export interface Recommendation {
 export async function recommendProjectChecks(cwd: string, paths: readonly string[], options: Partial<ShadowOptions> = {}): Promise<Recommendation> {
   jevSettings(options.env);
   const location = resolveStateLocation(cwd);
-  const read = readState(location);
-  const decision = read.status === 'ok' ? read.state.decision : 'undecided';
+  // A worktree without its own decision follows the clone's repository-scope decision.
+  const { effective } = effectiveState(location, readState(location), resolveRepositoryLocation(cwd));
+  const decision = effective.status === 'ok' ? effective.state.decision : 'undecided';
   const safePaths = paths.map(path => normalizeRelative(path));
   if (safePaths.some(path => path === undefined)) throw new Error('recommendation paths must be relative to the project and cannot escape it');
   const selection = selectCheckers(safePaths as string[], fileProjectView(location.root));
@@ -22,7 +23,8 @@ export async function recommendProjectChecks(cwd: string, paths: readonly string
   if (decision === 'without-setup') return { decision, recommendation: 'respect-no-setup', checkers, gaps, jevMode: 'off' };
   if (!safePaths.length || (!checkers.length && gaps.every(gap => gap === 'standalone-script'))) return { decision, recommendation: 'no-check', checkers, gaps, jevMode: 'off' };
   const recommendation = decision === 'undecided' ? 'ask-user' : gaps.some(gap => gap !== 'standalone-script') ? 'offer-setup' : 'use-existing';
-  const languages = [...new Set([...selection.selections.map(row => row.language), ...selection.gaps.flatMap(row => row.language ? [row.language] : [])])].sort();
+  // Declared project checks are not a language; the judgment schema names ecosystems only.
+  const languages = [...new Set([...selection.selections.flatMap(row => row.language === 'project' ? [] : [row.language]), ...selection.gaps.flatMap(row => row.language ? [row.language] : [])])].sort();
   const state: ProjectChecksState = {
     point: 'project-checks', languages, projectDecision: decision,
     configuredCheckerCount: selection.selections.filter(row => row.kind === 'lint').length,
