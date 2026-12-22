@@ -1,4 +1,4 @@
-# blob:da651396c51daa404a11c01ec29e88f468636fea
+# blob:20acc5e88704eec70b9dfefe7f9bf335d5f03fa7
 # Lint rule setup for a project
 Every code project should have strict lint rules that fit it, and something that
 enforces them. Recommend this strongly whenever either is missing: during a setup
@@ -39,8 +39,8 @@ receives external data, and make it strict enough that `Any` cannot hide a misma
 | Python (mypy) | `strict = true`, `disallow_any_explicit`, `disallow_any_expr`, `disallow_any_unimported`, `warn_unused_ignores`; the plugin of a model library the code uses (for example `pydantic.mypy`) | Untyped definitions, values that silently become `Any` through untyped calls or imports, and ignores that no longer hide anything |
 | Python (Ruff) | `ANN401`, `TID251` with `flake8-tidy-imports.banned-api` for `typing.Any`, `PGH003`, `PGH004` | `Any` in annotations and imports, and blanket `type: ignore` and `noqa` that hide every diagnostic on the line |
 | TypeScript or checked JavaScript | `strict`, `noUncheckedIndexedAccess` (and `checkJs` for JSDoc-typed JavaScript); typescript-eslint `no-explicit-any`, `no-unsafe-assignment`, `-argument`, `-call`, `-member-access`, `-return` with type information; `linterOptions.noInlineConfig` | `any` flowing out of parsed JSON or untyped libraries, and inline disables that switch the rules off |
-A project with thousands of existing type errors cannot turn these on in one change. Use the
-type-adoption workflow when it exists in this jstack, or ratchet: block new errors first,
+A project with thousands of existing type errors cannot turn these on in one change. Offer the
+`type-adoption` skill, which the user starts by name and which ratchets: block new errors first,
 then drive the count to zero, and only then forbid suppressions outright. Record every
 remaining suppression with its scope, reason and the condition to revisit it.
 ### Rust

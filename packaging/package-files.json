@@ -21354,6 +21354,42 @@
       "target": "skills/team/tests/run_tests.ts"
     },
     {
+      "source": "skills/public/engineering/type-adoption/SKILL.md",
+      "target": "skills/type-adoption/SKILL.md"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/assets/eslint.types.mjs",
+      "target": "skills/type-adoption/assets/eslint.types.mjs"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/assets/project.json",
+      "target": "skills/type-adoption/assets/project.json"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/assets/pyproject-strict.toml",
+      "target": "skills/type-adoption/assets/pyproject-strict.toml"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/references/boundary-contracts.md",
+      "target": "skills/type-adoption/references/boundary-contracts.md"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/references/measurement-pitfalls.md",
+      "target": "skills/type-adoption/references/measurement-pitfalls.md"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/references/mutation-catalog.md",
+      "target": "skills/type-adoption/references/mutation-catalog.md"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/scripts/type_ratchet.ts",
+      "target": "skills/type-adoption/scripts/type_ratchet.ts"
+    },
+    {
+      "source": "skills/public/engineering/type-adoption/tests/run_tests.ts",
+      "target": "skills/type-adoption/tests/run_tests.ts"
+    },
+    {
       "source": "skills/public/engineering/web-interface/LICENSE.web-interface-guidelines",
       "target": "skills/ui/LICENSE.web-interface-guidelines"
     },
