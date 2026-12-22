@@ -11,7 +11,7 @@ import { compatible, equal, load, noWriter, parseJson, records, save, stable, st
 import type { MigrationPlan } from '../scripts/session_migration/types.js';
 import { Fixture } from './_fixtures.js';
 
-// Codex schema guards and crash recovery are in migrate_sessions_codex.test.ts.
+// Codex schema guards are in migrate_sessions_codex.test.ts, crash recovery in migrate_sessions_codex_recovery.test.ts.
 
 test('Claude plan is read-only; apply changes cwd only and rollback preserves the source', async t => {
   const f = new Fixture(t), source = f.claude(), before = readFileSync(source), plan = await f.plan();

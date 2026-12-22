@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { run } from './decision_cli.js';
 import { effectiveState, readState, resolveRepositoryLocation, resolveStateLocation } from './state.js';
 import { PROJECT_CONFIG_PATH } from './project_config.js';
+import { atomicWrite, privateDir } from '../os.js';
 import { memoryTemporaryRoot } from '../fixtures/memory_tmp.js';
 
 const git = (cwd: string, args: string[]) => {
@@ -63,8 +64,9 @@ test('consent is not portable: a separate clone does not inherit, and damaged wo
     git(base, ['clone', '-q', main, other]);
     assert.equal(status(other).decision, 'undecided');
     const location = resolveStateLocation(linked);
-    mkdirSync(join(location.file, '..'), { recursive: true });
-    writeFileSync(location.file, '{ not json', { mode: 0o600 });
+    // Private like a real state file (an ACL on Windows), so its content is what is judged.
+    privateDir(dirname(location.file));
+    atomicWrite(location.file, Buffer.from('{ not json'));
     const view = effectiveState(location, readState(location), resolveRepositoryLocation(linked));
     assert.equal(view.source, 'none');
     assert.equal(view.effective.state.decision, 'undecided');
