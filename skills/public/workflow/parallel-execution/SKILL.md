@@ -1,6 +1,6 @@
 ---
 name: parallel-execution
-description: "Use before starting agents or splitting work. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트, parallel."
+description: "Use before you start agents or split work. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트."
 ---
 
 # Team — split what can be checked separately
