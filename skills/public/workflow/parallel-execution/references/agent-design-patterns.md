@@ -5,7 +5,9 @@ last section maps the shapes to each host's tools.
 
 ## Choose the shape
 
-Ask in order and stop at the first answer that settles it.
+Ask in order and stop at the first answer that settles it. When the user asked for
+parallel work, a team, or subagents and there are at least two separate pieces, skip
+question 1: they already decided it.
 
 1. **Can one agent finish this without losing time or quality?** Work alone. Start
    no agents. Most small edits, single questions, and tightly coupled changes end here.

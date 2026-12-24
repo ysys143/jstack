@@ -165,7 +165,7 @@ check("language: description carries four Korean triggers", !truth(lost), ("miss
 check("language: description also contains an English trigger", contains(fm, "parallel."));
 check("language: trigger clause uses the literal marker", ((contains(fm, "Triggers: "))));
 (fm_bytes=content_bytes(fm));
-check("L0: description says what the skill does before its triggers", String(fm).indexOf("Split work across agents.") > 0 && String(fm).indexOf("Split work across agents.") < String(fm).indexOf("Triggers: "));
+check("L0: description says what the skill does before its triggers", String(fm).indexOf("Use before starting agents or splitting work.") > 0 && String(fm).indexOf("Use before starting agents or splitting work.") < String(fm).indexOf("Triggers: "));
 for (const name of ["SKILL.codex.md", "SKILL.agy.md"]) check(`language: ${name} is listed with the same description`, String(split_frontmatter(read(join(ROOT, name)))[0]).match(/^description: .*$/m)?.[0] === String(fm).match(/^description: .*$/m)?.[0]);
 (refdir=join(ROOT, "references"));
 (refs_on_disk=sorted(Array.from(readdirSync(refdir)).filter((n: any) => truth(ends(n, ".md"))).map((n: any) => (n))));
@@ -238,6 +238,7 @@ check("design: producer-reviewer retries are capped at 2-3", ((contains(adp, "ma
 check("design: supervisor differs from fan-out by fixed versus dynamic assignment", ((value:any)=>truth(value)?value:((contains(adp, "fan-out fixes assignments in advance; a supervisor adjusts them according to progress"))))(((contains(adp, "fan-out fixes assignments in advance; a supervisor\nadjusts them according to progress")))));
 const choose=findall("(?m)^(\\d)\\. \\*\\*(.+?)\\*\\*", section(adp, "## Choose the shape")),chooseFlat=sub("\\s+"," ",section(adp, "## Choose the shape"));
 check("design: shape selection asks five questions in order, starting with working alone", isDeepStrictEqual(choose, [["1", "Can one agent finish this without losing time or quality?"], ["2", "Can the work not be split into pieces that are checked separately?"], ["3", "Is a piece so large that it must be split again inside?"], ["4", "Can the full task list not be fixed before starting?"], ["5", "Must some piece wait for another's result?"]]), repr(choose));
+check("design: an explicit request skips the working-alone question", contains(chooseFlat, "skip question 1: they already decided it"));
 check("design: the first answer starts no agents", contains(chooseFlat, "Work alone. Start no agents."));
 check("design: the questions reach all six shapes", ["use an expert pool", "use producer-reviewer", "Use hierarchical delegation", "Use a supervisor", "Use a pipeline", "use fan-out/fan-in"].every(term => contains(chooseFlat, term)));
 check("design: choosing a shape does not authorize spending", contains(chooseFlat, "Choosing a shape does not authorize spending"));
@@ -404,14 +405,14 @@ check_ref_contracts(check, ROOT, [["briefs.md", "field table, settled facts, out
 const agy = read(join(ROOT, "SKILL.agy.md"));
 check("AGY: the installed entry keeps its host contract", agy.includes("invoke_subagent") && agy.includes("write scope"));
 for (const [host, body] of [["Claude", skill], ["Codex", codex], ["AGY", agy]] as [string, string][]) {
-const flat = String(sub("\\s+", " ", body)), alone = flat.indexOf("one agent can finish this"), shapes = flat.indexOf("references/agent-design-patterns.md");
-check(`${host}: asks about working alone, then sends the reader to the shared shape guide`, alone > 0 && shapes > alone);
-check(`${host}: a request to work in parallel is permission to start agents for that scope`, flat.includes("is the user's permission to start agents for that scope"));
+const flat = String(sub("\\s+", " ", body)), alone = flat.indexOf("one agent can finish this"), asked = flat.indexOf("If the user asked for parallel work, a team, or subagents"), shapes = flat.indexOf("references/agent-design-patterns.md");
+check(`${host}: honors an explicit request first, then asks about working alone, then points to the shape guide`, asked > 0 && alone > asked && shapes > alone);
+check(`${host}: a request to work in parallel is permission to start agents for that scope`, flat.includes("That request is also the permission for that scope. Do not overrule it because the pieces are small."));
 }
-check_contract_coverage(check, SUITE_FILE, ROOT, {per_file: {"SKILL.agy.md": 1, "SKILL.md": 52, "SKILL.codex.md": 15, "references/briefs.md": 23, "references/agent-design-patterns.md": 24, "references/orchestrator-template.md": 28, "references/qa-agent-guide.md": 26, "references/team-examples.md": 24, "references/orchestration-contract.md": 13, "references/operations.md": 51}, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
+check_contract_coverage(check, SUITE_FILE, ROOT, {per_file: {"SKILL.agy.md": 1, "SKILL.md": 52, "SKILL.codex.md": 15, "references/briefs.md": 23, "references/agent-design-patterns.md": 25, "references/orchestrator-template.md": 28, "references/qa-agent-guide.md": 26, "references/team-examples.md": 24, "references/orchestration-contract.md": 13, "references/operations.md": 51}, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_body_deletion(check, SUITE_FILE, ROOT, {minimum: 52, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_no_constant_assertions(check, SUITE_FILE);
-check_total(check, results, 288);
+check_total(check, results, 289);
 (passed=(Array.from(results).filter(([_name, ok, _detail]: any) => truth(ok)).map(([_name, ok, _detail]: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0));
 console.log(("\n" + repr(passed) + "/" + repr(length(results)) + " 통과"));
 return (truth((isDeepStrictEqual(passed,length(results)))) ? 0 : 1);

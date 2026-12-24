@@ -1,14 +1,16 @@
-# blob:f3b222d523626d74862a61dbc4660d6b5f125c4d
+# blob:18a27e6e05a9ff9664977b637e564fbbae06f205
 # Team — split what can be checked separately
 ## Start here
-1. Ask whether one agent can finish this without losing time or quality. If so,
-do the work yourself and stop reading; this skill being selected is not a
+1. If the user asked for parallel work, a team, or subagents and there are at least two
+separate pieces, start agents. That request is also the permission for that scope.
+Do not overrule it because the pieces are small.
+2. Otherwise ask whether one agent can finish this without losing time or quality. If
+so, do the work yourself and stop reading; this skill being selected is not a
 reason to start agents.
-2. Otherwise choose the shape and each stage's communication with the questions in
+3. Choose the shape and each stage's communication with the questions in
 `references/agent-design-patterns.md`. Read it before starting the first agent.
-3. A request to work in parallel, as a team, or with subagents is the user's
-permission to start agents for that scope. Say the shape in one sentence, start
-every independent piece in one message, wait for all results, then combine them.
+4. Say the shape in one sentence, start every independent piece in one message, wait
+for all results, then combine them.
 ## When parallelism is the right shape
 Parallel work pays when the pieces are **independent to check**, not merely
 independent to start. Two agents editing the same module in parallel produce a

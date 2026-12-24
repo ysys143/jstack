@@ -1,20 +1,22 @@
 ---
 name: parallel-execution
-description: "Split work across agents. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트, parallel."
+description: "Use before starting agents or splitting work. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트, parallel."
 ---
 
 # Team — split what can be checked separately
 
 ## Start here
 
-1. Ask whether one agent can finish this without losing time or quality. If so,
-   do the work yourself and stop reading; this skill being selected is not a
+1. If the user asked for parallel work, a team, or subagents and there are at least two
+   separate pieces, start agents. That request is also the permission for that scope.
+   Do not overrule it because the pieces are small.
+2. Otherwise ask whether one agent can finish this without losing time or quality. If
+   so, do the work yourself and stop reading; this skill being selected is not a
    reason to start agents.
-2. Otherwise choose the shape and each stage's communication with the questions in
+3. Choose the shape and each stage's communication with the questions in
    `references/agent-design-patterns.md`. Read it before starting the first agent.
-3. A request to work in parallel, as a team, or with subagents is the user's
-   permission to start agents for that scope. Say the shape in one sentence, start
-   every independent piece in one message, wait for all results, then combine them.
+4. Say the shape in one sentence, start every independent piece in one message, wait
+   for all results, then combine them.
 
 ## When parallelism is the right shape
 
