@@ -151,8 +151,12 @@ test('support usedBy metadata does not replace explicit eligibility or dependenc
   const base = snapshot({ owners });
   const head = snapshot({ owners });
   const result = plan(base, head, [{ status: 'M', oldPath: path, newPath: path }]);
-  assert.equal(result.scope, 'full');
-  assert.match(result.reasons.join('\n'), /outside the reviewed scoped source roots/);
+  assert.equal(result.scope, 'scoped', result.reasons.join('\n'));
+  const code = 'skills/support/runtime-adaptation/scripts/tool.ts';
+  const owned = snapshot({ owners, files: [code] });
+  const changedCode = plan(owned, owned, [{ status: 'M', oldPath: code, newPath: code }]);
+  assert.equal(changedCode.scope, 'full');
+  assert.match(changedCode.reasons.join('\n'), /outside the reviewed scoped source roots/);
 });
 
 test('shared runtime, unknown paths, and incomplete dependency rows force the full population', () => {
@@ -177,7 +181,9 @@ test('root suite source changes and out-of-scope owners run the full population'
   const head = snapshot({ owners, roots: { react: [root] }, rootSuites: ['tests/test_contracts.py'] });
   const directRoot = plan(base, head, [{ status: 'M', oldPath: 'tests/test_contracts.ts', newPath: 'tests/test_contracts.ts' }]);
   assert.equal(directRoot.scope, 'full');
-  const outOfScope = plan(base, head, [{ status: 'M', oldPath: 'skills/public/engineering/alpha/SKILL.md', newPath: 'skills/public/engineering/alpha/SKILL.md' }]);
+  const code = 'skills/public/engineering/alpha/scripts/tool.ts';
+  const owned = snapshot({ owners, roots: { react: [root] }, rootSuites: ['tests/test_contracts.py'], files: [code] });
+  const outOfScope = plan(owned, owned, [{ status: 'M', oldPath: code, newPath: code }]);
   assert.equal(outOfScope.scope, 'full');
   assert.ok(outOfScope.selectedSuites.includes('react'));
   assert.ok(outOfScope.selectedSuites.includes('alpha'));
@@ -197,9 +203,27 @@ test('current package, catalog, floor, and dependency files prove an eligible la
   const result = plan(current, current, [{ status: 'M', oldPath: changed, newPath: changed }]);
   assert.equal(result.scope, 'scoped', result.reasons.join('\n'));
   assert.equal(result.execution, 'selected');
-  assert.deepEqual(result.selectedSuites, ['language-runbook']);
-  assert.deepEqual(result.expectedOwningLabels, ['skills/language-runbook']);
-  assert.deepEqual(result.expectedRootSuites, []);
+  assert.deepEqual(result.selectedSuites.filter(label => !label.startsWith('tests/')), ['help', 'host-audit', 'language-runbook']);
+  assert.ok(result.expectedRootSuites.includes('tests/test_repository.py'));
+});
+
+test('a release that only touches records and version numbers runs the population checks, not every suite', () => {
+  const owners = [{ owner: 'alpha' }, { owner: 'help' }, { owner: 'host-audit' }];
+  const both = snapshot({ owners, rootSuites: ['tests/test_contracts.py'] });
+  const diff = ['CHANGELOG.md', 'README.md', 'package.json', 'docs/images/map.svg'].map(path => ({ status: 'M', oldPath: path, newPath: path }));
+  const narrowed = planContractSuites({ base: 'a', head: 'b', mode: 'enforce', diff, baseSnapshot: both, headSnapshot: both, versionOnly: ['package.json'] });
+  assert.equal(narrowed.execution, 'selected', narrowed.reasons.join('\n'));
+  assert.deepEqual(narrowed.selectedSuites, ['help', 'host-audit', 'tests/test_contracts.py']);
+  const dependencyChange = plan(both, both, diff);
+  assert.equal(dependencyChange.scope, 'full', 'a package.json change beyond the version stays full');
+});
+
+test('an inventory change that no changed file explains stays full', () => {
+  const owners = [{ owner: 'alpha' }], file = 'skills/public/engineering/alpha/references/a.md';
+  const base = snapshot({ owners, files: [file] }), head = snapshot({ owners });
+  const result = plan(base, head, [{ status: 'M', oldPath: 'packaging/package-files.json', newPath: 'packaging/package-files.json' }]);
+  assert.equal(result.scope, 'full');
+  assert.match(result.reasons.join('\n'), /membership of unchanged/);
 });
 
 function write(root: string, path: string, content: string): void {
@@ -254,8 +278,8 @@ test('Git CLI resolves HEAD and preserves exact rename and deletion diff identif
   assert.ok(result.diff.some(row => row.status.startsWith('R') && row.oldPath === oldReference && row.newPath === newReference), JSON.stringify(result.diff));
   assert.ok(result.diff.some(row => row.status === 'D' && row.oldPath === removedReference), JSON.stringify(result.diff));
   assert.deepEqual(result.changedPaths, [newReference, oldReference, removedReference, 'packaging/package-files.json'].sort());
-  assert.equal(result.scope, 'full', 'membership inventory changes are globally significant');
-  assert.equal(result.execution, 'full');
+  assert.equal(result.scope, 'scoped', 'an inventory change is judged by the files that moved: ' + result.reasons.join(' '));
+  assert.deepEqual(result.selectedSuites, ['react']);
 });
 
 test('unresolvable Git identities produce a valid full fallback plan', () => {
