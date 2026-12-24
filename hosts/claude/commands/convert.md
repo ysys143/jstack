@@ -1,5 +1,5 @@
 ---
-description: Convert documents after choosing the destination format
+description: Convert documents between formats
 ---
 
 # /convert — Choose a conversion route

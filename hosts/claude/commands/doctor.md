@@ -1,5 +1,5 @@
 ---
-description: "Check the environment jstack expects; changes nothing"
+description: "Check the environment; changes nothing"
 ---
 
 # /doctor — inventory, explain, and stop

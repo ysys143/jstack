@@ -1,5 +1,5 @@
 ---
-description: Inspect one skill's layers, references and check counts
+description: Inspect one skill's layers and check counts
 ---
 
 # /inspect — examine one skill

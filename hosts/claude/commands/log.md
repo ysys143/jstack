@@ -1,5 +1,5 @@
 ---
-description: Summarize what changed and why, readably
+description: Summarize what changed and why
 ---
 
 # /log — explain the changes

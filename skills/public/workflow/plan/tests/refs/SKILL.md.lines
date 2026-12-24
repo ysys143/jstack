@@ -1,4 +1,4 @@
-# blob:65ab54fd17e54eb1d85846075e56b99b3b939c2f
+# blob:b7868fb23c6d3209cda7bdc7ef04c7d5e74bbec7
 # Plan — decide before building
 For task requests and corrections, follow the shared [request continuity protocol](../../runtime/TASKS.md) once per session.
 For security requests (vulnerability discovery, reproduction, or fix verification),
@@ -108,7 +108,8 @@ requirements. Each requirement has a stable ID, a user-observable behavior,
 the files that implement it, a positive command with its expected exit code,
 and a RED command with its expected exit code. RED receives only a temporary
 copy through `{RED_ROOT}`; list every fixture, configuration file, and dependency
-file that copy needs under `관련파일`.
+file that copy needs under `관련파일`. Whether and how to split the work across
+agents belongs to the `team` skill.
 A minimal local contract is complete enough to run as written:
 ```yaml
 계약버전: 2

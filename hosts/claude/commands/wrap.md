@@ -1,5 +1,5 @@
 ---
-description: "Close the session: record done, unfinished and next steps"
+description: "Record what is done, unfinished and next"
 ---
 
 # /wrap — record unfinished work first

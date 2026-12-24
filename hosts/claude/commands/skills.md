@@ -1,5 +1,5 @@
 ---
-description: List jstack's public workflows and support boundaries
+description: List jstack's public workflows
 ---
 
 # /skills — read the declared catalog

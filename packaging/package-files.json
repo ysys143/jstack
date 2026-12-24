@@ -21282,79 +21282,79 @@
       "target": "skills/tdd/tests/tdd_migration.test.ts"
     },
     {
-      "source": "hosts/agy/skills/support/parallel-execution/SKILL.md",
+      "source": "hosts/agy/skills/public/workflow/parallel-execution/SKILL.md",
       "target": "skills/team/SKILL.agy.md"
     },
     {
-      "source": "hosts/codex/skills/support/parallel-execution/SKILL.md",
+      "source": "hosts/codex/skills/public/workflow/parallel-execution/SKILL.md",
       "target": "skills/team/SKILL.codex.md"
     },
     {
-      "source": "skills/support/parallel-execution/SKILL.md",
+      "source": "skills/public/workflow/parallel-execution/SKILL.md",
       "target": "skills/team/SKILL.md"
     },
     {
-      "source": "skills/support/parallel-execution/references/agent-design-patterns.md",
+      "source": "skills/public/workflow/parallel-execution/references/agent-design-patterns.md",
       "target": "skills/team/references/agent-design-patterns.md"
     },
     {
-      "source": "skills/support/parallel-execution/references/briefs.md",
+      "source": "skills/public/workflow/parallel-execution/references/briefs.md",
       "target": "skills/team/references/briefs.md"
     },
     {
-      "source": "skills/support/parallel-execution/references/operations.md",
+      "source": "skills/public/workflow/parallel-execution/references/operations.md",
       "target": "skills/team/references/operations.md"
     },
     {
-      "source": "skills/support/parallel-execution/references/orchestration-contract.md",
+      "source": "skills/public/workflow/parallel-execution/references/orchestration-contract.md",
       "target": "skills/team/references/orchestration-contract.md"
     },
     {
-      "source": "skills/support/parallel-execution/references/orchestrator-template.md",
+      "source": "skills/public/workflow/parallel-execution/references/orchestrator-template.md",
       "target": "skills/team/references/orchestrator-template.md"
     },
     {
-      "source": "skills/support/parallel-execution/references/qa-agent-guide.md",
+      "source": "skills/public/workflow/parallel-execution/references/qa-agent-guide.md",
       "target": "skills/team/references/qa-agent-guide.md"
     },
     {
-      "source": "skills/support/parallel-execution/references/team-examples.md",
+      "source": "skills/public/workflow/parallel-execution/references/team-examples.md",
       "target": "skills/team/references/team-examples.md"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/SKILL.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/SKILL.md.lines",
       "target": "skills/team/tests/refs/SKILL.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/agent-design-patterns.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/agent-design-patterns.md.lines",
       "target": "skills/team/tests/refs/agent-design-patterns.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/briefs.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/briefs.md.lines",
       "target": "skills/team/tests/refs/briefs.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/operations.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/operations.md.lines",
       "target": "skills/team/tests/refs/operations.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/orchestration-contract.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/orchestration-contract.md.lines",
       "target": "skills/team/tests/refs/orchestration-contract.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/orchestrator-template.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/orchestrator-template.md.lines",
       "target": "skills/team/tests/refs/orchestrator-template.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/qa-agent-guide.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/qa-agent-guide.md.lines",
       "target": "skills/team/tests/refs/qa-agent-guide.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/refs/team-examples.md.lines",
+      "source": "skills/public/workflow/parallel-execution/tests/refs/team-examples.md.lines",
       "target": "skills/team/tests/refs/team-examples.md.lines"
     },
     {
-      "source": "skills/support/parallel-execution/tests/run_tests.ts",
+      "source": "skills/public/workflow/parallel-execution/tests/run_tests.ts",
       "target": "skills/team/tests/run_tests.ts"
     },
     {

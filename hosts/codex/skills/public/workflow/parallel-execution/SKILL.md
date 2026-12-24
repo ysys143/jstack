@@ -1,9 +1,24 @@
 ---
 name: parallel-execution
-description: Split parallel work when pieces can be checked separately; verify what comes back. Triggers — "병렬로", "동시에 여러", "서브에이전트", "에이전트 여러개", "팀으로", "나눠서 진행", "parallel", "fan out", "작업 분배".
+description: "Must-read for parallel work: one agent per piece. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트."
 ---
 
 # Team — Codex native delegation
+
+## Start here
+
+1. If the user asked for parallel work, a team, or subagents and there are at least two
+   separate pieces, start agents. That request is also the permission for that scope.
+   Do not overrule it because the pieces are small.
+2. Otherwise ask whether one agent can finish this without losing time or quality. If
+   so, do the work yourself; this skill being selected is not a
+   reason to start agents.
+3. Choose the shape and each stage's communication with the questions in
+   `references/agent-design-patterns.md`. Read it before starting the first agent.
+4. Say the shape in one sentence, start every independent piece with this session's
+   subagent tool, wait for all results, then combine them. When one job repeats over
+   many pieces, finish one piece first and then start the rest together.
+5. Without a subagent tool, do the pieces in order in this session and say so.
 
 ## Split only independent work
 
@@ -101,7 +116,6 @@ This Codex surface does not use Claude's task-call syntax, agent-role parameter,
 or agent-team templates. The following Claude-specific references remain in the
 source package for Claude and are intentionally excluded here:
 
-- `agent-design-patterns.md`
 - `orchestrator-template.md`
 - `team-examples.md`
 
