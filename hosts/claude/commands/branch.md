@@ -1,5 +1,5 @@
 ---
-description: Create a branch from the right base with a clear name
+description: Create a well-named branch from the right base
 ---
 
 # /branch — check the base first

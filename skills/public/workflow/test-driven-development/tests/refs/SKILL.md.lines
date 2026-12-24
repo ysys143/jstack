@@ -1,4 +1,4 @@
-# blob:247a59b9b91dd3fc9426ac586a15253d8af91f03
+# blob:de55866db7463e0c4be8731b52490ddad54504c1
 # TDD — test first
 ## Why incremental is folded in here
 **Slicing the work and building each slice test-first happen at the same moment.**
@@ -153,7 +153,7 @@ stop catching its defects
 | Completion judgment, requirement coverage | `verify` skill |
 | Deciding what to build | `plan` skill |
 | Judging existing code quality | `audit` skill |
-| Splitting independent slices across agents | `parallel-execution` skill |
+| Splitting independent slices across agents | `team` skill |
 ## Limits (stated)
 - Language guides cover **seven** languages. Outside them, ask the user for the framework
 - The diff gate measures coverage, not correctness. A covered line with a

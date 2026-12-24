@@ -1,6 +1,6 @@
 ---
 name: parallel-execution
-description: "Split work across agents and verify results. Triggers: 병렬로, 팀으로, 나눠서 진행, 서브에이전트."
+description: "Split work across agents. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트, parallel."
 ---
 
 # Team — split what can be checked separately

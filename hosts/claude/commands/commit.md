@@ -1,5 +1,5 @@
 ---
-description: Commit related changes with the repository's conventions
+description: Commit changes with the repository's conventions
 ---
 
 # /commit — decide what belongs in one commit
