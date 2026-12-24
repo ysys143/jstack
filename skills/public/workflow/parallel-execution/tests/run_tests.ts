@@ -166,7 +166,8 @@ check("language: description names agents in English", contains(fm, "start agent
 check("language: trigger clause uses the literal marker", ((contains(fm, "Triggers: "))));
 (fm_bytes=content_bytes(fm));
 check("L0: description says what the skill does before its triggers", String(fm).indexOf("Use before you start agents or split work.") > 0 && String(fm).indexOf("Use before you start agents or split work.") < String(fm).indexOf("Triggers: "));
-for (const name of ["SKILL.codex.md", "SKILL.agy.md"]) check(`language: ${name} is listed with the same description`, String(split_frontmatter(read(join(ROOT, name)))[0]).match(/^description: .*$/m)?.[0] === String(fm).match(/^description: .*$/m)?.[0]);
+const triggers = (text: any) => String(text).match(/^description: "(?:Use|Read) before .*(Triggers: .*)$/m)?.[1];
+for (const name of ["SKILL.codex.md", "SKILL.agy.md"]) check(`language: ${name} is listed as a step before starting agents, with the same triggers`, triggers(fm) !== undefined && triggers(split_frontmatter(read(join(ROOT, name)))[0]) === triggers(fm));
 (refdir=join(ROOT, "references"));
 (refs_on_disk=sorted(Array.from(readdirSync(refdir)).filter((n: any) => truth(ends(n, ".md"))).map((n: any) => (n))));
 (orphans=Array.from(refs_on_disk).filter((n: any) => truth(((!contains(skill, ("references/" + repr(n))))))).map((n: any) => (n)));

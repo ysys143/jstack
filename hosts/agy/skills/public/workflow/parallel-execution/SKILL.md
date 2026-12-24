@@ -1,6 +1,6 @@
 ---
 name: parallel-execution
-description: "Use before you start agents or split work. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트."
+description: "Read before you call invoke_subagent or split work. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트."
 ---
 
 # Parallel work in Antigravity
