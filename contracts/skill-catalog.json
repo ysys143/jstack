@@ -98,6 +98,18 @@
       "purpose": "Obtain an independent challenge with evidence and bounded delegation."
     },
     {
+      "owner": "team",
+      "name": "parallel-execution",
+      "label": "Split work across agents",
+      "labelKo": "여러 에이전트로 나누기",
+      "visibility": "public",
+      "category": "workflow",
+      "aliases": [
+        "team"
+      ],
+      "purpose": "Choose whether and how to split work across agents, run them, and reconcile checked results."
+    },
+    {
       "owner": "decide",
       "name": "record-decision",
       "label": "Record a decision",
@@ -577,22 +589,6 @@
         "tdd"
       ],
       "when": "When authorized work has a bounded independent subtask and delegation is appropriate."
-    },
-    {
-      "owner": "team",
-      "name": "parallel-execution",
-      "label": "Run work in parallel",
-      "labelKo": "작업 병렬 실행",
-      "visibility": "support",
-      "aliases": [
-        "team"
-      ],
-      "usedBy": [
-        "plan",
-        "consult",
-        "tdd"
-      ],
-      "when": "When authorized independent work can run concurrently and needs reconciliation."
     },
     {
       "owner": "models",

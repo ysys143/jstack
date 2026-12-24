@@ -96,14 +96,15 @@ Output: `_workspace/{run_id}/03_rewrite.md` and `03_rewrite_diff.json`.
 - `hard_rule_change: true` (attempted number, ID, or version changes): stop immediately.
 - Stop immediately if `content_contract.js` reports altered per-ID typed values or evidence sets. Retain negation/strength reversals as semantic flags and keep output provisional without independent `verified` review.
 
-## Phase 4: Parallel verification (agent team)
+## Phase 4: Parallel verification (two independent reviewers)
 
-Create `procurement-review-team` with `TeamCreate`:
+Start both reviewers at the same time with the host's delegation tool, as in Phase 4
+of `pipeline-general.md`. They do not see each other's output:
 
 - `korean-procurement-fidelity-auditor` → `04_fidelity_audit.json` (15-item audit).
 - `korean-procurement-naturalness-reviewer` → `05_naturalness_review.json` (remaining K–O findings and overediting).
 
-Run `TeamDelete` after completion.
+Wait for both files. Without a delegation tool, keep the rewrite `provisional`.
 
 The fidelity-auditor JSON must bind original/rewrite hashes, proposition coverage,
 changed ranges, evidence spans, and `verified`/`changed`/`uncertain` verdicts.

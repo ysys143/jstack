@@ -23,7 +23,7 @@ The workflow starts after you confirm the requirements.
 Ask in your own words or name a skill in the request. For example, “Use `jstack:review`
 to check this diff for defects and cite the relevant lines.”
 
-<a href="docs/images/skill-map.svg"><img src="docs/images/skill-map.svg" alt="jstack skill map: 54 skills in six categories (workflow 14, engineering 15, artifacts 7, research 2, operations 7, support 9), each shown with a short label and its skill name; skills that run only when named explicitly carry a direct badge" width="880"></a>
+<a href="docs/images/skill-map.svg"><img src="docs/images/skill-map.svg" alt="jstack skill map: 54 skills in six categories (workflow 15, engineering 15, artifacts 7, research 2, operations 7, support 8), each shown with a short label and its skill name; skills that run only when named explicitly carry a direct badge" width="880"></a>
 
 Generated from `contracts/skill-catalog.json` by `scripts/render_skill_map.ts`; select it to open it at full size. The tables below add what each skill is for.
 

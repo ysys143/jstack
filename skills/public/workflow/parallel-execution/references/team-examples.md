@@ -2,13 +2,12 @@
 
 ## Example 1: Research Team
 
-**Architecture:** fan-out/fan-in. **Mode:** agent team.
+**Architecture:** fan-out/fan-in. **Communication:** exchange during research; return only for consolidation.
 
 ```text
 [Leader/orchestrator]
-    |-- TeamCreate(research-team)
-    |-- TaskCreate(four research tasks)
-    |-- Teammates coordinate with SendMessage
+    |-- Agent x 4 in one message, one scoped brief each
+    |-- Researchers share conflicts with SendMessage, or the leader relays them
     |-- Collect results with Read
     `-- Produce a consolidated report
 ```
@@ -28,9 +27,9 @@ Phase 1: Preparation
   - Analyze the topic and requested research mode.
   - Create _workspace/.
 
-Phase 2: Team creation
-  - Create research-team with official, media, community, and background members.
-  - Register one scoped task for each teammate.
+Phase 2: Start the researchers
+  - Start the official, media, community, and background researchers in one message.
+  - Give each one a scoped brief and its output path.
 
 Phase 3: Research
   - Teammates research independently.
@@ -42,7 +41,7 @@ Phase 4: Consolidation
   - The report cites both sources when evidence conflicts.
 
 Phase 5: Cleanup
-  - Request teammate shutdown, remove the team, and preserve _workspace/
+  - Confirm that every researcher has finished and preserve _workspace/
     for later verification and audit.
 ```
 
@@ -52,8 +51,8 @@ The official researcher sends newly discovered official statistics to the media
 researcher. The media researcher sends interview details that need source
 verification to the official researcher. The community researcher alerts the
 media researcher when public reaction conflicts with press coverage. The
-background researcher broadcasts historical context that changes how every
-teammate should interpret the current evidence.
+background researcher sends each teammate, one message at a time, historical
+context that changes how it should interpret the current evidence.
 
 When evidence conflicts, the responsible researchers discuss it directly with
 `SendMessage`, preserve both sourced versions when they cannot resolve it, and
@@ -61,7 +60,7 @@ notify the leader which point remains disputed.
 
 ## Example 2: Science-fiction Writing Team
 
-**Architecture:** pipeline plus fan-out. **Mode:** agent team for collaborative phases and subagents for individual phases.
+**Architecture:** pipeline plus fan-out. **Communication:** exchange in Phases 1 and 3; return only in Phases 2 and 4.
 
 ```text
 Phase 1 (parallel): worldbuilder + character-designer + plot-architect
@@ -113,7 +112,7 @@ Build the physical, social, and technological foundations of a science-fiction s
 - Send social structure, class, and occupation details to character-designer.
 - Send central conflicts and hazards to plot-architect.
 - Apply scientific corrections from science-consultant.
-- Broadcast setting changes to every affected teammate.
+- Send setting changes to every affected teammate, one message each.
 
 ## Error handling
 - If the concept is ambiguous, offer three directions and ask the user to choose.
@@ -128,36 +127,34 @@ Build the physical, social, and technological foundations of a science-fiction s
 ### Detailed team workflow
 
 ```text
-Phase 1: TeamCreate(team_name: "novel-team",
-                    members: [worldbuilder, character-designer, plot-architect])
-         TaskCreate([world building, character design, plot structure])
-         -> teammates coordinate while working in parallel
+Phase 1: Agent(worldbuilder), Agent(character-designer), Agent(plot-architect)
+         started in one message
+         -> they coordinate while working in parallel
          -> when worldbuilder completes the social structure,
             send it to character-designer with SendMessage
          -> when character-designer completes the protagonist,
             send it to plot-architect with SendMessage
 
-Phase 2: Remove the Phase 1 team.
-         Invoke prose-stylist as a subagent because drafting is individual work.
+Phase 2: Confirm that all three Phase 1 agents have finished.
+         Start prose-stylist alone because drafting is individual work.
          Read all three Phase 1 artifacts from _workspace/.
          Write _workspace/02_prose_draft.md.
 
-Phase 3: TeamCreate(team_name: "review-team",
-                    members: [science-consultant, continuity-manager])
-         This is valid because the Phase 1 team has been removed.
+Phase 3: Agent(science-consultant), Agent(continuity-manager)
+         started in one message
          Both reviewers inspect the draft and share discoveries.
          A science-consultant who finds a physics error also notifies
          continuity-manager.
-         Remove the review team after both reviews finish.
+         Wait for both reviews.
 
-Phase 4: Invoke prose-stylist as a subagent again and apply both reviews.
+Phase 4: Resume or restart prose-stylist and apply both reviews.
 ```
 
 ## Example 3: Webtoon Production
 
-**Architecture:** generate and verify. **Mode:** subagents.
+**Architecture:** producer-reviewer. **Communication:** return only.
 
-This pattern has two agents and primarily passes results between them, so subagents are sufficient.
+The two agents only pass results to each other through the orchestrator.
 
 ```text
 Phase 1: Agent(webtoon-artist) creates panels
@@ -229,29 +226,30 @@ Mark an unloadable image `REDO`. Review regenerated panels for at most two loops
 
 ## Example 4: Code Review Team
 
-**Architecture:** fan-out/fan-in plus discussion. **Mode:** agent team.
+**Architecture:** fan-out/fan-in plus discussion. **Communication:** return only for each first review; exchange after all first reviews are in.
 
 ```text
-[Leader] -> TeamCreate(review-team)
+[Leader] -> Agent x 3 in one message
     |-- security-reviewer: inspect vulnerabilities
     |-- performance-reviewer: assess performance impact
     `-- test-reviewer: inspect test coverage
-    -> reviewers share and challenge findings with SendMessage
+    -> each returns its own findings before seeing another's
+    -> reviewers then challenge findings with SendMessage, or the leader relays them
     -> leader consolidates the results
 ```
 
-Reviewers communicate directly to catch issues that cross specialties. A security reviewer can ask the performance reviewer to assess a risky query; the performance reviewer can ask the test reviewer to look for an N+1 regression test; the test reviewer can ask the security reviewer to rank an untested authentication path.
+After the first reviews are in, reviewers communicate directly to catch issues that cross specialties. A security reviewer can ask the performance reviewer to assess a risky query; the performance reviewer can ask the test reviewer to look for an N+1 regression test; the test reviewer can ask the security reviewer to rank an untested authentication path.
 
 ## Example 5: Supervisor Pattern for Code Migration
 
-**Architecture:** supervisor. **Mode:** agent team.
+**Architecture:** supervisor. **Communication:** return only; the supervisor assigns the next batch from each result.
 
 ```text
 [supervisor/leader] -> analyze files -> allocate batches
     |-> [migrator-1] batch A
     |-> [migrator-2] batch B
     `-> [migrator-3] batch C
-    <- receive TaskUpdate -> allocate or reassign more work
+    <- receive a batch result -> allocate or reassign more work
 ```
 
 | Teammate | Role |
@@ -263,14 +261,13 @@ Reviewers communicate directly to catch issues that cross specialties. A securit
 
 1. Collect the complete target-file list.
 2. Estimate complexity from file size, import count, and dependencies.
-3. Register file batches and dependencies as tasks with `TaskCreate`.
-4. Let teammates claim available work from the shared task list.
-5. When a teammate reports completion with `TaskUpdate`, let a successful
-   worker claim the next task. On failure, ask for the cause with `SendMessage`
-   and reassign the task or give it to another teammate.
+3. Record file batches and dependencies in one list that the supervisor owns.
+4. Assign one available batch to each worker.
+5. When a worker returns a verified batch, assign it the next one. On failure,
+   ask for the cause with `SendMessage` or a new brief, then reassign the batch.
 6. After every task finishes, have the leader run integration tests.
 
-Unlike a fixed fan-out, this pattern assigns work dynamically at runtime. A shared task list with task claiming fits the supervisor pattern.
+Unlike a fixed fan-out, this pattern assigns work dynamically at runtime. When the session has shared task tools, the list can live there; otherwise keep it in a file.
 
 ### Pilot before scaling
 
@@ -297,8 +294,8 @@ a pilot before allocating the rest:
 
 ## Deliverable Patterns
 
-Agent definitions live at `project/.claude/agents/{agent-name}.md`. Each definition includes core responsibilities, working principles, input/output protocol, error handling, and collaboration. Team-mode definitions also include a **team communication protocol** that specifies incoming and outgoing messages and the scope of tasks the agent may claim.
+Agent definitions live at `project/.claude/agents/{agent-name}.md`. Each definition includes core responsibilities, working principles, input/output protocol, error handling, and collaboration. An agent that works in an exchange stage also has a **communication protocol** that specifies incoming and outgoing messages.
 
 Project skills live at `project/.claude/skills/{skill-name}/SKILL.md`; global skills live at `~/.claude/skills/{skill-name}/SKILL.md`.
 
-An orchestrator skill defines the roster and workflow for the whole scenario. See `references/orchestrator-template.md`. Always state the execution mode: agent team by default, or subagent.
+An orchestrator skill defines the roster and workflow for the whole scenario. See `references/orchestrator-template.md`. Always state the shape and each phase's communication.

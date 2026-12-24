@@ -139,7 +139,8 @@ requirements. Each requirement has a stable ID, a user-observable behavior,
 the files that implement it, a positive command with its expected exit code,
 and a RED command with its expected exit code. RED receives only a temporary
 copy through `{RED_ROOT}`; list every fixture, configuration file, and dependency
-file that copy needs under `관련파일`.
+file that copy needs under `관련파일`. Whether and how to split the work across
+agents belongs to the `parallel-execution` skill.
 
 A minimal local contract is complete enough to run as written:
 

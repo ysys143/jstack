@@ -22,7 +22,7 @@ jstack은 Claude Code, Codex, Antigravity CLI용 스킬 팩입니다. 소프트�
 평소 말투로 요청하거나 요청에 스킬 이름을 넣으면 됩니다. 예: “`jstack:review`로 이 diff의
 결함을 찾고 관련 줄을 인용해 줘.”
 
-<a href="docs/images/skill-map.ko.svg"><img src="docs/images/skill-map.ko.svg" alt="jstack 스킬 지도: 스킬 54개를 여섯 분류(워크플로 14, 엔지니어링 15, 산출물 7, 조사 2, 운영 7, 보조 9)로 나누고, 각 스킬의 짧은 한국어 설명과 스킬 이름을 보여 줍니다. 이름을 불러야만 실행되는 스킬에는 직접 배지가 붙어 있습니다." width="880"></a>
+<a href="docs/images/skill-map.ko.svg"><img src="docs/images/skill-map.ko.svg" alt="jstack 스킬 지도: 스킬 54개를 여섯 분류(워크플로 15, 엔지니어링 15, 산출물 7, 조사 2, 운영 7, 보조 8)로 나누고, 각 스킬의 짧은 한국어 설명과 스킬 이름을 보여 줍니다. 이름을 불러야만 실행되는 스킬에는 직접 배지가 붙어 있습니다." width="880"></a>
 
 이 그림은 `scripts/render_skill_map.ts`가 `contracts/skill-catalog.json`에서 생성합니다. 그림을 누르면 원본 크기로 열립니다. 아래 표는 각 스킬의 용도를 덧붙입니다.
 

@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `parallel-execution` is now a public skill in every host's listing, so requests such as
+  "병렬로" or "팀으로" select it; before, only `plan`, `second-opinion` and
+  `test-driven-development` reached it. It asks first whether one agent is enough, then
+  picks one of six shapes with ordered questions, and announces a change of shape.
+- Agent teams and subagents are no longer a mode to choose first. Each stage states whether
+  agents only return results (the default) or exchange findings, and one orchestrator
+  template replaces three. Codex and Antigravity read the same shape guide.
+
+### Fixed
+
+- The team guides and the `humanize` review phase no longer call `TeamCreate` and
+  `TeamDelete`, which Claude Code removed in 2.1.178. The two humanize reviewers start as
+  independent agents and never see each other's output.
+
 ## 0.0.19 — 2026-12-22
 
 ### Added

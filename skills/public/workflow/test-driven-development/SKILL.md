@@ -211,6 +211,7 @@ failing-before evidence, why and what you used instead.
 | Completion judgment, requirement coverage | `verify` skill |
 | Deciding what to build | `plan` skill |
 | Judging existing code quality | `audit` skill |
+| Splitting independent slices across agents | `parallel-execution` skill |
 
 ## Limits (stated)
 

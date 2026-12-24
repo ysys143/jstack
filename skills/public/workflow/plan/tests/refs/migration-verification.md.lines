@@ -1,4 +1,4 @@
-# blob:9b6f20d5efe54904098e5e5559b6a6e8ccea1335
+# blob:48905b87634d3b8faa6f39a44689847acd762199
 # Verification for migrations
 Read at the start of Phase 2, before writing the spec's Decisions and Acceptance
 criteria, when the plan is an uplift, transform, or reimagine of code (table
@@ -83,8 +83,8 @@ or a deploy that cannot be atomic, list it as a bridge and add the step that
 deletes it, with the condition for that step. A bridge with no removal step is
 not accepted.
 ## Before scaling the run
-Follow "Pilot before scaling" in the parallel-execution support skill
-(`skills/support/parallel-execution/references/team-examples.md`, Example 5). Record what the pilot could not
+Follow "Pilot before scaling" in the parallel-execution skill
+(`skills/public/workflow/parallel-execution/references/team-examples.md`, Example 5). Record what the pilot could not
 observe in **Assumptions** as `status: assumed | revisit when: <condition>`.
 Run the [pre-mortem](pre-mortem.md) under the trigger in SKILL.md; a migration
 about to execute meets it. Without a contract, run it before execution anyway.

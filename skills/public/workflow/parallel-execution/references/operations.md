@@ -39,21 +39,20 @@ briefing costs more than execution; above six, one member becomes a bottleneck.
 
 Declare inter-agent data channels in the orchestrator:
 
-| Strategy | Mechanism | Mode | Suitable for |
-|----------|-----------|------|--------------|
-| **Messages** | Direct member communication with `SendMessage` | Team | Live coordination, feedback, lightweight status |
-| **Tasks** | Shared task state with `TaskCreate`/`TaskUpdate` | Team | Progress, dependencies, work requests |
-| **Files** | Read and write agreed paths | Team + subagents | Large data, structured artifacts, audit trails |
-| **Return values** | Return message from the `Agent` tool | Subagents | Main agent directly collecting results |
+| Strategy | Mechanism | Available when | Suitable for |
+|----------|-----------|----------------|--------------|
+| **Messages** | Direct agent-to-agent messages, one recipient each | The session lets agents message each other | Live coordination, feedback, lightweight status |
+| **Tasks** | A shared task list, or a list file one coordinator owns | Always as a file; as tools only when the session has them | Progress, dependencies, work requests |
+| **Files** | Read and write agreed paths | Always | Large data, structured artifacts, audit trails |
+| **Return values** | Final result of the started agent | Always | Coordinator directly collecting results |
 
-**Suggested team combination:** tasks for coordination + files for artifacts +
-messages for live communication.
-**Suggested subagent combination:** return values for results + files for large
+**Return-only stage (default):** return values for results + files for large
 artifacts.
-**Hybrid:** use the combination appropriate to each phase's execution mode.
+**Exchange stage:** the same, plus messages for live communication. Without
+messaging, the coordinator relays findings between rounds.
 
-Files work in both modes. Artifact paths therefore survive a mode change, and
-files connect phases in a hybrid workflow.
+Files work on every host and in every stage, so artifact paths survive a change
+of shape and connect the phases of a composite.
 
 Rules for file handoffs:
 

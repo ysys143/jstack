@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1408" viewBox="0 0 1200 1408" role="img" aria-labelledby="title desc">
 <title id="title">jstack 스킬 지도</title>
-<desc id="desc">jstack 스킬 54개를 분류별로 보여 줍니다: 워크플로 14개, 엔지니어링 15개, 산출물 7개, 조사 2개, 운영 7개, 보조 9개. 공개 워크플로가 45개, 보조 절차가 9개입니다. 직접 배지가 붙은 스킬은 이름을 불러야만 실행됩니다.</desc>
+<desc id="desc">jstack 스킬 54개를 분류별로 보여 줍니다: 워크플로 15개, 엔지니어링 15개, 산출물 7개, 조사 2개, 운영 7개, 보조 8개. 공개 워크플로가 46개, 보조 절차가 8개입니다. 직접 배지가 붙은 스킬은 이름을 불러야만 실행됩니다.</desc>
 <rect width="1200" height="1408" fill="#ffffff"/>
 <text x="22" y="42" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="30" font-weight="700" fill="#1f2328">jstack 스킬</text>
-<text x="22" y="70" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#4b535d">스킬 54개: 공개 워크플로 45개, 보조 절차 9개.</text>
+<text x="22" y="70" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#4b535d">스킬 54개: 공개 워크플로 46개, 보조 절차 8개.</text>
 <text x="22" y="94" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#4b535d">직접 배지가 붙은 스킬은 이름을 불러야만 실행됩니다.</text>
-<rect x="10" y="108" width="306" height="16" fill="#2f7de1"/>
-<rect x="316" y="108" width="328" height="16" fill="#2da44e"/>
-<rect x="644" y="108" width="153" height="16" fill="#8250df"/>
-<rect x="797" y="108" width="44" height="16" fill="#1b9aaa"/>
-<rect x="841" y="108" width="153" height="16" fill="#e16f24"/>
-<rect x="994" y="108" width="196" height="16" fill="#8c959f"/>
+<rect x="10" y="108" width="328" height="16" fill="#2f7de1"/>
+<rect x="338" y="108" width="328" height="16" fill="#2da44e"/>
+<rect x="666" y="108" width="153" height="16" fill="#8250df"/>
+<rect x="819" y="108" width="44" height="16" fill="#1b9aaa"/>
+<rect x="863" y="108" width="153" height="16" fill="#e16f24"/>
+<rect x="1016" y="108" width="174" height="16" fill="#8c959f"/>
 <rect x="22" y="143" width="14" height="14" rx="2" fill="#2f7de1"/>
-<text x="42" y="156" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">워크플로 14개</text>
+<text x="42" y="156" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">워크플로 15개</text>
 <rect x="185" y="143" width="14" height="14" rx="2" fill="#2da44e"/>
 <text x="205" y="156" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">엔지니어링 15개</text>
 <rect x="366" y="143" width="14" height="14" rx="2" fill="#8250df"/>
@@ -22,12 +22,12 @@
 <rect x="618" y="143" width="14" height="14" rx="2" fill="#e16f24"/>
 <text x="638" y="156" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">운영 7개</text>
 <rect x="735" y="143" width="14" height="14" rx="2" fill="#8c959f"/>
-<text x="755" y="156" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">보조 9개</text>
+<text x="755" y="156" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">보조 8개</text>
 <g>
-<rect x="10" y="178" width="388" height="756" rx="6" fill="#eef5ff" stroke="#2f7de1" stroke-opacity="0.45"/>
+<rect x="10" y="178" width="388" height="806" rx="6" fill="#eef5ff" stroke="#2f7de1" stroke-opacity="0.45"/>
 <rect x="10" y="178" width="388" height="4" fill="#2f7de1"/>
 <text x="22" y="212" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#0a4f99">워크플로</text>
-<text x="386" y="212" text-anchor="end" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#0a4f99">14</text>
+<text x="386" y="212" text-anchor="end" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#0a4f99">15</text>
 <text x="22" y="245" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">계획과 명세</text>
 <text x="22" y="266" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">plan</text>
 <text x="22" y="295" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">전문 용어로 다시 쓰기</text>
@@ -46,36 +46,38 @@
 <text x="22" y="566" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">verify</text>
 <text x="22" y="595" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">2차 의견</text>
 <text x="22" y="616" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">second-opinion</text>
-<text x="22" y="645" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">결정 기록(ADR)</text>
-<text x="22" y="666" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">record-decision</text>
-<text x="22" y="695" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">온보딩 따라 해 보기</text>
-<text x="22" y="716" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">journey-qa</text>
-<text x="22" y="745" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">검증 스킬 만들기</text>
-<text x="22" y="766" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">create-verification-skill</text>
-<rect x="339" y="729" width="47" height="22" rx="11" fill="#ffffff" stroke="#0a4f99" stroke-width="1"/>
-<text x="362.5" y="745" text-anchor="middle" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16.5" fill="#0a4f99">직접</text>
-<text x="22" y="795" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">검증 스킬 점검</text>
-<text x="22" y="816" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">maintain-verification-skill</text>
+<text x="22" y="645" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">여러 에이전트로 나누기</text>
+<text x="22" y="666" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">parallel-execution</text>
+<text x="22" y="695" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">결정 기록(ADR)</text>
+<text x="22" y="716" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">record-decision</text>
+<text x="22" y="745" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">온보딩 따라 해 보기</text>
+<text x="22" y="766" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">journey-qa</text>
+<text x="22" y="795" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">검증 스킬 만들기</text>
+<text x="22" y="816" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">create-verification-skill</text>
 <rect x="339" y="779" width="47" height="22" rx="11" fill="#ffffff" stroke="#0a4f99" stroke-width="1"/>
 <text x="362.5" y="795" text-anchor="middle" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16.5" fill="#0a4f99">직접</text>
-<text x="22" y="845" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">변경 하나를 릴리스까지</text>
-<text x="22" y="866" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">sdlc</text>
+<text x="22" y="845" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">검증 스킬 점검</text>
+<text x="22" y="866" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">maintain-verification-skill</text>
 <rect x="339" y="829" width="47" height="22" rx="11" fill="#ffffff" stroke="#0a4f99" stroke-width="1"/>
 <text x="362.5" y="845" text-anchor="middle" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16.5" fill="#0a4f99">직접</text>
-<text x="22" y="895" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">WBS로 여러 작업 조율</text>
-<text x="22" y="916" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">dag-manager</text>
+<text x="22" y="895" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">변경 하나를 릴리스까지</text>
+<text x="22" y="916" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">sdlc</text>
 <rect x="339" y="879" width="47" height="22" rx="11" fill="#ffffff" stroke="#0a4f99" stroke-width="1"/>
 <text x="362.5" y="895" text-anchor="middle" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16.5" fill="#0a4f99">직접</text>
+<text x="22" y="945" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">WBS로 여러 작업 조율</text>
+<text x="22" y="966" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">dag-manager</text>
+<rect x="339" y="929" width="47" height="22" rx="11" fill="#ffffff" stroke="#0a4f99" stroke-width="1"/>
+<text x="362.5" y="945" text-anchor="middle" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16.5" fill="#0a4f99">직접</text>
 </g>
 <g>
-<rect x="10" y="942" width="388" height="156" rx="6" fill="#eaf7f7" stroke="#1b9aaa" stroke-opacity="0.45"/>
-<rect x="10" y="942" width="388" height="4" fill="#1b9aaa"/>
-<text x="22" y="976" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#0a5f66">조사</text>
-<text x="386" y="976" text-anchor="end" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#0a5f66">2</text>
-<text x="22" y="1009" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">출처를 갖춘 조사</text>
-<text x="22" y="1030" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">research</text>
-<text x="22" y="1059" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">과학 방법과 도구</text>
-<text x="22" y="1080" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">scientific-tools</text>
+<rect x="10" y="992" width="388" height="156" rx="6" fill="#eaf7f7" stroke="#1b9aaa" stroke-opacity="0.45"/>
+<rect x="10" y="992" width="388" height="4" fill="#1b9aaa"/>
+<text x="22" y="1026" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#0a5f66">조사</text>
+<text x="386" y="1026" text-anchor="end" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#0a5f66">2</text>
+<text x="22" y="1059" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">출처를 갖춘 조사</text>
+<text x="22" y="1080" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">research</text>
+<text x="22" y="1109" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">과학 방법과 도구</text>
+<text x="22" y="1130" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">scientific-tools</text>
 </g>
 <g>
 <rect x="406" y="178" width="388" height="806" rx="6" fill="#edf8ef" stroke="#2da44e" stroke-opacity="0.45"/>
@@ -166,10 +168,10 @@
 <text x="814" y="566" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">issue-report</text>
 </g>
 <g>
-<rect x="802" y="592" width="388" height="506" rx="6" fill="#f3f4f6" stroke="#8c959f" stroke-opacity="0.45"/>
+<rect x="802" y="592" width="388" height="456" rx="6" fill="#f3f4f6" stroke="#8c959f" stroke-opacity="0.45"/>
 <rect x="802" y="592" width="388" height="4" fill="#8c959f"/>
 <text x="814" y="626" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#3d444d">보조</text>
-<text x="1178" y="626" text-anchor="end" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#3d444d">9</text>
+<text x="1178" y="626" text-anchor="end" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#3d444d">8</text>
 <text x="814" y="659" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">맞는 스킬 찾기</text>
 <text x="814" y="680" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">jstack-help</text>
 <text x="814" y="709" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">호스트 설정 점검</text>
@@ -178,15 +180,13 @@
 <text x="814" y="780" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">git-conventions</text>
 <text x="814" y="809" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">하위 작업 위임</text>
 <text x="814" y="830" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">task-delegation</text>
-<text x="814" y="859" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">작업 병렬 실행</text>
-<text x="814" y="880" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">parallel-execution</text>
-<text x="814" y="909" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">모델 고르기</text>
-<text x="814" y="930" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">model-selection</text>
-<text x="814" y="959" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">런타임 차이 맞추기</text>
-<text x="814" y="980" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">runtime-adaptation</text>
-<text x="814" y="1009" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">이모지 규칙</text>
-<text x="814" y="1030" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">emoji-policy</text>
-<text x="814" y="1059" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">손그림 스타일 그림</text>
-<text x="814" y="1080" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">handdrawn-figures</text>
+<text x="814" y="859" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">모델 고르기</text>
+<text x="814" y="880" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">model-selection</text>
+<text x="814" y="909" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">런타임 차이 맞추기</text>
+<text x="814" y="930" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">runtime-adaptation</text>
+<text x="814" y="959" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">이모지 규칙</text>
+<text x="814" y="980" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">emoji-policy</text>
+<text x="814" y="1009" font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#1f2328">손그림 스타일 그림</text>
+<text x="814" y="1030" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16.5" fill="#4b535d">handdrawn-figures</text>
 </g>
 </svg>

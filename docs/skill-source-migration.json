@@ -138,11 +138,11 @@
     ],
     [
       "skills/team",
-      "skills/support/parallel-execution"
+      "skills/public/workflow/parallel-execution"
     ],
     [
       "hosts/codex/skills/team",
-      "hosts/codex/skills/support/parallel-execution"
+      "hosts/codex/skills/public/workflow/parallel-execution"
     ],
     [
       "skills/ui",

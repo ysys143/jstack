@@ -99,8 +99,8 @@ approves them with the spec:
 
 ## Before scaling the run
 
-Follow "Pilot before scaling" in the parallel-execution support skill
-(`skills/support/parallel-execution/references/team-examples.md`, Example 5). Record what the pilot could not
+Follow "Pilot before scaling" in the parallel-execution skill
+(`skills/public/workflow/parallel-execution/references/team-examples.md`, Example 5). Record what the pilot could not
 observe in **Assumptions** as `status: assumed | revisit when: <condition>`.
 Run the [pre-mortem](pre-mortem.md) under the trigger in SKILL.md; a migration
 about to execute meets it. Without a contract, run it before execution anyway.

@@ -111,18 +111,19 @@ on suspected deletion of physical usage); **P3** golden checks (honorific declin
 footnotes, quotations, and injected numbers); **P4** sentence touch rate (report only).
 
 **Stop gate:** Exit 2 (ABORT: edit rate ≥50%) prohibits adoption; roll back and
-retry Phase 3 once. On exit 1 (WARN), pass warning context to the Phase 4 team;
+retry Phase 3 once. On exit 1 (WARN), pass warning context to the Phase 4 reviewers;
 the auditor prioritizes rollback review. reconcile checks candidate coverage;
 verify_gates checks convergence and preservation. Both gates are required.
 
-## Phase 4: Parallel verification (agent team)
+## Phase 4: Parallel verification (two independent reviewers)
 
-**Execution mode:** a two-member parallel team.
+Start both reviewers at the same time with the host's delegation tool. In Claude
+Code that is two `Agent` calls in one message. They do not see each other's output.
 
-Create `humanize-review-team` with `TeamCreate`:
-
-- Members: `content-fidelity-auditor`, `naturalness-reviewer`.
-- Assign independent evaluations with `TaskCreate`, without dependencies.
+- Reviewers: `content-fidelity-auditor`, `naturalness-reviewer`. On a host without
+  these agent types, give a general subagent the same role and output contract.
+- Without a delegation tool, keep the rewrite `provisional`; the rewriting session
+  does not review itself.
 
 Both read `_workspace/{run_id}/01_input.txt`, `03_rewrite.md`, and
 `03_rewrite_diff.json`:
@@ -141,7 +142,7 @@ for original propositions, changed ranges, and evidence spans on both sides
 remains `provisional`. A reviewer label or executor completion claim alone does
 not establish independent review.
 
-Clean up with `TeamDelete` after completion.
+Wait for both files before the combined decision.
 
 ### Phase 4 combined decision (orchestrator)
 
