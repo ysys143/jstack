@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.0.20 — 2026-12-24
+
 ### Changed
 
 - `parallel-execution` is now a public skill in every host's listing, so requests such as
