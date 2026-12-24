@@ -16,7 +16,8 @@ description: "Use before you start agents or split work. Triggers: 병렬로, �
 3. Choose the shape and each stage's communication with the questions in
    `references/agent-design-patterns.md`. Read it before starting the first agent.
 4. Say the shape in one sentence, start every independent piece with this session's
-   subagent tool, wait for all results, then combine them.
+   subagent tool, wait for all results, then combine them. When one job repeats over
+   many pieces, finish one piece first and then start the rest together.
 5. Without a subagent tool, do the pieces in order in this session and say so.
 
 ## Split only independent work

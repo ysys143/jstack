@@ -1,4 +1,4 @@
-# blob:18a27e6e05a9ff9664977b637e564fbbae06f205
+# blob:5fb1c37a410e1230f49941a44191caade98c5ba6
 # Team — split what can be checked separately
 ## Start here
 1. If the user asked for parallel work, a team, or subagents and there are at least two
@@ -10,7 +10,8 @@ reason to start agents.
 3. Choose the shape and each stage's communication with the questions in
 `references/agent-design-patterns.md`. Read it before starting the first agent.
 4. Say the shape in one sentence, start every independent piece in one message, wait
-for all results, then combine them.
+for all results, then combine them. When one job repeats over many pieces, finish
+one piece first and then start the rest together.
 ## When parallelism is the right shape
 Parallel work pays when the pieces are **independent to check**, not merely
 independent to start. Two agents editing the same module in parallel produce a
@@ -118,6 +119,7 @@ use the result, delegating it buys nothing.
 - **Work whose scope you cannot state.** An unclear brief produces confident
 output that is unclear in the same way, but now it looks finished.
 - **A task shorter than its brief.** Writing the brief costs more than the work.
+An explicit request for agents still decides it.
 ## Reference material
 - Choosing the shape (pipeline, fan-out/fan-in, expert pool, producer-reviewer,
 supervisor, hierarchical delegation), how agents communicate, and what to do when

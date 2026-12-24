@@ -60,14 +60,13 @@ notify the leader which point remains disputed.
 
 ## Example 2: Science-fiction Writing Team
 
-**Architecture:** pipeline plus fan-out. **Communication:** exchange in Phases 1 and 3; return only in Phases 2 and 4.
+**Architecture:** pipeline plus fan-out. **Communication:** exchange in Phase 1; return only in Phases 2, 3 and 4.
 
 ```text
 Phase 1 (parallel): worldbuilder + character-designer + plot-architect
   -> coordinate consistency with SendMessage
 Phase 2 (sequential): prose-stylist writes the draft
-Phase 3 (parallel): science-consultant + continuity-manager review it
-  -> share discoveries with SendMessage
+Phase 3 (parallel): science-consultant + continuity-manager review it independently
 Phase 4 (sequential): prose-stylist applies the reviews
 ```
 
@@ -142,10 +141,9 @@ Phase 2: Confirm that all three Phase 1 agents have finished.
 
 Phase 3: Agent(science-consultant), Agent(continuity-manager)
          started in one message
-         Both reviewers inspect the draft and share discoveries.
-         A science-consultant who finds a physics error also notifies
-         continuity-manager.
-         Wait for both reviews.
+         Each reviews the draft without seeing the other's findings.
+         Wait for both reviews. Pass a physics error that affects continuity
+         to continuity-manager in a second round.
 
 Phase 4: Resume or restart prose-stylist and apply both reviews.
 ```

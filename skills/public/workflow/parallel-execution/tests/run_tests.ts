@@ -166,7 +166,7 @@ check("language: description names agents in English", contains(fm, "start agent
 check("language: trigger clause uses the literal marker", ((contains(fm, "Triggers: "))));
 (fm_bytes=content_bytes(fm));
 check("L0: description says what the skill does before its triggers", String(fm).indexOf("Use before you start agents or split work.") > 0 && String(fm).indexOf("Use before you start agents or split work.") < String(fm).indexOf("Triggers: "));
-const triggers = (text: any) => String(text).match(/^description: "(?:Use|Read) before .*(Triggers: .*)$/m)?.[1];
+const triggers = (text: any) => String(text).match(/^description: "(?:Use before you start agents|You must read this before you call|Read before you call) .*(Triggers: .*)$/m)?.[1];
 for (const name of ["SKILL.codex.md", "SKILL.agy.md"]) check(`language: ${name} is listed as a step before starting agents, with the same triggers`, triggers(fm) !== undefined && triggers(split_frontmatter(read(join(ROOT, name)))[0]) === triggers(fm));
 (refdir=join(ROOT, "references"));
 (refs_on_disk=sorted(Array.from(readdirSync(refdir)).filter((n: any) => truth(ends(n, ".md"))).map((n: any) => (n))));
@@ -339,7 +339,7 @@ check("QA: cases retain concrete filter, failedIndices, and thumbnail symptoms",
 (exs=findall("(?m)^## Example (\\d): (.+)$", ex));
 check("examples: five examples are bound to their numbers", (isDeepStrictEqual(exs,[["1", "Research Team"], ["2", "Science-fiction Writing Team"], ["3", "Webtoon Production"], ["4", "Code Review Team"], ["5", "Supervisor Pattern for Code Migration"]])), (repr(exs)));
 (pairs_am=findall("(?m)^\\*\\*Architecture:\\*\\* (.+?)\\. \\*\\*Communication:\\*\\* (.+?)\\.$", ex));
-check("examples: each architecture is bound to its communication", (isDeepStrictEqual(pairs_am,[["fan-out/fan-in", "exchange during research; return only for consolidation"], ["pipeline plus fan-out", "exchange in Phases 1 and 3; return only in Phases 2 and 4"], ["producer-reviewer", "return only"], ["fan-out/fan-in plus discussion", "return only for each first review; exchange after all first reviews are in"], ["supervisor", "return only; the supervisor assigns the next batch from each result"]])), (repr(pairs_am)));
+check("examples: each architecture is bound to its communication", (isDeepStrictEqual(pairs_am,[["fan-out/fan-in", "exchange during research; return only for consolidation"], ["pipeline plus fan-out", "exchange in Phase 1; return only in Phases 2, 3 and 4"], ["producer-reviewer", "return only"], ["fan-out/fan-in plus discussion", "return only for each first review; exchange after all first reviews are in"], ["supervisor", "return only; the supervisor assigns the next batch from each result"]])), (repr(pairs_am)));
 (rt=pairs(ex,"| Teammate | Agent type | Role | Output |","Define every research agent",["Teammate"]));
 check("examples: research-team roster has five rows", (isDeepStrictEqual(length(rt),5)), (repr(length(rt)) + " rows"));
 check("examples: four researchers and the leader bind to their output files", ((value:any)=>truth(value)?(isDeepStrictEqual(Array.from(rt).map((r: any) => (at(r, -(1)))),["research_official.md", "research_media.md", "research_community.md", "research_background.md", "consolidated-report.md"])):value)((isDeepStrictEqual(Array.from(rt).map((r: any) => (at(r, 0))),["official-researcher", "media-researcher", "community-researcher", "background-researcher", "Leader/orchestrator"]))), (repr(Array.from(rt).map((r: any) => (at(r, 0))))));
@@ -408,12 +408,13 @@ check("AGY: the installed entry keeps its host contract", agy.includes("invoke_s
 for (const [host, body] of [["Claude", skill], ["Codex", codex], ["AGY", agy]] as [string, string][]) {
 const flat = String(sub("\\s+", " ", body)), alone = flat.indexOf("one agent can finish this"), asked = flat.indexOf("If the user asked for parallel work, a team, or subagents"), shapes = flat.indexOf("references/agent-design-patterns.md");
 check(`${host}: honors an explicit request first, then asks about working alone, then points to the shape guide`, asked > 0 && alone > asked && shapes > alone);
+check(`${host}: a repeated job runs one piece before the rest start together`, flat.includes("finish one piece first and then start the rest together"));
 check(`${host}: a request to work in parallel is permission to start agents for that scope`, flat.includes("That request is also the permission for that scope. Do not overrule it because the pieces are small."));
 }
 check_contract_coverage(check, SUITE_FILE, ROOT, {per_file: {"SKILL.agy.md": 1, "SKILL.md": 52, "SKILL.codex.md": 15, "references/briefs.md": 23, "references/agent-design-patterns.md": 25, "references/orchestrator-template.md": 28, "references/qa-agent-guide.md": 26, "references/team-examples.md": 24, "references/orchestration-contract.md": 13, "references/operations.md": 51}, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_body_deletion(check, SUITE_FILE, ROOT, {minimum: 52, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_no_constant_assertions(check, SUITE_FILE);
-check_total(check, results, 289);
+check_total(check, results, 292);
 (passed=(Array.from(results).filter(([_name, ok, _detail]: any) => truth(ok)).map(([_name, ok, _detail]: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0));
 console.log(("\n" + repr(passed) + "/" + repr(length(results)) + " 통과"));
 return (truth((isDeepStrictEqual(passed,length(results)))) ? 0 : 1);
