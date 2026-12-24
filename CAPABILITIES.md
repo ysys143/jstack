@@ -3,20 +3,20 @@
 Public names and support ownership are declared in
 [`contracts/skill-catalog.json`](contracts/skill-catalog.json). Use `jst catalog list`
 for the grouped public inventory, and `jst catalog resolve OLD_NAME --host codex`
-(or `claude` or `agy`) to resolve an old name. Lookup aliases are not native slash aliases.
+(or `claude`, `agy`, or `devin`) to resolve an old name. Lookup aliases are not native slash aliases.
 The table preserves source-owner identities so verification ownership remains clear.
 
 
-The package shares source workflows across the three hosts. Each host owns
+The package shares source workflows across the four hosts. Each host owns
 its native skill discovery, hook protocol, and registration.
 
-| Surface | Claude Code | Codex | Antigravity CLI |
-|---|---|---|---|
-| Plugin delivery | Claude marketplace | Codex plugin registry | Native install from the shared plugin directory |
-| Discovery | Namespaced skills, plugin commands, Claude agents | Namespaced skills | Namespaced skills; use AGY's native commands to inspect them |
-| Hook registration | Shared policies and Claude lifecycle hooks | Shared policies through Codex hook trust | Native PreToolUse and SessionStart; execution requires session evidence |
-| Dashboard | Command statusLine and existing usage views | Native TUI status_line | Native statusLine with Gemini and Claude/GPT 5h and 7d; on-demand AGY CLI usage |
-| Host-specific facilities | Viewer mod, post-edit checks, and opt-in asynchronous Stop | Codex hook and TUI contracts | No viewer mod, asynchronous Stop, or post-edit diagnostic registration; transcript and cost widgets have no verified AGY data source |
+| Surface | Claude Code | Codex | Antigravity CLI | Devin CLI |
+|---|---|---|---|---|
+| Plugin delivery | Claude marketplace | Codex plugin registry | Native install from the shared plugin directory | `devin plugins install --local` links the managed directory; needs a signed-in account |
+| Discovery | Namespaced skills, plugin commands, Claude agents | Namespaced skills | Namespaced skills; use AGY's native commands to inspect them | `/jstack:<skill>`; jstack's review agents are not registered, so a built-in subagent takes the role |
+| Hook registration | Shared policies and Claude lifecycle hooks | Shared policies through Codex hook trust | Native PreToolUse and SessionStart; execution requires session evidence | PreToolUse, PostToolUse and SessionStart from its own file; Devin lets the call through when a hook fails |
+| Dashboard | Command statusLine and existing usage views | Native TUI status_line | Native statusLine with Gemini and Claude/GPT 5h and 7d; on-demand AGY CLI usage | Not supported |
+| Host-specific facilities | Viewer mod, post-edit checks, and opt-in asynchronous Stop | Codex hook and TUI contracts | No viewer mod, asynchronous Stop, or post-edit diagnostic registration; transcript and cost widgets have no verified AGY data source | No viewer mod, Stop hook, session migration, issue-report scan, or host-audit inventory |
 
 The AGY CLI registration and versioned plugin listing are separate from
 interactive verification of hook execution, explicit-only invocation, and

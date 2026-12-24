@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { doctor, install, migrate, recover, rollback, status, uninstall, update } from './install.js';
+import { doctor, install, migrate, recover, rollback, status, treeDigest, uninstall, update } from './install.js';
+import { parseDevinPlugins } from './hosts.js';
 import type { Runner } from './hosts.js';
 import { parseArguments } from './main.js';
 
@@ -20,7 +21,7 @@ function fixture() {
   };
   const installed: Partial<Record<'claude' | 'codex', { id: string; version: string; path: string }>> = {};
   const runner: Runner = (host, args) => {
-    if (host === 'agy') return { status: 1, stdout: '', stderr: 'fixture has no AGY', missing: true };
+    if (host === 'agy' || host === 'devin') return { status: 1, stdout: '', stderr: 'fixture has no ' + host, missing: true };
     if (args[0] !== 'plugin') return { status: 1, stdout: '', stderr: 'unexpected command' };
     if (args[1] === 'marketplace' && args[2] === 'add') return { status: 0, stdout: '', stderr: '' };
     if (['install', 'update', 'add'].includes(args[1] ?? '')) {
@@ -45,6 +46,105 @@ function fixture() {
   };
   return { root, home, source, runner, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
+
+test('Devin links the managed folder, follows its version and keeps other plugins', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const bundle = (version: string) => {
+    const path = f.source(version);
+    mkdirSync(join(path, '.devin-plugin'));
+    writeFileSync(join(path, '.devin-plugin/plugin.json'), JSON.stringify({ name: 'jstack', version }));
+    return path;
+  };
+  let linked: string | undefined, signedIn = true;
+  const calls: string[] = [];
+  const runner: Runner = (host, args) => {
+    if (host !== 'devin') return f.runner(host, args, {});
+    calls.push(args.join(' '));
+    if (args[0] === '--version') return { status: 0, stdout: 'devin 1', stderr: '' };
+    if (!signedIn) return { status: 1, stdout: '', stderr: 'Error: You must be logged in to manage plugins.' };
+    if (args[1] === 'install') linked = args[3];
+    if (args[1] === 'remove') linked = undefined;
+    const version = linked && existsSync(join(linked, '.devin-plugin/plugin.json')) ? JSON.parse(readFileSync(join(linked, '.devin-plugin/plugin.json'), 'utf8')).version : undefined;
+    const rows = ['  devin-playbooks  v0.1.0  account-upload:devin_playbooks', ...(version ? [`  jstack           v${version}  ${linked}`] : [])];
+    return { status: 0, stdout: `Plugins  ${rows.length} installed\n\n${rows.join('\n')}\n\n`, stderr: '' };
+  };
+  const options = { home: f.home, runner, hosts: ['devin' as const] };
+  const path = join(f.home, '.jstack/marketplace/plugins/devin/jstack');
+  assert.equal(install({ ...options, sourceRoot: bundle('1.0.0') }).ok, true);
+  assert.ok(calls.includes(`plugins install --local ${path} --yes`));
+  assert.equal(status(options).hosts[0]?.discovered, true);
+  assert.equal(update({ ...options, sourceRoot: bundle('1.1.0') }).hosts[0]?.version, '1.1.0');
+  assert.equal(status(options).ok, true);
+  assert.equal(rollback(options).hosts[0]?.version, '1.0.0');
+  assert.equal(uninstall(options).ok, true);
+  assert.equal(linked, undefined); assert.equal(existsSync(path), false);
+  assert.match(install({ ...options, sourceRoot: f.source('2.0.0') }).hosts[0]?.error ?? '', /predates Devin support/);
+  assert.equal(linked, undefined);
+  signedIn = false;
+  const automatic = install({ home: f.home, runner, sourceRoot: bundle('3.0.0') });
+  assert.equal(automatic.ok, true);
+  assert.equal(automatic.hosts.find(row => row.host === 'devin')?.skipped, 'signed-out');
+  assert.match(install({ ...options, sourceRoot: join(f.root, 'bundle-3.0.0') }).hosts[0]?.error ?? '', /logged in/);
+});
+
+test('Devin install failures and interruptions touch only the managed link', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const source = f.source('1.0.0');
+  mkdirSync(join(source, '.devin-plugin'));
+  writeFileSync(join(source, '.devin-plugin/plugin.json'), JSON.stringify({ name: 'jstack', version: '1.0.0' }));
+  const path = join(f.home, '.jstack/marketplace/plugins/devin/jstack');
+  // Devin hides a link whose folder is gone but keeps the registration.
+  let links: { path: string; blocked?: boolean }[] = [], fail = false;
+  const removed: string[] = [];
+  const runner: Runner = (host, args) => {
+    if (host !== 'devin') return f.runner(host, args, {});
+    if (args[1] === 'install') { links.push({ path: args[3]! }); if (fail) return { status: 1, stdout: '', stderr: 'interrupted' }; }
+    if (args[1] === 'remove') { removed.push(existsSync(path) ? 'linked' : 'dangling'); links = links.filter(row => row.path !== path); }
+    const rows = links.filter(row => existsSync(row.path)).map(row => `  jstack  v1.0.0  ${row.path}${row.blocked ? '  (blocked)' : ''}`);
+    return { status: 0, stdout: `Plugins  ${rows.length} installed\n\n${rows.join('\n')}\n`, stderr: '' };
+  };
+  const options = { home: f.home, runner, hosts: ['devin' as const], sourceRoot: source };
+  // A blocked jstack from another source is the user's: refuse, and never remove it.
+  const other = join(f.root, 'other'); mkdirSync(other);
+  links = [{ path: other, blocked: true }];
+  assert.match(install(options).hosts[0]?.error ?? '', /existing active jstack installation preserved/);
+  assert.deepEqual([removed, links.length], [[], 1]);
+  links = []; fail = true;
+  assert.match(install(options).hosts[0]?.error ?? '', /previous deployment restored/);
+  assert.deepEqual([removed, links, existsSync(path)], [['linked'], [], false]);
+  // An interrupted first install is recoverable without naming the host.
+  fail = false;
+  assert.equal(install(options).ok, true);
+  const transactions = join(f.home, '.jstack/transactions');
+  const latest = readdirSync(transactions).map(name => join(transactions, name)).find(file => JSON.parse(readFileSync(file, 'utf8')).status === 'committed')!;
+  const dead = spawnSync(process.execPath, ['-e', '']).pid;
+  writeFileSync(latest, JSON.stringify({ ...JSON.parse(readFileSync(latest, 'utf8')), status: 'activating', owner: { pid: dead, hostname: hostname() } }));
+  rmSync(join(f.home, '.jstack/installation.json'));
+  const recovered = recover({ home: f.home, runner });
+  assert.equal(recovered.recoveryRequired, undefined);
+  assert.deepEqual([links, existsSync(path)], [[], false]);
+});
+
+test('Python bytecode written by a bundled script does not block Devin or count as an edit', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const root = f.source('1.0.0'), digest = treeDigest(root);
+  mkdirSync(join(root, 'skills/entry/__pycache__')); writeFileSync(join(root, 'skills/entry/__pycache__/a.cpython-313.pyc'), 'cache');
+  assert.equal(treeDigest(root), digest);
+  writeFileSync(join(root, 'skills/entry/user.py'), 'edit');
+  assert.notEqual(treeDigest(root), digest);
+});
+
+test('an unknown Devin plugin listing is refused instead of read as empty', () => {
+  assert.throws(() => parseDevinPlugins('Plugins  2 installed\n\n  one  v1.0.0  /a\n'), /unsupported/);
+  assert.throws(() => parseDevinPlugins('something else'), /unsupported/);
+  assert.deepEqual(parseDevinPlugins('Plugins  1 installed\n\n  jstack  v1.0.0  /a b/c\n').map(row => [row.name, row.version, row.path]), [['jstack', '1.0.0', '/a b/c']]);
+  assert.equal(parseDevinPlugins('Plugins  1 installed\n\n  other  unversioned  /x\n')[0]?.version, undefined);
+  // Recorded from Devin CLI 3000.18.2 with two linked folders of one plugin name.
+  assert.equal(parseDevinPlugins('Plugins  2 installed\n\n  jstack (one/plugins/jstack)  v1.0.0  /one\n  jstack (two/plugins/jstack)  v1.0.0  /two\n').filter(row => row.name === 'jstack').length, 2);
+});
 
 test('AGY lifecycle reads back the native in-place installation and restores interrupted updates', t => {
   const f = fixture();

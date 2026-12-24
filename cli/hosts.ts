@@ -3,7 +3,9 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 
-export type Host = 'claude' | 'codex' | 'agy';
+export type Host = 'claude' | 'codex' | 'agy' | 'devin';
+/** Hosts whose absence is not an error when no --host was given. */
+export const OPTIONAL_HOSTS = ['agy', 'devin'] as const;
 export interface CommandResult { status: number; stdout: string; stderr: string; missing?: boolean }
 export type Runner = (host: Host, args: string[], env: NodeJS.ProcessEnv, cwd?: string) => CommandResult;
 export interface HostOptions { home?: string; hosts?: Host[]; runner?: Runner; hostStopped?: (host: Host) => boolean }
@@ -12,17 +14,19 @@ export const MARKETPLACE = 'jstack';
 export const CODEX_ID = `jstack@${MARKETPLACE}`;
 export const CLAUDE_ID = `jstack@${MARKETPLACE}`;
 export const AGY_ID = 'jstack';
+export const DEVIN_ID = 'jstack';
 
 function executable(host: Host, env: NodeJS.ProcessEnv): { file: string; prefix: string[] } {
   if (process.platform !== 'win32') return { file: host, prefix: [] };
   const pathValue = Object.entries(env).find(([key]) => key.toLowerCase() === 'path')?.[1] ?? '';
   for (const directory of pathValue.split(delimiter).filter(Boolean)) {
-    for (const extension of host === 'agy' ? ['.exe'] : ['.exe', '.com']) {
+    for (const extension of host === 'agy' || host === 'devin' ? ['.exe'] : ['.exe', '.com']) {
       const file = join(directory, `${host}${extension}`);
       if (existsSync(file)) return { file, prefix: [] };
     }
     if (existsSync(join(directory, `${host}.cmd`))) {
       if (host === 'agy') throw new Error('AGY requires the native agy.exe on Windows');
+      if (host === 'devin') throw new Error('Devin requires the native devin.exe on Windows');
       // npm's Windows wrappers require cmd.exe. Resolve the known JS entrypoint
       // instead, so paths and arguments never pass through a command shell.
       const entry = host === 'codex' ? '@openai/codex/bin/codex.js' : '@anthropic-ai/claude-code/cli.js';
@@ -51,6 +55,7 @@ export function locations(options: HostOptions) {
     claude: options.home ? join(home, '.claude') : resolve(process.env.CLAUDE_CONFIG_DIR || join(home, '.claude')),
     codex: options.home ? join(home, '.agents') : resolve(process.env.CODEX_HOME || join(home, '.agents')),
     agy: join(home, '.gemini', 'config'),
+    devin: join(home, '.config', 'devin'),
   };
 }
 
@@ -70,12 +75,29 @@ export function command(options: HostOptions, host: Host, args: string[]): strin
   return result.stdout;
 }
 
-export function agyMissing(options: HostOptions): boolean {
-  try { return (options.runner ?? defaultRunner)('agy', ['--version'], hostEnvironment(options)).missing === true; }
+export function hostMissing(options: HostOptions, host: Host): boolean {
+  try { return (options.runner ?? defaultRunner)(host, ['--version'], hostEnvironment(options)).missing === true; }
   catch { return false; } // Broken resolution is reported as a host error by the action.
 }
 
+/**
+ * Devin prints plugins only as text: a name, a version and the source on one row.
+ * A header count that disagrees with the rows means the format changed.
+ */
+export function parseDevinPlugins(text: string): PluginRow[] {
+  const lines = text.replace(/\u001b\[[0-9;]*m/g, '').split(/\r?\n/);
+  const count = lines.map(line => /^\s*Plugins\s+(\d+) installed\s*$/.exec(line)?.[1]).find(value => value !== undefined);
+  const rows = lines.flatMap((line): PluginRow[] => {
+    // Two plugins with one name are listed as `name (source label)`.
+    const match = /^\s+(\S+)(?: \([^)]*\))?\s+(?:v(\S+)|unversioned)\s+(.*\S)\s*$/.exec(line);
+    return match ? [{ id: match[1]!, name: match[1]!, version: match[2], enabled: !/\bblocked\b/i.test(match[3]!), path: match[3]!.replace(/\s+\(?blocked.*$/i, '') }] : [];
+  });
+  if (count === undefined ? !/no plugins/i.test(text) : Number(count) !== rows.length) throw new Error('devin: unsupported plugin list output');
+  return rows;
+}
+
 export function listPlugins(options: HostOptions, host: Host): PluginRow[] {
+  if (host === 'devin') return parseDevinPlugins(command(options, host, ['plugins', 'list']));
   const data = JSON.parse(command(options, host, ['plugin', 'list', '--json']));
   const rows = Array.isArray(data) ? data : data.installed ?? data.plugins;
   if (!Array.isArray(rows)) throw new Error(`${host}: unsupported plugin list schema`);
@@ -94,7 +116,7 @@ export function jstackRows(rows: PluginRow[]): PluginRow[] {
 
 export function requestedHosts(options: HostOptions): Host[] {
   const hosts = [...new Set<Host>(options.hosts ?? ['claude', 'codex'])];
-  if (!hosts.length || hosts.some(host => !['claude', 'codex', 'agy'].includes(host))) throw new Error('Select claude, codex, agy, or all');
+  if (!hosts.length || hosts.some(host => !['claude', 'codex', 'agy', 'devin'].includes(host))) throw new Error('Select claude, codex, agy, devin, or all');
   return hosts;
 }
 

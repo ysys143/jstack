@@ -926,6 +926,10 @@
       "target": "hooks/commit-session.ts"
     },
     {
+      "source": "hosts/devin/hooks/hooks.json",
+      "target": "hooks/devin-hooks.json"
+    },
+    {
       "source": "hosts/claude/hooks/dispatch.ts",
       "target": "hooks/dispatch.ts"
     },
@@ -21288,6 +21292,10 @@
     {
       "source": "hosts/codex/skills/public/workflow/parallel-execution/SKILL.md",
       "target": "skills/team/SKILL.codex.md"
+    },
+    {
+      "source": "hosts/devin/skills/public/workflow/parallel-execution/SKILL.md",
+      "target": "skills/team/SKILL.devin.md"
     },
     {
       "source": "skills/public/workflow/parallel-execution/SKILL.md",

@@ -2,7 +2,7 @@
 
 한국어: [README.ko.md](README.ko.md)
 
-jstack is a skill pack for Claude Code, Codex, and Antigravity CLI. Use it to plan and verify software
+jstack is a skill pack for Claude Code, Codex, Antigravity CLI, and Devin CLI. Use it to plan and verify software
 changes, investigate questions, produce documents, and maintain your agent setup.
 The hosts install one plugin package, built from shared skill sources with
 host-specific entry points.
@@ -162,7 +162,7 @@ published release.
      but `jst` then does not manage it (no `jst` update, rollback, or uninstall).
    - If the profile uses the jstack-managed route instead (`jst status` reports it, and
      the plugin id is `jstack@jstack`, or `jstack` for AGY), keep that route: run
-     `jst update --source <folder>/plugins/jstack --host claude|codex|agy` with the
+     `jst update --source <folder>/plugins/jstack --host claude|codex|agy|devin` with the
      profile's variable set, rather than adding a second jstack.
 8. **Clean up remnants the user approved** (table below), one item at a time with
    the host's own commands.
@@ -283,6 +283,16 @@ Use the installed `dashboard` skill to configure the AGY status line. The render
 reads the four AGY account quota buckets from stdin. `agy usage --json` is
 the on-demand account query. See [AGY capability boundaries](CAPABILITIES.md)
 for native features and verification limits.
+
+**Devin CLI**
+
+Sign in with `devin auth login`, then use `jst install --host devin --source CHECKED_BUNDLE`.
+jstack keeps the managed copy under `~/.jstack` and links it with
+`devin plugins install --local`, so the plugin stays on this machine and is not added to
+your Devin account. Inspect it with `devin plugins info jstack`. Update with
+`jst update --host devin --source CHECKED_BUNDLE` and start a new session. Without
+`--host`, a missing or signed-out Devin is reported as skipped. Devin continues when a
+plugin hook fails, so do not rely on jstack's hooks there as the only guard.
 
 See the official [Claude Code plugin guide](https://code.claude.com/docs/en/discover-plugins)
 and [Codex plugin browser guide](https://developers.openai.com/codex/cli/slash-commands#browse-plugins-with-plugins).

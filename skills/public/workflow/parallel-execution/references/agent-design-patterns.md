@@ -165,6 +165,7 @@ Look at the tools this session exposes first; versions and settings change them.
 | Claude Code | Several `Agent` calls in one message | With the experimental agent-teams setting on, a named agent runs as a teammate and can message others; with it off it returns its result only |
 | Codex | The subagent tools in the session; start all, then wait for all | Tool names differ by version |
 | Antigravity CLI | `invoke_subagent` once per piece | Writers use a separate `branch` workspace |
+| Devin CLI | `run_subagent` in the background, then `read_subagent` | No messages between subagents and no nesting by default |
 
 Without such a tool, do the pieces in order in the current session and say so. A
 started agent is proven by its tool event and returned result, not by a sentence

@@ -14,15 +14,19 @@ export class BuildError extends Error {}
 export interface Member { source: string; target: string }
 export interface Membership { schemaVersion: 1; files: Member[] }
 interface FileDigest { path: string; sha256: string; mode?: number }
-type PackageHost = 'claude' | 'codex' | 'agy';
+type PackageHost = 'claude' | 'codex' | 'agy' | 'devin';
 export interface PackageReceipt { schemaVersion: 1 | 2; name: string; version: string; publicSkills: string[]; files: FileDigest[]; sourceSha256: string; hosts?: readonly PackageHost[]; generatedFiles?: string[]; vendors?: string[]; runtimeSourcePolicy?: 'source-and-compiled'|'compiled-only' }
 const LEGACY_HOSTS = ['claude', 'codex'] as const;
-const ALL_HOSTS = [...LEGACY_HOSTS, 'agy'] as const;
+const AGY_HOSTS = [...LEGACY_HOSTS, 'agy'] as const;
+const ALL_HOSTS = [...AGY_HOSTS, 'devin'] as const;
 const AGY_HOOK_FILE = 'hooks/agy-hooks.json';
+const DEVIN_HOOK_FILE = 'hooks/devin-hooks.json';
 const AGY_BODY_BYTES = 24_000;
 const manifestPath = (host: PackageHost) => '.' + (host === 'agy' ? 'antigravity' : host) + '-plugin/plugin.json';
 function packageHosts(value: unknown): readonly PackageHost[] {
   if (value === undefined) return LEGACY_HOSTS;
+  // A package from before Devin support stays checkable as the previous release.
+  if (equal(value, AGY_HOSTS)) return AGY_HOSTS;
   if (!equal(value, ALL_HOSTS)) throw new BuildError('Unsupported package hosts');
   return ALL_HOSTS;
 }
@@ -34,10 +38,12 @@ const CODEX_HOOK_FILES = ['hooks/hooks.json', 'hooks/codex-hooks.json'];
 // Claude merges a hook file its manifest names with hooks/hooks.json; Codex never reads this one.
 const CLAUDE_HOOK_FILE = 'hooks/claude-hooks.json';
 // Host-specific hook files whose commands must each run a shipped module.
-const HOST_HOOK_FILES: Record<string, string> = { 'hooks/codex-hooks.json': 'Codex', [CLAUDE_HOOK_FILE]: 'Claude' };
+const HOST_HOOK_FILES: Record<string, string> = { 'hooks/codex-hooks.json': 'Codex', [CLAUDE_HOOK_FILE]: 'Claude', [DEVIN_HOOK_FILE]: 'Devin' };
 // The launcher ships in the payload: claude.ai and Cowork refuse a plugin with a top-level bin/.
 const LAUNCHER = 'bin/jst';
 const SKIP = new Set([...PRIVATE_DIRS, 'results', '.mypy_cache', 'target', '.DS_Store', '.suite-body-deleted']);
+// Devin selects a skill itself unless its triggers name the user alone.
+const DEVIN_USER_ONLY = 'triggers:\n  - user';
 export const RECEIPT = 'package-receipt.json';
 const sha = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 const gitBlob = (value: Buffer) => createHash('sha1').update(`blob ${value.length}\0`).update(value).digest('hex');
@@ -119,7 +125,8 @@ export function discoverMembership(directory: string): Membership {
   const codexHooks = join(root, 'hosts/codex/hooks');
   if (existsSync(codexHooks)) for (const path of walkSource(root, codexHooks)) files.push({ source: posix(relative(root, path)), target: `hooks/${posix(relative(codexHooks, path))}` });
   if (existsSync(join(root, 'hosts/agy/hooks/hooks.json'))) files.push({ source: 'hosts/agy/hooks/hooks.json', target: AGY_HOOK_FILE });
-  for (const host of ['codex', 'agy']) {
+  if (existsSync(join(root, 'hosts/devin/hooks/hooks.json'))) files.push({ source: 'hosts/devin/hooks/hooks.json', target: DEVIN_HOOK_FILE });
+  for (const host of ['codex', 'agy', 'devin']) {
     const native = join(root, 'hosts', host, 'skills');
     if (!existsSync(native)) continue;
     for (const path of walkSource(root, native).filter(path => basename(path) === 'SKILL.md')) {
@@ -186,15 +193,18 @@ export function manifests(product: any, exports: SkillExport[], membership: Memb
   if (product.name !== 'jstack' || !product.version || !product.description || !product.author) throw new BuildError('Invalid product identity');
   if (product.skillCatalog && !exports) throw new BuildError('Catalog exports are required for host manifests');
   const common = { name: product.name, version: product.version, description: product.description, author: product.author };
-  const agy = packageHosts(product.hosts).includes('agy');
+  const agy = packageHosts(product.hosts).includes('agy'), devin = packageHosts(product.hosts).includes('devin');
   const hookFiles = codexHookFiles(membership);
   const claudeHooks = membership.files.some(row => row.target === CLAUDE_HOOK_FILE);
   const agents = membership.files.filter(row => /^agents\/[^/]+\.md$/.test(row.target)).map(row => './hosts/claude/' + row.target);
   if (agy && !membership.files.some(row => row.target === AGY_HOOK_FILE)) throw new BuildError('Missing AGY hook registration');
+  if (devin && !membership.files.some(row => row.target === DEVIN_HOOK_FILE)) throw new BuildError('Missing Devin hook registration');
   return {
     claude: { ...common, skills: product.skillCatalog ? exports.map(entry => './entries/claude/' + entry.path) : ['./entries/claude'], commands: ['./hosts/claude/commands'], ...(agy && agents.length ? { agents } : {}), ...(claudeHooks ? { hooks: `./${CLAUDE_HOOK_FILE}` } : {}), experimental: { evals: 'payload/evals' } },
     codex: { ...common, skills: './entries/codex', ...(hookFiles.length ? { hooks: hookFiles.map(path => `./${path}`) } : {}), interface: { displayName: 'jstack', shortDescription: product.description.slice(0, 100), longDescription: product.description, developerName: product.author.name, category: 'Productivity', capabilities: ['Read', 'Write'], defaultPrompt: ['Perform the current task according to the jstack procedure.'] } },
     ...(agy ? { agy: { ...common, skills: exports.map(entry => './entries/agy/' + entry.path) } } : {}),
+    // Devin reads hooks.json and hooks/hooks.json by default. The first is AGY's and the second Claude's and Codex's.
+    ...(devin ? { devin: { ...common, platforms: ['local'], skills: exports.map(entry => './entries/devin/' + entry.path), hooks: { paths: [DEVIN_HOOK_FILE], exclusive: true } } } : {}),
   };
 }
 export function digestFiles(root: string, version = 2): FileDigest[] {
@@ -215,7 +225,7 @@ function exposedPath(target: string, agy: boolean): string | undefined {
   const kind = target.split('/')[0];
   if (kind === 'commands' || (agy && kind === 'agents')) return 'hosts/claude/' + target;
   if (target === AGY_HOOK_FILE) return agy ? 'hooks.json' : undefined;
-  if (kind === 'agents' || kind === 'output-styles' || CODEX_HOOK_FILES.includes(target) || target === CLAUDE_HOOK_FILE || TOP_ASSETS.includes(target) || (!agy && target === 'AGENTS.md')) return target;
+  if (kind === 'agents' || kind === 'output-styles' || CODEX_HOOK_FILES.includes(target) || target === CLAUDE_HOOK_FILE || target === DEVIN_HOOK_FILE || TOP_ASSETS.includes(target) || (!agy && target === 'AGENTS.md')) return target;
 }
 /** Canonical authoring paths in documents become reviewed installed addresses. */
 export function runtimeSkillReferences(text: string, membership: Membership): string {
@@ -262,8 +272,8 @@ function runtimeText(text: string, target: string, membership: Membership, membe
     // ${CLAUDE_PLUGIN_ROOT} is rewritten to the payload, so another variable would point at nothing.
     const shipped = new Set([...compiled, ...runtimeMembers(membership).map(row => row.target)]);
     for (const groups of Object.values(JSON.parse(text).hooks ?? {}) as any[]) for (const group of groups) for (const hook of group.hooks ?? []) {
-      const match = typeof hook.command === 'string' ? /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\n]+)"$/.exec(hook.command) : null;
-      if (!match || !shipped.has(match[1])) throw new BuildError(`Registered ${HOST_HOOK_FILES[target]} hook does not run a shipped module: ${hook.command}`);
+      const match = typeof hook.command === 'string' ? /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\n]+)"( (?:(?:PreToolUse|PostToolUse) )?--host devin)?$/.exec(hook.command) : null;
+      if (!match || !shipped.has(match[1]) || Boolean(match[2]) !== (target === DEVIN_HOOK_FILE)) throw new BuildError(`Registered ${HOST_HOOK_FILES[target]} hook does not run a shipped module: ${hook.command}`);
     }
     // Function-hook modules resolve from the package-root hooks/ directory into an uncompiled mod.
     const modules = JSON.parse(text).modules;
@@ -351,10 +361,10 @@ export function checkPackage(directory: string, privateValues: string[] = []) {
       const directory = join(root, 'entries', host, entry.path);
       const body = readFileSync(join(directory, 'SKILL.md'), 'utf8');
       if (host === 'agy') checkAgyBody(body, entry.path);
-      if (entry.invocation === 'explicit' || (host === 'agy' && entry.aliasFor)) {
+      if (entry.invocation === 'explicit' || ((host === 'agy' || host === 'devin') && entry.aliasFor)) {
         const front = /^---\n([\s\S]*?)\n---\n/.exec(body)?.[1];
         const flags = front?.split('\n').filter(line => line.startsWith('disable-model-invocation:')) ?? [];
-        if (host === 'codex' ? readFileSync(join(directory, 'agents/openai.yaml'), 'utf8') !== 'policy:\n  allow_implicit_invocation: false\n' : flags.length !== 1 || flags[0] !== 'disable-model-invocation: true') throw new BuildError('Explicit invocation policy differs');
+        if (host === 'codex' ? readFileSync(join(directory, 'agents/openai.yaml'), 'utf8') !== 'policy:\n  allow_implicit_invocation: false\n' : flags.length !== 1 || flags[0] !== 'disable-model-invocation: true' || (host === 'devin' && !front?.includes(DEVIN_USER_ONLY))) throw new BuildError('Explicit invocation policy differs');
       }
     }
   }
@@ -380,7 +390,7 @@ export async function buildPackage(directory: string, destination: string, priva
       const target = join(root, 'payload', row.target);
       mkdirSync(dirname(target), { recursive: true }); copyFileSync(join(source, row.source), target); chmodSync(target, statSync(join(source, row.source)).mode & 0o777);
       if (row.source.endsWith('.md') && !row.source.includes('/repos/')) writeFileSync(target, runtimeSkillReferences(readFileSync(target, 'utf8'), membership));
-      const owner = catalog?.entries.find(entry => ['SKILL.md', 'SKILL.codex.md', 'SKILL.agy.md'].some(body => row.target === `skills/${entry.owner}/${body}`));
+      const owner = catalog?.entries.find(entry => ['SKILL.md', 'SKILL.codex.md', 'SKILL.agy.md', 'SKILL.devin.md'].some(body => row.target === `skills/${entry.owner}/${body}`));
       if (owner) writeFileSync(target, readFileSync(target, 'utf8').replace(new RegExp(`^name: ${owner.name}$`, 'm'), `name: ${owner.owner}`));
       if (['hooks/hooks.json', 'hooks/CONTRACT.md', AGY_HOOK_FILE, ...Object.keys(HOST_HOOK_FILES)].includes(row.target)) {
         const member = (wanted: string) => { const found = membership.files.find(file => file.target === wanted); return found ? readFileSync(join(source, found.source), 'utf8') : undefined; };
@@ -506,7 +516,8 @@ export async function buildPackage(directory: string, destination: string, priva
           if (!frontmatter) throw new BuildError('Missing diagram frontmatter');
           body = frontmatter + '\nRead the full diagram workflow in `payload/skills/diagram/SKILL.md` before drawing. Use its references and checkers from that installed skill directory.\n';
         }
-        const generated = entryBody(body, exported, host, support);
+        const built = entryBody(body, exported, host, support);
+        const generated = host === 'devin' && (exported.invocation === 'explicit' || exported.aliasFor) ? built.replace('\n---\n', `\n${DEVIN_USER_ONLY}\n---\n`) : built;
         if (host === 'agy') checkAgyBody(generated, exported.path);
         writeFileSync(join(entry, 'SKILL.md'), generated);
         if (host === 'codex' && exported.invocation === 'explicit') {

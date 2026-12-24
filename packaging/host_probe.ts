@@ -59,6 +59,17 @@ export function validateAgyDiscovery(report: any, nativeExit: number, expected: 
     findings[0].file === 'hooks/hooks.json' && findings[0].message === 'never loaded: plugin hooks are read only from hooks.json at the plugin root';
   if (!allowed || nativeExit !== Number(findings.length > 0)) throw new Error('Unexpected AGY plugin diagnostics (see command evidence)');
 }
+/** The manifest must hand Devin only its own entries and hooks, never the AGY or Claude files it would read by default. */
+export function validateDevinPackage(packageRoot: string, skills: string[]): void {
+  const manifest = JSON.parse(readFileSync(join(packageRoot, '.devin-plugin/plugin.json'), 'utf8'));
+  if (!same(manifest.skills, skills) || skills.some(path => !existsSync(join(packageRoot, path, 'SKILL.md')))) throw new Error('Devin manifest skills differ from the delivered entries');
+  if (!same(manifest.hooks, { paths: ['hooks/devin-hooks.json'], exclusive: true })) throw new Error('Devin manifest must name its hook file exclusively');
+  const commands = Object.values(JSON.parse(readFileSync(join(packageRoot, 'hooks/devin-hooks.json'), 'utf8')).hooks as Record<string, { hooks: { command: string }[] }[]>).flat().flatMap(row => row.hooks.map(hook => hook.command));
+  for (const command of commands) {
+    const file = /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/([^"]+)"/.exec(command)?.[1];
+    if (!file || !existsSync(join(packageRoot, file)) || !command.endsWith(' --host devin')) throw new Error('Devin hook does not run a delivered module: ' + command);
+  }
+}
 export async function probe(packageRoot: string, root: string, hosts: string[], privateValues: string[] = []): Promise<boolean> {
   packageRoot = realpathSync(packageRoot); checkPackage(packageRoot,privateValues);
   const receipt = JSON.parse(readFileSync(join(packageRoot,'package-receipt.json'),'utf8')) as PackageReceipt, names = receipt.publicSkills;
@@ -95,6 +106,16 @@ export async function probe(packageRoot: string, root: string, hosts: string[], 
             !same([...listing[0].skills].sort(), [...names].sort())) throw new Error('AGY native registry differs from the delivered skills or installation');
         row.nativeDiscoveryCount = listing[0].skills.length;
         row.nativeAgents = validation.components.agents;
+      } else if (host === 'devin') {
+        // Devin manages plugins only for a signed-in account, and this home has none.
+        // Check what the CLI would read, and record that native discovery did not run.
+        const input = join(market, 'plugins', 'jstack');
+        validateDevinPackage(input, exports.map(entry => './entries/devin/' + entry.path));
+        const listing = spawnSync(host, ['plugins', 'list'], { cwd: folder, env, encoding: 'utf8', timeout: 50_000 });
+        commands.push({ argv: [host, 'plugins', 'list'], rc: listing.status, stdout: listing.stdout, stderr: listing.stderr }); write(join(folder, 'commands.json'), commands);
+        if (listing.status === 0 || !/must be logged in/i.test(listing.stdout + listing.stderr)) throw new Error('Devin isolated home did not report the expected sign-in requirement');
+        row.nativeDiscovery = 'not-run: Devin requires a signed-in account to manage plugins';
+        cache = join(folder, 'package'); cpSync(input, cache, { recursive: true });
       } else {
         run([host,'plugin','marketplace','add',market]);
         run([host,'plugin',host === 'claude' ? 'install' : 'add',`jstack@${marketplace}`]);
@@ -164,8 +185,8 @@ export async function probe(packageRoot: string, root: string, hosts: string[], 
 }
 export async function main(argv=process.argv.slice(2)): Promise<number> {
   const args = new Map<string,string>();
-  for(let i=0;i<argv.length;i+=2) { if(argv[i]==='--help'){console.log('host_probe.js --package DIRECTORY [--output DIRECTORY] [--host claude|codex|agy|all|both]');return 0;} if(!['--package','--output','--host','--private-values'].includes(argv[i]) || !argv[i+1]) throw new Error('Invalid probe arguments'); args.set(argv[i],argv[i+1]); }
-  if(!args.has('--package')) throw new Error('--package is required'); const host=args.get('--host')??'all'; if(!['both','all','claude','codex','agy'].includes(host)) throw new Error('Invalid host');
+  for(let i=0;i<argv.length;i+=2) { if(argv[i]==='--help'){console.log('host_probe.js --package DIRECTORY [--output DIRECTORY] [--host claude|codex|agy|devin|all|both]');return 0;} if(!['--package','--output','--host','--private-values'].includes(argv[i]) || !argv[i+1]) throw new Error('Invalid probe arguments'); args.set(argv[i],argv[i+1]); }
+  if(!args.has('--package')) throw new Error('--package is required'); const host=args.get('--host')??'all'; if(!['both','all','claude','codex','agy','devin'].includes(host)) throw new Error('Invalid host');
   const root=args.has('--output')?resolve(args.get('--output')!):mkdtempSync(join(tmpdir(),'jstack-host-probe-')); if(args.has('--output'))mkdirSync(root,{recursive:false});
   const values=args.has('--private-values')?JSON.parse(readFileSync(args.get('--private-values')!,'utf8')):[]; if(!Array.isArray(values)||values.some(x=>typeof x!=='string'))throw new Error('private comparison must be a list of strings');
   const pkg = resolve(args.get('--package')!);

@@ -24,8 +24,9 @@ export type LinkState = 'current' | 'linked' | 'replaced' | 'newer' | 'kept' | '
 export interface LinkInput { home: string; path: string; env: Record<string, string | undefined>; pluginRoot: string; readLink?: (path: string) => string }
 export interface LinkResult { state: LinkState; link: string; launcher: string; message: string }
 
-// The launcher in a jstack version folder of a host plugin cache: .../plugins/cache/MARKETPLACE/jstack/VERSION/payload/bin/jst.
-const CACHED_LAUNCHER = /(?:\/plugins\/cache\/[^/]+\/jstack\/[^/]+|\/\.gemini\/config\/plugins\/jstack)\/payload\/bin\/jst$/;
+// The launcher in a jstack version folder of a host plugin cache: .../plugins/cache/MARKETPLACE/jstack/VERSION/payload/bin/jst,
+// or in the one folder AGY installs into and Devin links.
+const CACHED_LAUNCHER = /(?:\/plugins\/cache\/[^/]+\/jstack\/[^/]+|\/\.gemini\/config\/plugins\/jstack|\/\.jstack\/marketplace\/plugins\/devin\/jstack)\/payload\/bin\/jst$/;
 const versionRoot = (launcher: string) => dirname(dirname(dirname(launcher)));
 
 const executable = (file: string) => { try { accessSync(file, constants.X_OK); return statSync(file).isFile(); } catch { return false; } };
@@ -135,7 +136,7 @@ function readSource(read: () => string): string | undefined {
  * On Windows it does nothing: the launcher is a POSIX script, so Codex there needs the CLI package.
  * It reports only on startup (or without hook input); a resumed session stays silent.
  */
-export function main(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform, readInput: () => string = () => (process.stdin.isTTY ? '' : readFileSync(0, 'utf8')), agy = false): number {
+export function main(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform, readInput: () => string = () => (process.stdin.isTTY ? '' : readFileSync(0, 'utf8')), agy = false, devin = false): number {
   let message = '';
   try {
     const pluginRoot = agy ? process.cwd() : env.PLUGIN_ROOT || env.CLAUDE_PLUGIN_ROOT;
@@ -147,7 +148,9 @@ export function main(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Plat
     }
   } catch { /* A hook that cannot decide steps aside. */ }
   if (agy) process.stdout.write(render('agy', 'SessionStart', message ? [{ action: 'context', policy: 'link-jst', text: message }] : []).stdout);
+  // Devin treats output that is not JSON as a hook error.
+  else if (devin) { if (message) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: message } }) + '\n'); }
   else if (message) process.stdout.write(message + '\n');
   return 0;
 }
-if (isMain(import.meta.url)) process.exitCode = main(undefined, undefined, undefined, process.argv.includes('--host') && process.argv.includes('agy'));
+if (isMain(import.meta.url)) process.exitCode = main(undefined, undefined, undefined, process.argv.includes('--host') && process.argv.includes('agy'), process.argv.includes('--host') && process.argv.includes('devin'));

@@ -21,8 +21,8 @@ test('help names every host root and every host the catalog command accepts', ()
   // The help text is one string, so a host added to the code but not to the text would go unnoticed.
   const roots = HELP.split('\n').find(line => line.startsWith('Host roots:')) ?? '';
   const hosts = Object.keys(locations({ home: '/home/u' })).filter(key => key !== 'home' && key !== 'root');
-  assert.deepEqual(hosts.sort(), ['agy', 'claude', 'codex']);
-  assert.match(roots, /Claude ~\/\.claude/); assert.match(roots, /Codex ~\/\.agents/); assert.match(roots, /AGY ~\/\.gemini\/config/);
+  assert.deepEqual(hosts.sort(), ['agy', 'claude', 'codex', 'devin']);
+  assert.match(roots, /Claude ~\/\.claude/); assert.match(roots, /Codex ~\/\.agents/); assert.match(roots, /AGY ~\/\.gemini\/config/); assert.match(roots, /Devin ~\/\.config\/devin/);
   const catalog = HELP.split('\n').find(line => line.includes('catalog list|resolve')) ?? '';
   for (const host of hosts) assert.ok(catalog.includes(host), `catalog help names ${host}`);
 });
