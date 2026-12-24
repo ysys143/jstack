@@ -1,3 +1,4 @@
+import { emergencyDeny } from './hook-output.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
@@ -164,6 +165,29 @@ test('AGY camelCase inputs reach the shared guards and use native decisions', as
     const removal = payload('edit_file', { Path: 'example.md', Edits: JSON.stringify([{ Target: documentText, Replacement: 'ordinary text' }]) });
     const edited = await dispatch(JSON.stringify(removal), '', 'agy');
     assert.deepEqual(JSON.parse(edited.stdout), { decision: 'allow' });
+});
+
+test('Devin tool names reach the shared guards and block with a native decision', async t => {
+    const cwd = mkdtempSync(join(tmpdir(), 'jstack-devin-hook-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    writeFileSync(join(cwd, 'example.hwpx'), zipSync({ 'mimetype': strToU8('application/hwp+zip') }, { level: 0 }));
+    const documentText = 'avoid \u{1f431}', env = { DEVIN_PROJECT_DIR: cwd };
+    // Shapes recorded from Devin CLI 3000.17.20.
+    const payload = (tool_name: string, tool_input: object) => JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's', prompt_id: 'p', tool_use_id: 't', tool_name, tool_input });
+    const event = normalize(JSON.parse(payload('edit', { file_path: 'a.md', old_string: 'x', new_string: 'y' })), 'PreToolUse', 'devin', env);
+    assert.deepEqual([event.host, event.toolName, event.kind, event.cwd, event.changes[0]?.path], ['devin', 'Edit', 'edit', cwd, join(cwd, 'a.md')]);
+    for (const [name, input] of [
+        ['write', { file_path: join(cwd, 'example.md'), content: documentText }],
+        ['edit', { file_path: join(cwd, 'example.md'), old_string: 'x', new_string: documentText }],
+        ['exec', { command: 'printf "\u{1f431}" > note.md', workdir: cwd }],
+        ['read', { file_path: join(cwd, 'example.hwpx') }]] as const) {
+        const result = await dispatch(payload(name, input), 'PreToolUse', 'devin', env);
+        assert.equal(JSON.parse(result.stdout).decision, 'block', name);
+        assert.ok(JSON.parse(result.stdout).reason, name);
+    }
+    assert.equal(JSON.parse(emergencyDeny('cannot decide', 'devin').stdout).decision, 'block');
+    const allowed = await dispatch(payload('write', { file_path: join(cwd, 'example.md'), content: 'plain' }), 'PreToolUse', 'devin', env);
+    assert.deepEqual(allowed, { stdout: '', stderr: '', exitCode: 0 });
 });
 
 test('AGY SessionStart injects changes from the workspace in stdin', t => {

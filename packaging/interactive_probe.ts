@@ -484,7 +484,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) process.once(signal, () => { for (const cleanup of [...pending]) { try { cleanup(); } catch { /* keep cleaning */ } } process.exit(code); });
   const home = (flag: string) => args.has(flag) ? resolve(args.get(flag)!) : undefined;
   const packageRoot = realpathSync(resolve(args.get('--package')!));
-  const hosts = host === 'all' ? [...checkPackage(packageRoot).hosts] : host === 'both' ? ['claude', 'codex'] as const : [host as Host];
+  // Devin has no interactive case here; its session evidence comes from a signed-in run.
+  const hosts = host === 'all' ? checkPackage(packageRoot).hosts.filter((name): name is Host => name !== 'devin') : host === 'both' ? ['claude', 'codex'] as const : [host as Host];
   const rows = await probe({ packageRoot, root, claudeHome: home('--claude-config-dir'), codexHome: home('--codex-home'),
     agyHome: home('--agy-home'), agyModel: args.get('--agy-model'), agyHookModel: args.get('--agy-hook-model'), modelMs: seconds * 1000 }, [...hosts]);
   return rows.every(row => row.status === 'passed') ? 0 : 1;

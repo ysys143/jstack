@@ -3,7 +3,7 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { parsePatch, type ChangeOp } from './hook-patch.js';
 import type { HookInput } from './hook-common.js';
-export type Host = 'claude' | 'codex' | 'agy';
+export type Host = 'claude' | 'codex' | 'agy' | 'devin';
 export type EventKind = 'shell' | 'edit' | 'other';
 export interface ChangedPath {
     /** Absolute path resolved against the event cwd. */
@@ -28,11 +28,13 @@ export interface NormalizedEvent {
     cwd: string;
     raw: unknown;
 }
-const SHELL_TOOLS = new Set(['Bash', 'exec_command', 'shell', 'local_shell', 'container.exec', 'run_command']);
+const SHELL_TOOLS = new Set(['Bash', 'exec_command', 'shell', 'local_shell', 'container.exec', 'run_command', 'exec']);
 const EDIT_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
+// Devin's edit tools take Claude's input fields under lower-case names.
+const DEVIN_EDIT_TOOLS: Record<string, string> = { write: 'Write', edit: 'Edit', notebook_edit: 'NotebookEdit' };
 const AGY_EDIT_TOOLS = new Set(['write_file', 'edit_file']);
 export function detectHost(payload: any, override?: string, env: NodeJS.ProcessEnv = process.env): Host {
-    if (override === 'claude' || override === 'codex' || override === 'agy')
+    if (override === 'claude' || override === 'codex' || override === 'agy' || override === 'devin')
         return override;
     if (payload?.toolCall !== undefined || payload?.conversationId !== undefined)
         return 'agy';
@@ -85,8 +87,9 @@ function changed(cwd: string, name: string, op: ChangeOp, text?: string, moveTo?
 export function normalize(payload: any, event?: string, hostOverride?: string, env: NodeJS.ProcessEnv = process.env): NormalizedEvent {
     const host = detectHost(payload, hostOverride, env);
     const name = host === 'agy' ? payload?.toolCall?.name : payload?.tool_name;
-    const toolName = typeof name === 'string' ? name : '';
-    const cwd = workspaceDirectory(payload) ?? process.cwd();
+    const reported = typeof name === 'string' ? name : '';
+    const toolName = host === 'devin' ? DEVIN_EDIT_TOOLS[reported] ?? reported : reported;
+    const cwd = workspaceDirectory(payload) ?? (host === 'devin' ? toolInput(payload).workdir || env.DEVIN_PROJECT_DIR : undefined) ?? process.cwd();
     const input = toolInput(payload);
     const base = { host, event: event || payload?.hook_event_name || payload?.hookEventName || '', toolName, cwd, raw: payload, changes: [] as ChangedPath[] };
     if (SHELL_TOOLS.has(toolName)) {
@@ -130,6 +133,6 @@ export function legacyInputs(event: NormalizedEvent): HookInput[] {
     if (event.kind !== 'edit')
         return [];
     if (EDIT_TOOLS.has(event.toolName))
-        return [event.raw as HookInput];
+        return [event.host === 'devin' ? { ...(event.raw as HookInput), tool_name: event.toolName } : event.raw as HookInput];
     return event.changes.filter(c => c.op !== 'delete').map(c => ({ tool_name: c.op === 'add' ? 'Write' : 'Edit', tool_input: c.op === 'add' ? { file_path: c.moveTo ?? c.path, content: c.text ?? '' } : { file_path: c.moveTo ?? c.path, new_string: c.text ?? '' } }));
 }

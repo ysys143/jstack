@@ -276,3 +276,18 @@ test('the registered command runs the hook once Codex substitutes the plugin roo
     else { assert.match(run.stdout, /^jstack: linked .*plugin root\/payload\/bin\/jst\./); assert.equal(readlinkSync(join(w.home, '.local', 'bin', 'jst')), join(root, 'payload', 'bin', 'jst')); }
   } finally { w.dispose(); }
 });
+
+test('a link into the folder Devin runs from is a jstack link: replaced when older, repaired when gone', posixOnly, () => {
+  const w = world();
+  try {
+    const codex = w.plugin('2.0.0'), devin = join(w.home, '.jstack', 'marketplace', 'plugins', 'devin', 'jstack');
+    mkdirSync(join(devin, '.codex-plugin'), { recursive: true }); mkdirSync(join(devin, 'payload', 'bin'), { recursive: true });
+    writeFileSync(join(devin, '.codex-plugin', 'plugin.json'), JSON.stringify({ name: 'jstack', version: '1.0.0' }));
+    writeFileSync(join(devin, 'payload', 'bin', 'jst'), '#!/bin/sh\nexit 0\n'); chmodSync(join(devin, 'payload', 'bin', 'jst'), 0o755);
+    assert.equal(linkJst(w.input(devin)).state, 'linked');
+    assert.equal(linkJst(w.input(codex)).state, 'replaced');
+    rmSync(w.link); w.placeLink(join(devin, 'payload', 'bin', 'jst')); rmSync(devin, { recursive: true });
+    assert.equal(linkJst(w.input(codex)).state, 'replaced');
+    assert.equal(readlinkSync(w.link), join(codex, 'payload', 'bin', 'jst'));
+  } finally { w.dispose(); }
+});

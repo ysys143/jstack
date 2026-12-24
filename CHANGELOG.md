@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Devin CLI is a supported host. The package carries `.devin-plugin/plugin.json`, its own
+  skill entries and hook file, and `jst install|update|status|rollback|uninstall --host devin`
+  links the managed copy with `devin plugins install --local`. The shared guards block
+  Devin's `exec`, `write` and `edit` calls and report on edits. Devin lets a call through
+  when a hook fails, and it needs a signed-in account.
+
 ### Changed
 
 - `parallel-execution` is now a public skill in every host's listing, so requests such as

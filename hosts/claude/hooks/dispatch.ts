@@ -1,5 +1,5 @@
 // Shared hook entry for PreToolUse and PostToolUse.
-// Usage: node dispatch.js <PreToolUse|PostToolUse> [--host claude|codex|agy]
+// Usage: node dispatch.js <PreToolUse|PostToolUse> [--host claude|codex|agy|devin]
 // Irrelevant events return before any policy module or project file is loaded.
 import { readFileSync, statSync } from 'node:fs';
 import { isMain } from '../../../runtime/entry.js';
@@ -83,7 +83,7 @@ if (isMain(import.meta.url)) {
         // Only reached if normalization or rendering itself throws. Guard an event that
         // names a fail-closed publish/register call; everything else reports and passes.
         if (eventName === 'PreToolUse' && /register_local\.(?:sh|js)/.test(stdin))
-            write(emergencyDeny(`hook dispatcher failed (${message(error)}) on a fail-closed guarded call`, host === 'agy' ? 'agy' : undefined));
+            write(emergencyDeny(`hook dispatcher failed (${message(error)}) on a fail-closed guarded call`, host === 'agy' || host === 'devin' ? host : undefined));
         else if (host === 'agy')
             write(render('agy', eventName, [{ action: 'unknown', policy: 'dispatch', text: message(error) }]));
         else

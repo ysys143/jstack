@@ -2,18 +2,20 @@ import { createHash, randomUUID } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { AGY_ID, CLAUDE_ID, CODEX_ID, MARKETPLACE, agyMissing, command, hostIsStopped, listPlugins, locations, requestedHosts, jstackRows } from './hosts.js';
+import { AGY_ID, CLAUDE_ID, CODEX_ID, DEVIN_ID, MARKETPLACE, OPTIONAL_HOSTS, command, hostMissing, hostIsStopped, listPlugins, locations, requestedHosts, jstackRows } from './hosts.js';
 import type { Host, HostOptions, PluginRow } from './hosts.js';
 
 export interface LifecycleOptions extends HostOptions { sourceRoot?: string; version?: string; from?: string }
 interface Deployment { version: string; digest: string; target: string; pluginId: string; previous?: string }
 interface Receipt { schemaVersion: 1; hosts: Partial<Record<Host, Deployment>> }
-export interface HostState { host: Host; installed: boolean; discovered: boolean; version?: string; digest?: string; hookTrust: 'not-verified'; restartRequired: boolean; restoredPluginId?: string; skipped?: 'not-installed'; error?: string }
+export interface HostState { host: Host; installed: boolean; discovered: boolean; version?: string; digest?: string; hookTrust: 'not-verified'; restartRequired: boolean; restoredPluginId?: string; skipped?: 'not-installed' | 'signed-out'; error?: string }
 export interface LifecycleResult { ok: boolean; hosts: HostState[]; recoveryRequired?: string[] }
 interface Snapshot { version: string; digest: string; root: string }
 const RECEIPT = 'installation.json';
 const owner = () => ({ pid: process.pid, hostname: hostname(), startedAt: new Date().toISOString() });
 const AGY_MANIFEST = '.antigravity-plugin/plugin.json';
+const DEVIN_MANIFEST = '.devin-plugin/plugin.json';
+const pluginId = (host: Host): string => ({ claude: CLAUDE_ID, codex: CODEX_ID, agy: AGY_ID, devin: DEVIN_ID })[host];
 
 function json(path: string): any { return JSON.parse(readFileSync(path, 'utf8')); }
 function writeJson(path: string, data: unknown): void {
@@ -23,13 +25,16 @@ function writeJson(path: string, data: unknown): void {
   renameSync(temp, path);
 }
 
+/** Running a bundled Python script writes these beside it; no bundle ships them, so they are not a user's edit. */
+const bytecode = (name: string) => name === '__pycache__' || /\.py[co]$/.test(name);
+
 /** Hash relative names and bytes; links and special files are never installer input. */
 export function treeDigest(root: string): string {
   const hash = createHash('sha256');
   function walk(path: string) {
     const stat = lstatSync(path);
     if (stat.isSymbolicLink()) throw new Error(`Symlinks are not supported: ${path}`);
-    if (stat.isDirectory()) for (const entry of readdirSync(path).sort()) walk(join(path, entry));
+    if (stat.isDirectory()) for (const entry of readdirSync(path).filter(name => !bytecode(name)).sort()) walk(join(path, entry));
     else if (stat.isFile()) {
       hash.update(relative(root, path).split(sep).join('/')); hash.update('\0');
       hash.update(readFileSync(path)); hash.update('\0');
@@ -84,6 +89,7 @@ function stage(options: LifecycleOptions): Snapshot {
   const version = safeVersion(claude.version);
   if (claude.name !== 'jstack' || codex.name !== 'jstack' || codex.version !== version) throw new Error('The bundle must contain matching jstack manifests for both hosts');
   if (existsSync(join(source, AGY_MANIFEST))) requireAgyManifest(source, version);
+  if (existsSync(join(source, DEVIN_MANIFEST))) requireDevinManifest(source, version);
   if (options.version && options.version !== version) throw new Error('Requested version differs from bundled version');
   const digest = treeDigest(source);
   const root = join(locations(options).root, 'versions', version);
@@ -132,6 +138,11 @@ function requireAgyManifest(root: string, version: string): void {
   const manifest = json(join(root, AGY_MANIFEST));
   if (manifest.name !== AGY_ID || manifest.version !== version) throw new Error('AGY bundle manifest does not match jstack version');
 }
+function requireDevinManifest(root: string, version: string): void {
+  if (!existsSync(join(root, DEVIN_MANIFEST))) throw new Error('This bundle predates Devin support');
+  const manifest = json(join(root, DEVIN_MANIFEST));
+  if (manifest.name !== DEVIN_ID || manifest.version !== version) throw new Error('Devin bundle manifest does not match jstack version');
+}
 function agyRow(options: HostOptions, path: string): PluginRow | undefined {
   const rows = jstackRows(listPlugins(options, 'agy'));
   if (rows.length > 1 || rows.some(row => row.id !== AGY_ID || typeof row.path !== 'string' || resolve(row.path) !== path))
@@ -158,7 +169,7 @@ interface AgyTransaction {
 function isAgyDeploymentCopy(path: string, roots: string[]): boolean {
   function matches(file: string): boolean {
     const st = lstatSync(file);
-    if (st.isDirectory()) return readdirSync(file).every(name => matches(join(file, name)));
+    if (st.isDirectory()) return readdirSync(file).every(name => bytecode(name) || matches(join(file, name)));
     if (!st.isFile()) return false;
     const bytes = readFileSync(file);
     const name = relative(path, file);
@@ -245,7 +256,7 @@ function changeAgy(options: LifecycleOptions, state: Receipt, snapshot?: Snapsho
   }
 }
 function conflicts(options: LifecycleOptions, host: Host, previous?: Deployment): PluginRow[] {
-  const ownId = host === 'claude' ? CLAUDE_ID : CODEX_ID;
+  const ownId = pluginId(host);
   return jstackRows(listPlugins(options, host)).filter(row => row.enabled && (row.id !== ownId || !previous));
 }
 
@@ -264,7 +275,33 @@ function marketplace(options: LifecycleOptions, host: Host) {
   }
 }
 
+/** Remove one plugin identity through the host's own command. */
+function unregister(options: LifecycleOptions, host: Host, id = pluginId(host)): void {
+  if (host === 'devin') command(options, host, ['plugins', 'remove', id, '--local']);
+  else command(options, host, ['plugin', host === 'claude' ? 'uninstall' : 'remove', id, ...(host === 'claude' ? ['--scope', 'user'] : []), '--json']);
+}
+
+/**
+ * Remove only the link to the managed folder, and before that folder moves: Devin hides a link
+ * whose folder is gone but keeps it, so it would come back with the next folder at that path.
+ */
+function unlinkDevin(options: LifecycleOptions): void {
+  const own = jstackRows(listPlugins(options, 'devin')).filter(row => resolve(row.path ?? '') === target(options, 'devin'));
+  if (own.length) unregister(options, 'devin');
+}
+
+/** Devin links the managed folder, so the registration names that folder and follows its version. */
+function registerDevin(options: LifecycleOptions, snapshot: Snapshot): void {
+  const path = target(options, 'devin');
+  requireDevinManifest(path, snapshot.version);
+  command(options, 'devin', ['plugins', 'install', '--local', path, '--yes']);
+  const rows = jstackRows(listPlugins(options, 'devin'));
+  if (rows.length !== 1 || !rows[0]?.enabled || rows[0].version !== snapshot.version || resolve(rows[0].path ?? '') !== path)
+    throw new Error(`devin: expected one linked ${DEVIN_ID} at ${snapshot.version}`);
+}
+
 function register(options: LifecycleOptions, host: Host, snapshot: Snapshot, updating = false, obsoleteId?: string): void {
+  if (host === 'devin') return registerDevin(options, snapshot);
   marketplace(options, host);
   if (host === 'codex') {
     const result = JSON.parse(command(options, host, ['plugin', 'add', CODEX_ID, '--json']));
@@ -274,11 +311,11 @@ function register(options: LifecycleOptions, host: Host, snapshot: Snapshot, upd
     const action = updating ? 'update' : 'install';
     command(options, host, ['plugin', action, CLAUDE_ID, '--scope', 'user', '--json', '--yes']);
   }
-  if (obsoleteId && obsoleteId !== (host === 'claude' ? CLAUDE_ID : CODEX_ID)) {
-    try { command(options, host, ['plugin', host === 'claude' ? 'uninstall' : 'remove', obsoleteId, ...(host === 'claude' ? ['--scope', 'user'] : []), '--json']); }
+  if (obsoleteId && obsoleteId !== pluginId(host)) {
+    try { unregister(options, host, obsoleteId); }
     catch (error) { if (!/not installed|not found/i.test(String(error))) throw error; }
   }
-  const ownId = host === 'claude' ? CLAUDE_ID : CODEX_ID;
+  const ownId = pluginId(host);
   const active = jstackRows(listPlugins(options, host)).filter(row => row.enabled);
   if (active.length !== 1 || active[0]?.id !== ownId || active[0]?.version !== snapshot.version) throw new Error(`${host}: expected one active ${ownId} at ${snapshot.version}`);
 }
@@ -286,7 +323,7 @@ function register(options: LifecycleOptions, host: Host, snapshot: Snapshot, upd
 function deploy(options: LifecycleOptions, host: Host, snapshot: Snapshot, state: Receipt, transaction?: { journal: string; parent: string }): HostState {
   const recorded = state.hosts[host];
   const path = target(options, host);
-  const legacy = recorded && (resolve(recorded.target) !== resolve(path) || recorded.pluginId !== (host === 'claude' ? CLAUDE_ID : CODEX_ID)) ? recorded : undefined;
+  const legacy = recorded && (resolve(recorded.target) !== resolve(path) || recorded.pluginId !== pluginId(host)) ? recorded : undefined;
   const previous = legacy ? undefined : recorded;
   if (legacy) {
     const boundary = resolve(legacy.target).startsWith(`${resolve(locations(options).root)}${sep}`)
@@ -294,8 +331,10 @@ function deploy(options: LifecycleOptions, host: Host, snapshot: Snapshot, state
     noLinkedAncestors(legacy.target, boundary);
     if (!existsSync(legacy.target) || treeDigest(legacy.target) !== legacy.digest) throw new Error(`${host}: legacy managed files differ from their receipt; preserved`);
   } else ensureOwned(options, host, previous);
-  const ownIds = new Set([host === 'claude' ? CLAUDE_ID : CODEX_ID, legacy?.pluginId]);
-  const collision = jstackRows(listPlugins(options, host)).filter(row => row.enabled && (!ownIds.has(row.id) || (!previous && !legacy)));
+  const ownIds = new Set([pluginId(host), legacy?.pluginId]);
+  // Devin has one plugin name for every source, so any row that is not the managed folder belongs to the user, blocked or not.
+  const collision = jstackRows(listPlugins(options, host)).filter(row => host === 'devin' ? !previous || resolve(row.path ?? '') !== path
+    : row.enabled && (!ownIds.has(row.id) || (!previous && !legacy)));
   if (collision.length) throw new Error(`${host}: existing active jstack installation preserved: ${collision.map(row => row.id).join(', ')}. Use explicit migrate.`);
   mkdirSync(dirname(path), { recursive: true });
   // Backups must never sit under a host's skill discovery directory: Claude
@@ -316,7 +355,7 @@ function deploy(options: LifecycleOptions, host: Host, snapshot: Snapshot, state
     renameSync(temp, path); activated = true;
     writeJson(journal, { ...entry, status: 'activating' });
     register(options, host, snapshot, Boolean(previous), legacy?.pluginId);
-    state.hosts[host] = { version: snapshot.version, digest: snapshot.digest, target: path, pluginId: host === 'claude' ? CLAUDE_ID : CODEX_ID,
+    state.hosts[host] = { version: snapshot.version, digest: snapshot.digest, target: path, pluginId: pluginId(host),
       previous: recorded?.version !== snapshot.version ? recorded?.version : recorded?.previous };
     save(options, state);
     writeJson(journal, { ...entry, status: 'committed' });
@@ -325,6 +364,7 @@ function deploy(options: LifecycleOptions, host: Host, snapshot: Snapshot, state
   } catch (error) {
     const failures: string[] = [];
     try {
+      if (host === 'devin' && !previous) unlinkDevin(options);
       if (activated && existsSync(path)) {
         if (treeDigest(path) !== snapshot.digest) throw new Error('Activation changed managed files; compensation preserved them');
         renameSync(path, join(scratch, `failed-${randomUUID()}`));
@@ -341,11 +381,11 @@ function deploy(options: LifecycleOptions, host: Host, snapshot: Snapshot, state
       if (legacy) {
         const active = jstackRows(listPlugins(options, host)).filter(row => row.enabled);
         if (!active.some(row => row.id === legacy.pluginId && row.version === legacy.version)) throw new Error('Legacy host registration was not preserved');
-      } else if (host === 'codex' || host === 'claude') {
+      } else {
         if (previous) register(options, host, retained(options, previous.version), true);
-        else {
+        else if (host !== 'devin') {
           if (!hostIsStopped(options, host)) throw new Error(`Close ${host} sessions before recovery; cache removal deferred`);
-          command(options, host, ['plugin', host === 'claude' ? 'uninstall' : 'remove', host === 'claude' ? CLAUDE_ID : CODEX_ID, '--scope', 'user', '--json']);
+          command(options, host, ['plugin', host === 'claude' ? 'uninstall' : 'remove', pluginId(host), '--scope', 'user', '--json']);
         }
       }
       if (recorded) state.hosts[host] = recorded; else delete state.hosts[host];
@@ -361,23 +401,33 @@ function deploy(options: LifecycleOptions, host: Host, snapshot: Snapshot, state
 
 function prepareHomes(options: LifecycleOptions, hosts: Host[]) {
   for (const host of hosts) {
-    if (host === 'agy') continue;
+    if (host === 'agy' || host === 'devin') continue;
     const path = locations(options)[host]; noLinkedAncestors(path, path); mkdirSync(path, { recursive: true });
   }
 }
-function lifecycleHosts(options: LifecycleOptions, includeUnmanagedAgy: boolean, state: Receipt): Host[] {
+function lifecycleHosts(options: LifecycleOptions, includeUnmanaged: boolean, state: Receipt): Host[] {
   const hosts = requestedHosts(options);
-  if (!options.hosts && (includeUnmanagedAgy || state.hosts.agy)) hosts.push('agy');
+  if (!options.hosts) hosts.push(...OPTIONAL_HOSTS.filter(host => includeUnmanaged || state.hosts[host]));
   return hosts;
 }
-const skippedAgy = (): HostState => ({ host: 'agy', installed: false, discovered: false, skipped: 'not-installed', hookTrust: 'not-verified', restartRequired: false });
+/** An unnamed host that is absent, or a Devin that is signed out, is skipped rather than failed. */
+function skipped(options: LifecycleOptions, state: Receipt, host: Host): HostState | undefined {
+  if (options.hosts || state.hosts[host] || !OPTIONAL_HOSTS.some(name => name === host)) return;
+  const row = { host, installed: false, discovered: false, hookTrust: 'not-verified' as const, restartRequired: false };
+  if (hostMissing(options, host)) return { ...row, skipped: 'not-installed' };
+  if (host !== 'devin') return;
+  try { listPlugins(options, host); }
+  catch (error) { if (/must be logged in/i.test(String(error))) return { ...row, skipped: 'signed-out' }; }
+  return undefined;
+}
 function execute(options: LifecycleOptions, select: (state: Receipt, host: Host) => Snapshot, operation: 'install' | 'update' | 'rollback'): LifecycleResult {
   return lock(options, () => {
     const state = receipt(options), hosts = lifecycleHosts(options, operation === 'install', state);
     prepareHomes(options, hosts);
     const results = hosts.map(host => {
       try {
-        if (host === 'agy' && !options.hosts && !state.hosts.agy && agyMissing(options)) return skippedAgy();
+        const skip = skipped(options, state, host);
+        if (skip) return skip;
         const snapshot = select(state, host);
         return host === 'agy' ? changeAgy(options, state, snapshot, operation === 'update') : deploy(options, host, snapshot, state);
       }
@@ -409,7 +459,8 @@ export function status(options: LifecycleOptions = {}): LifecycleResult {
     // has reloaded. Keep the restart requirement conservative in status output.
     const result: HostState = { host, installed: Boolean(deployment), discovered: false, version: deployment?.version, digest: deployment?.digest, hookTrust: 'not-verified', restartRequired: Boolean(deployment) };
     try {
-      if (host === 'agy' && !options.hosts && !deployment && agyMissing(options)) return skippedAgy();
+      const skip = skipped(options, state, host);
+      if (skip) return skip;
       if (host === 'agy' && deployment) {
         verifyAgy(options, deployment);
         result.discovered = true;
@@ -449,7 +500,7 @@ export function uninstall(options: LifecycleOptions = {}): LifecycleResult {
           writeJson(journal, { ...entry, status: 'prepared' });
           let moved = false, unregistered = false;
           try {
-            command(options, host, ['plugin', host === 'claude' ? 'uninstall' : 'remove', host === 'claude' ? CLAUDE_ID : CODEX_ID, ...(host === 'claude' ? ['--scope', 'user'] : []), '--json']); unregistered = true;
+            unregister(options, host); unregistered = true;
             renameSync(deployment.target, backup); moved = true;
             if (jstackRows(listPlugins(options, host)).some(row => row.id === deployment.pluginId && row.enabled)) throw new Error('Host still discovers the removed plugin');
             delete state.hosts[host]; save(options, state);
@@ -544,7 +595,9 @@ export function recover(options: LifecycleOptions = {}): LifecycleResult {
       }
     }
     const state = receipt(options);
-    const selected = lifecycleHosts(options, journals.some(path => json(path).host === 'agy'), state);
+    const interrupted = new Set(journals.map(path => json(path).host));
+    const selected = lifecycleHosts(options, false, state);
+    if (!options.hosts) selected.push(...OPTIONAL_HOSTS.filter(host => interrupted.has(host) && !selected.includes(host)));
     const migrations = journals.filter(path => json(path).operation === 'migrate').map(path => {
       noLinkedAncestors(path, root);
       const entry = json(path);
@@ -597,7 +650,7 @@ export function recover(options: LifecycleOptions = {}): LifecycleResult {
       if (typeof entry.backup !== 'string' || dirname(dirname(entry.backup)) !== scratchRoot || !/^[0-9a-f-]{36}$/.test(dirname(entry.backup).split(sep).pop() ?? '') || !['old', 'removed'].includes(entry.backup.split(sep).pop() ?? '')) throw new Error('Unowned recovery backup path preserved');
       for (const candidate of [destination, entry.backup]) noLinkedAncestors(candidate, root);
       const previous: Deployment | undefined = entry.previous;
-      if (previous && (previous.target !== destination || previous.pluginId !== (host === 'claude' ? CLAUDE_ID : CODEX_ID))) throw new Error('Invalid previous deployment ownership');
+      if (previous && (previous.target !== destination || previous.pluginId !== pluginId(host))) throw new Error('Invalid previous deployment ownership');
       if (previous) noLinkedAncestors(join(root, 'versions', safeVersion(previous.version)), root);
       if (entry.operation === 'deploy') noLinkedAncestors(join(root, 'versions', safeVersion(entry.next)), root);
       const old = previous ? retained(options, previous.version) : undefined;
@@ -615,6 +668,7 @@ export function recover(options: LifecycleOptions = {}): LifecycleResult {
     if (new Set(work.map(row => row.host)).size !== work.length) throw new Error('Overlapping host transactions require review; preserved');
     for (const item of work) {
       const { path, entry, host, destination, previous, old, present } = item;
+      if (host === 'devin' && !old) unlinkDevin(options);
       // All paths and bytes were verified before the first mutation. Keep retained
       // versions and backup bytes until the receipt and host registration commit.
       if (old && present !== old.digest) {
@@ -631,7 +685,7 @@ export function recover(options: LifecycleOptions = {}): LifecycleResult {
         renameSync(destination, join(dirname(entry.backup), `superseded-${randomUUID()}`));
       }
       if (old) register(options, host, old);
-      else command(options, host, ['plugin', host === 'claude' ? 'uninstall' : 'remove', host === 'claude' ? CLAUDE_ID : CODEX_ID, ...(host === 'claude' ? ['--scope', 'user'] : []), '--json']);
+      else if (host !== 'devin') unregister(options, host);
       if (previous) state.hosts[host] = previous; else delete state.hosts[host];
       save(options, state);
       writeJson(path, { ...entry, status: 'rolled-back', recoveredAt: new Date().toISOString() });

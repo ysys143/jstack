@@ -49,6 +49,17 @@ export function checkHookOrder(root = sourceRoot(), expected?: typeof EXPECTED_O
       } catch { problems.push('Invalid AGY hook declaration'); }
     } else if (fs.existsSync(path.join(root, '.antigravity-plugin', 'plugin.json'))) problems.push('AGY package hooks.json is missing');
   }
+  if (inspectAgy) {
+    const devinFile = [path.join(root, 'hosts', 'devin', 'hooks', 'hooks.json'), path.join(root, 'hooks', 'devin-hooks.json')].find(file => fs.existsSync(file));
+    if (devinFile) {
+      try {
+        const events = JSON.parse(fs.readFileSync(devinFile, 'utf8')).hooks as Record<string, { matcher: string; hooks: { command: string }[] }[]>;
+        const order = Object.fromEntries(Object.entries(events).map(([event, rows]) => [event, rows.flatMap(row => row.hooks.map(hook => nameOf(hook.command)))]));
+        if (JSON.stringify(order) !== JSON.stringify({ PreToolUse: ['dispatch.js'], PostToolUse: ['dispatch.js'], SessionStart: ['link-jst.js', 'load-recent-changes.js'] }) ||
+            events.PreToolUse![0]!.matcher !== '^(exec|write|edit|apply_patch|notebook_edit|read)$') problems.push('Devin jstack hook order or matcher differs');
+      } catch { problems.push('Invalid Devin hook declaration'); }
+    } else if (fs.existsSync(path.join(root, '.devin-plugin', 'plugin.json'))) problems.push('Devin package hook file is missing');
+  }
   return problems;
 }
 if (isMain(import.meta.url)) {const problems = checkHookOrder(process.argv[2] ? path.resolve(process.argv[2]) : undefined); console.log([...problems.map(p => `[FAIL] ${p}`), `Hook chain problems: ${problems.length}`].join('\n')); process.exitCode = problems.length ? 1 : 0;}

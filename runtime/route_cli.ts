@@ -49,7 +49,7 @@ export function changedOutside(before: Record<string, string>, after: Record<str
 }
 /** Version/help probing is not authentication, inference, or sandbox evidence. */
 export function probe(host: string): { host: string; installed: boolean; version?: string; inferenceTested: boolean; capabilities: string[] } {
-  if (!['codex', 'claude', 'agy'].includes(host)) throw new Error('Unknown host');
+  if (!['codex', 'claude', 'agy', 'devin'].includes(host)) throw new Error('Unknown host');
   const binary = executable(host);
   if (!binary) return { host, installed: false, inferenceTested: false, capabilities: [] };
   const version = spawnSync(binary, ['--version'], { encoding: 'utf8', timeout: 5000 });
@@ -63,6 +63,7 @@ export function cliInvocation(d: Decision): { command: string; args: string[] } 
   if (c.transport !== 'cli' || r.contextMode !== 'fresh') throw new Error('Not a fresh CLI decision');
   if (c.host === 'codex') return { command: 'codex', args: ['exec', '--sandbox', r.access, '--skip-git-repo-check', '-C', r.cwd, '-m', c.model, ...(d.effort ? ['-c', `model_reasoning_effort=${JSON.stringify(d.effort)}`] : []), '-'] };
   if (c.host === 'agy') throw new Error('AGY CLI read-only enforcement is unverified; use an authorized native transport');
+  if (c.host === 'devin') throw new Error('Devin CLI read-only enforcement is unverified; use an authorized native transport');
   if (r.access !== 'read-only' || r.tools.some(t => t !== 'Read')) throw new Error('Claude CLI adapter supports read-only supplied context or Read only');
   return { command: 'claude', args: ['-p', '--model', c.model, '--tools', r.tools.join(','), '--permission-mode', 'dontAsk', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--disable-slash-commands', '--restricted', '--settings', '{"disableAllHooks":true}', '--no-session-persistence', ...(d.effort ? ['--effort', d.effort] : [])] };
 }
@@ -150,7 +151,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (!allowed[command]) throw new Error('Unknown route command');
     const args = parseOptions(rest, allowed[command]);
     let out: any;
-    if (command === 'probe') out = args['--host'] ? probe(args['--host']) : ['codex', 'claude', 'agy'].map(probe);
+    if (command === 'probe') out = args['--host'] ? probe(args['--host']) : ['codex', 'claude', 'agy', 'devin'].map(probe);
     else if (command === 'plan') { if (!args['--request']) throw new Error('--request is required'); out = select(read(args['--request']) as RouteRequest); await recordRouteShadow(out); }
     else { if (!args['--decision'] || command === 'record' && !args['--result']) throw new Error('Missing decision or result'); const d = read(args['--decision']); out = command === 'run' ? await runDecision(d, args['--home']) : record(d, read(args['--result']!), args['--home']); }
     console.log(JSON.stringify(out, null, 2));

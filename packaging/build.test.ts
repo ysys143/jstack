@@ -1,3 +1,4 @@
+import { validateDevinPackage } from './host_probe.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -68,6 +69,24 @@ test('three-host packages expose AGY hooks and skills without implicit Claude ag
   assert.deepEqual(JSON.parse(readFileSync(join(f.output, 'hooks.json'), 'utf8')), hooks);
   assert.match(readFileSync(join(f.output, 'entries/agy/example/SKILL.md'), 'utf8'), /AGY override/);
   assert.equal(checkPackage(f.output).passed, true);
+
+  // Devin joins the same package with its own entries, and a hook file that keeps it off AGY's hooks.json.
+  writeJson(product, { ...JSON.parse(readFileSync(product, 'utf8')), hosts: ['claude', 'codex', 'agy', 'devin'] });
+  mkdirSync(join(f.source, 'hosts/devin/hooks'), { recursive: true });
+  const devinHooks = (command: string) => writeJson(join(f.source, 'hosts/devin/hooks/hooks.json'), { hooks: { SessionStart: [{ matcher: '', hooks: [{ type: 'command', command }] }] } });
+  devinHooks('node "${CLAUDE_PLUGIN_ROOT}/hooks/link-jst.js" --host devin');
+  writeJson(join(f.source, 'packaging/package-files.json'), discoverMembership(f.source));
+  const four = join(f.box, 'four');
+  await buildPackage(f.source, four);
+  const devin = JSON.parse(readFileSync(join(four, '.devin-plugin/plugin.json'), 'utf8'));
+  assert.deepEqual([devin.skills, devin.hooks], [['./entries/devin/example'], { paths: ['hooks/devin-hooks.json'], exclusive: true }]);
+  assert.match(readFileSync(join(four, 'hooks/devin-hooks.json'), 'utf8'), /CLAUDE_PLUGIN_ROOT\}\/payload\/hooks\/link-jst\.js/);
+  assert.equal(existsSync(join(four, 'agents')), false);
+  validateDevinPackage(four, ['./entries/devin/example']);
+  assert.throws(() => validateDevinPackage(f.output, ['./entries/devin/example']));
+  devinHooks('node "${CLAUDE_PLUGIN_ROOT}/hooks/link-jst.js"');
+  await assert.rejects(buildPackage(f.source, join(f.box, 'hostless')), /Registered Devin hook/);
+  devinHooks('node "${CLAUDE_PLUGIN_ROOT}/hooks/link-jst.js" --host devin');
 
   const skill = join(f.source, 'hosts/agy/skills/example/SKILL.md');
   writeFileSync(skill, readFileSync(skill, 'utf8') + '가'.repeat(8001));

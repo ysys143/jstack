@@ -1228,3 +1228,20 @@ PostToolUse exposes the call and an error field. Follow-up diagnostics that
 need conversation context belong in an independently verified PostInvocation
 implementation. AGY launch does not register the Claude statusLine repair hook
 or the asynchronous Stop commit hook.
+
+## Devin CLI
+
+Devin reads a plugin's root `hooks.json` and `hooks/hooks.json` by default. Those
+belong to AGY, Claude and Codex, so the Devin manifest names
+`hooks/devin-hooks.json` exclusively. It connects `PreToolUse` for exec, write, edit,
+apply_patch, notebook_edit and read, `PostToolUse` for the edit tools, and
+`SessionStart`. Devin sets `CLAUDE_PLUGIN_ROOT` and `DEVIN_PROJECT_DIR`; the payload
+carries no cwd. Tool names and payload shapes were recorded from Devin CLI 3000.17.20.
+
+A denial returns a top-level `decision: block`, which stopped the call in a live
+session. Devin documents no context field for an allowed call, so an unknown or
+warning result before a tool runs is a `systemMessage`. Devin plugin hooks are best
+effort: a hook that fails to load or times out does not stop the call. Do not treat
+them as the only guard. The statusLine repair and asynchronous Stop hooks are not
+registered, and Devin also runs hooks from the user's own `.claude/settings.json`,
+which jstack does not write.

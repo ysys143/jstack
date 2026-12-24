@@ -15,8 +15,8 @@ export function catalogRoot(): string {
 export function main(argv = process.argv.slice(2), root?: string): number {
   try {
     const [action = 'list', name, ...extra] = argv;
-    const host = extra[0] === '--host' && extra.length === 2 && ['claude', 'codex', 'agy'].includes(extra[1]) ? extra[1] : undefined;
-    if (!['list', 'resolve'].includes(action) || (extra.length && !host) || (action === 'resolve' ? !name : name !== undefined)) throw new Error('Usage: jst catalog [list | resolve NAME [--host claude|codex|agy]]');
+    const host = extra[0] === '--host' && extra.length === 2 && ['claude', 'codex', 'agy', 'devin'].includes(extra[1]) ? extra[1] : undefined;
+    if (!['list', 'resolve'].includes(action) || (extra.length && !host) || (action === 'resolve' ? !name : name !== undefined)) throw new Error('Usage: jst catalog [list | resolve NAME [--host claude|codex|agy|devin]]');
     root ??= catalogRoot();
     const catalog = loadCatalog(root);
     if (!catalog) throw new Error('This package predates the skill catalog');

@@ -2,7 +2,7 @@
 
 English: [README.md](README.md)
 
-jstack은 Claude Code, Codex, Antigravity CLI용 스킬 팩입니다. 소프트웨어 변경을 계획하고
+jstack은 Claude Code, Codex, Antigravity CLI, Devin CLI용 스킬 팩입니다. 소프트웨어 변경을 계획하고
 검증하며, 질문을 조사하고, 문서를 만들고, 에이전트 설정을 관리하는 데 씁니다.
 세 호스트는 같은 플러그인 패키지를 설치합니다. 이 패키지는 공용 스킬 원본에서 만들어지며,
 호스트마다 진입점만 따로 둡니다.
@@ -155,7 +155,7 @@ Install the latest jstack release from https://github.com/ysys143/jstack followi
    - 프로필이 jstack 관리 경로를 쓰고 있다면(`jst status`가 그렇게 보고하고, 플러그인 ID가
      `jstack@jstack`, AGY라면 `jstack`인 경우) 그 경로를 유지합니다. jstack을 하나 더 추가하지
      말고, 프로필 변수를 설정한 상태에서
-     `jst update --source <folder>/plugins/jstack --host claude|codex|agy`를 실행합니다.
+     `jst update --source <folder>/plugins/jstack --host claude|codex|agy|devin`를 실행합니다.
 8. **사용자가 승인한 잔여물 정리**(아래 표). 항목마다 하나씩 호스트 자체 명령으로 정리합니다.
 9. **확인하고 보고하기.** 각 프로필에 릴리스 버전의 jstack 플러그인이 정확히 하나만 활성화되어
    있어야 합니다. 프로필마다 변수를 설정한 상태에서 `jst host-audit --verify-docs --measure`를
@@ -263,6 +263,15 @@ codex plugin marketplace add ./jstack-marketplace
 AGY 상태 줄은 설치된 `dashboard` 스킬로 설정합니다. 렌더러는 AGY 계정의 할당량 버킷 네 개를
 stdin에서 읽습니다. `agy usage --json`은 필요할 때 계정을 조회하는 명령입니다. 네이티브 기능과
 검증 한계는 [AGY 기능 경계](CAPABILITIES.md)를 보세요.
+
+**Devin CLI**
+
+`devin auth login`으로 로그인한 뒤 `jst install --host devin --source CHECKED_BUNDLE`을 씁니다.
+jstack은 관리하는 사본을 `~/.jstack` 아래에 두고 `devin plugins install --local`로 연결합니다. 그래서
+플러그인은 이 기기에만 적용되고 Devin 계정에는 추가되지 않습니다. 설치 상태는
+`devin plugins info jstack`으로 확인합니다. 업데이트는 `jst update --host devin --source CHECKED_BUNDLE`로
+하고 새 세션을 시작합니다. `--host`를 생략하면 Devin이 없거나 로그아웃 상태일 때 건너뛴 것으로
+보고합니다. Devin은 플러그인 훅이 실패해도 작업을 계속하므로, jstack 훅을 유일한 안전장치로 삼지 마세요.
 
 공식 [Claude Code 플러그인 안내](https://code.claude.com/docs/en/discover-plugins)와
 [Codex 플러그인 탐색 안내](https://developers.openai.com/codex/cli/slash-commands#browse-plugins-with-plugins)를

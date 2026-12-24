@@ -10,9 +10,9 @@ import { installHint, selectionExecutable } from './exec.js';
 
 export const HELP = `Usage: jst project-hooks status [--checks] [--cwd DIR]
        jst project-hooks recommend [--path RELATIVE_FILE ...] [--cwd DIR]
-       jst project-hooks choose configured|without-setup --message-ref REF [--scope worktree|repository] [--cwd DIR] [--host claude|codex|agy]
-       jst project-hooks reopen --message-ref REF [--scope worktree|repository] [--cwd DIR] [--host claude|codex|agy]
-       jst project-hooks advice off|on --message-ref REF [--cwd DIR] [--host claude|codex|agy]
+       jst project-hooks choose configured|without-setup --message-ref REF [--scope worktree|repository] [--cwd DIR] [--host claude|codex|agy|devin]
+       jst project-hooks reopen --message-ref REF [--scope worktree|repository] [--cwd DIR] [--host claude|codex|agy|devin]
+       jst project-hooks advice off|on --message-ref REF [--cwd DIR] [--host claude|codex|agy|devin]
 
 Only use choose, reopen, or advice for an actual user-invoked command or an explicit user answer.
 REF identifies that invocation or answer; it is not inferred from project files.
@@ -62,7 +62,7 @@ export function parseArguments(argv: readonly string[], currentCwd = process.cwd
   if ((action === 'status' || action === 'recommend') && (values.has('--message-ref') || values.has('--host'))) throw new Error('status and recommend take only --cwd and recommend --path');
   if ((action === 'choose' || action === 'reopen' || action === 'advice') && !values.get('--message-ref')?.trim()) throw new Error('choose, reopen, and advice need --message-ref from the actual user invocation or answer');
   const host = values.get('--host') ?? 'unknown';
-  if (!['claude', 'codex', 'agy', 'unknown'].includes(host)) throw new Error('host must be claude, codex, or agy');
+  if (!['claude', 'codex', 'agy', 'devin', 'unknown'].includes(host)) throw new Error('host must be claude, codex, agy, or devin');
   return { action, ...(choice ? { choice } : {}), ...(adviceOff === undefined ? {} : { adviceOff }), cwd: values.get('--cwd') ?? currentCwd, host: host as Host, messageRef: values.get('--message-ref'), paths, scope, checks };
 }
 

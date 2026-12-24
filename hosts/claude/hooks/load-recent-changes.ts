@@ -33,7 +33,7 @@ if (isMain(import.meta.url)) {
         } catch { /* The host provided no usable workspace context. */ }
         process.stdout.write(render('agy', 'SessionStart', context ? [{ action: 'context', policy: 'recent-changes', text: context }] : []).stdout);
     } else {
-        const result = loadRecentChanges();
+        const result = loadRecentChanges(process.argv.includes('--host') && process.argv.includes('devin') ? process.env.DEVIN_PROJECT_DIR : undefined);
         if (result) console.log(JSON.stringify(result));
     }
 }

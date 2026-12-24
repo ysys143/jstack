@@ -43,6 +43,14 @@ export function render(host: Host, event: string, verdicts: Verdict[]): Rendered
         }
         return { stdout: JSON.stringify(output) + '\n', stderr: '', exitCode: 0 };
     }
+    if (host === 'devin' && event === 'PreToolUse') {
+        // Devin blocks on a top-level decision. It documents no context field for an allowed call,
+        // so anything else is said to the user and never presented as a pass.
+        const reason = joinText(denies) || `Blocked by ${denies.map(d => d.policy).join(', ')}`;
+        const note = [context, message].filter(Boolean).join('\n\n');
+        const out = denies.length ? { decision: 'block', reason } : note ? { systemMessage: note } : undefined;
+        return { stdout: out ? JSON.stringify(out) + '\n' : '', stderr: '', exitCode: 0 };
+    }
     if (event === 'PreToolUse') {
         const out: Record<string, unknown> = {};
         const specific: Record<string, unknown> = { hookEventName: 'PreToolUse' };
@@ -79,6 +87,6 @@ export function render(host: Host, event: string, verdicts: Verdict[]): Rendered
  * PreToolUse call on both hosts without depending on JSON parsing.
  */
 export function emergencyDeny(reason: string, host?: Host): Rendered {
-    if (host === 'agy') return render(host, 'PreToolUse', [{ action: 'deny', policy: 'dispatch', text: reason }]);
+    if (host === 'agy' || host === 'devin') return render(host, 'PreToolUse', [{ action: 'deny', policy: 'dispatch', text: reason }]);
     return { stdout: '', stderr: `[BLOCK] ${reason}\n`, exitCode: 2 };
 }

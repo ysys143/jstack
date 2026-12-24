@@ -86,8 +86,8 @@ function pluginVersion(env: NodeJS.ProcessEnv, host: NormalizedEvent['host']): {
     const root = host === 'agy' ? env.JSTACK_AGY_PLUGIN_ROOT : env.CLAUDE_PLUGIN_ROOT || env.PLUGIN_ROOT;
     if (!root)
         return { version: 'unknown' };
-    const hookManifest = host === 'agy' ? join(root, 'hooks.json') : join(root, 'hooks', 'hooks.json');
-    const manifests = host === 'agy' ? ['.antigravity-plugin/plugin.json'] : ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'];
+    const hookManifest = host === 'agy' ? join(root, 'hooks.json') : join(root, 'hooks', host === 'devin' ? 'devin-hooks.json' : 'hooks.json');
+    const manifests = host === 'agy' ? ['.antigravity-plugin/plugin.json'] : host === 'devin' ? ['.devin-plugin/plugin.json'] : ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'];
     for (const file of manifests) {
         try {
             const version = JSON.parse(readFileSync(join(root, file), 'utf8')).version;

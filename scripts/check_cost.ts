@@ -30,7 +30,7 @@ export function distBytes(root: string): number {
 }
 export function checkCost(packageRoot: string) {
   const root = fs.realpathSync(packageRoot); if (!isDir(root)) throw new Error(`package tree missing: ${root}`);
-  const base = descriptions(path.join(root,'payload')); const hostNames = ['claude', 'codex', ...(isDir(path.join(root, 'entries', 'agy')) ? ['agy'] : [])];
+  const base = descriptions(path.join(root,'payload')); const hostNames = ['claude', 'codex', ...['agy', 'devin'].filter(host => isDir(path.join(root, 'entries', host)))];
   const hosts = hostNames.map(host => {
     const parts: Description[] = []; const entries = path.join(root,'entries',host);
     const visit = (dir: string) => { for (const name of names(dir)) {

@@ -12,5 +12,5 @@
     "korean"
   ],
   "skillCatalog": "contracts/skill-catalog.json",
-  "hosts": ["claude", "codex", "agy"]
+  "hosts": ["claude", "codex", "agy", "devin"]
 }

@@ -37,6 +37,8 @@ Tell the user in plain words that `jst` is not on PATH, and which cause fits:
   The CLI installs jstack under `~/.gemini/config/plugins/jstack` for the
   selected home. The link remains opt-out with `JSTACK_NO_PATH_LINK=1`.
   Verify the live session's hook execution separately from plugin discovery.
+- Devin CLI: the SessionStart hook uses the same managed link. Devin loads it when
+  the plugin is linked, without a separate trust step.
 - Windows: Claude Code runs the Bash tool in Git Bash; the hook writes the directory
   in Git Bash form, and the launcher works there by path and by PATH lookup.
   PowerShell and cmd cannot run it. Codex on Windows gets no automatic link
