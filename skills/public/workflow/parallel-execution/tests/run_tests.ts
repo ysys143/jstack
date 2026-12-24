@@ -198,6 +198,7 @@ check("operations: strategies are messages, tasks, files, and return values", (i
 check("operations: files and return values work in every session", contains(ops, "| Read and write agreed paths | Always |") && contains(ops, "Final result of the started agent | Always |"));
 check("operations: messages depend on the session letting agents message each other", contains(ops, "one recipient each | The session lets agents message each other |"));
 check("operations: return-only is the default stage and uses return values and files", contains(oflat, "**Return-only stage (default):** return values for results + files for large artifacts"));
+check("operations: files connect stages on every host", contains(oflat, "Files work on every host and in every stage, so artifact paths survive a change of shape"));
 check("operations: an exchange stage falls back to the coordinator relaying findings", contains(oflat, "Without messaging, the coordinator relays findings between rounds"));
 (frules=bullets(ops, "## Data handoff protocol"));
 check("operations: file handoff has three rules", (isDeepStrictEqual(length(frules),3)), (repr(length(frules)) + " items"));
@@ -407,10 +408,10 @@ const flat = String(sub("\\s+", " ", body)), alone = flat.indexOf("one agent can
 check(`${host}: asks about working alone, then sends the reader to the shared shape guide`, alone > 0 && shapes > alone);
 check(`${host}: a request to work in parallel is permission to start agents for that scope`, flat.includes("is the user's permission to start agents for that scope"));
 }
-check_contract_coverage(check, SUITE_FILE, ROOT, {per_file: {"SKILL.agy.md": 1, "SKILL.md": 52, "SKILL.codex.md": 15, "references/briefs.md": 23, "references/agent-design-patterns.md": 32, "references/orchestrator-template.md": 23, "references/qa-agent-guide.md": 26, "references/team-examples.md": 24, "references/orchestration-contract.md": 13, "references/operations.md": 51}, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
+check_contract_coverage(check, SUITE_FILE, ROOT, {per_file: {"SKILL.agy.md": 1, "SKILL.md": 52, "SKILL.codex.md": 15, "references/briefs.md": 23, "references/agent-design-patterns.md": 24, "references/orchestrator-template.md": 28, "references/qa-agent-guide.md": 26, "references/team-examples.md": 24, "references/orchestration-contract.md": 13, "references/operations.md": 51}, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_body_deletion(check, SUITE_FILE, ROOT, {minimum: 52, live_ran: (Array.from(results).filter((r: any) => truth(!truth(starts(at(r, 0), ["자기검사:", "계약 커버리지:"])))).map((r: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0)});
 check_no_constant_assertions(check, SUITE_FILE);
-check_total(check, results, 280);
+check_total(check, results, 288);
 (passed=(Array.from(results).filter(([_name, ok, _detail]: any) => truth(ok)).map(([_name, ok, _detail]: any) => (1))).reduce((total:number,value:any)=>total+Number(value),0));
 console.log(("\n" + repr(passed) + "/" + repr(length(results)) + " 통과"));
 return (truth((isDeepStrictEqual(passed,length(results)))) ? 0 : 1);
