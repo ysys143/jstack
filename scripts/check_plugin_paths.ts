@@ -30,6 +30,7 @@ export const IGNORE: Rule[] = [
   ["^\\.(?:codex|antigravity)-plugin/plugin\\.json$", "Host audit reads the explicitly selected comparison package", "^skills/host-audit/scripts/analyze\\.(?:js|ts)$"],
   ["^/private/observed-(?:environment|user)\\.json$", "SDLC examples name private actual host observations supplied by the caller", "^contracts/sdlc\\.md$"],
   ["^\\.antigravity-plugin/plugin\\.json$", "The AGY skill describes the manifest at the installed plugin root", "^skills/bridge/SKILL\\.agy\\.md$"],
+  ["^\\.devin-plugin/plugin\\.json$", "The build writes the Devin manifest at the installed plugin root", "^(?:CHANGELOG\\.md|cli/install\\.js|hooks/hook-project\\.js)$"],
   ["^/\\.system_generated/logs/transcript\\.jsonl$", "Native AGY conversation logs belong to the selected profile", "^skills/recall/SKILL\\.agy\\.md$"],
   ["^agents/openai\\.yaml$", "Explicit invocation policy is generated beneath each native entry, outside the runtime payload", "^(?:contracts/skill-catalog\\.md|skills/host-audit/scripts/(?:analyze|inventory)\\.(?:js|ts))$"],
   ["^app\\.cjs$", "The SDLC release fixture creates this application in its temporary Git repository", "^runtime/fixtures/sdlc_release\\.(?:js|ts)$"],
