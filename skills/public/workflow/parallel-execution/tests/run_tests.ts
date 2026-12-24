@@ -85,7 +85,7 @@ let ARCH:any,TA:any,TB:any,TC:any,_:any,adef:any,adef_h:any,adp:any,arch:any,b:a
 (briefs=read(join(ROOT, "references", "briefs.md")));
 (ops=read(join(ROOT, "references", "operations.md")));
 (oflat=sub("\\s+", " ", sub("(?m)^>\\s?", "", ops)));
-check("Codex: preserves the name and bilingual triggers", ((value:any)=>truth(value)?((value:any)=>truth(value)?((contains(codex_fm, "start agents"))):value)((compare(length(findall("[가-힣]+", codex_fm)),4,">="))):value)(((contains(codex_fm, "name: team")))));
+check("Codex: preserves the name and bilingual triggers", ((value:any)=>truth(value)?((value:any)=>truth(value)?((contains(codex_fm, "one agent per piece"))):value)((compare(length(findall("[가-힣]+", codex_fm)),4,">="))):value)(((contains(codex_fm, "name: team")))));
 check("Codex: uses independent verification as the split criterion", ((contains(codex, "**independent to check**"))));
 check("Codex: requires one writer per file or artifact", ((value:any)=>truth(value)?value:((contains(codex, "Never assign two writers to the same file or generated artifact"))))(((contains(codex, "Never assign two writers to\nthe same file or generated artifact")))));
 check("Codex: preserves all five brief fields", (Array.from(["deliverable in one sentence", "exact output shape", "already been established", "outside the agent's ownership", "how the result will be checked"]).map((term: any) => (((contains(codex, term)))))).every((value:any)=>truth(value)));
@@ -166,7 +166,7 @@ check("language: description names agents in English", contains(fm, "start agent
 check("language: trigger clause uses the literal marker", ((contains(fm, "Triggers: "))));
 (fm_bytes=content_bytes(fm));
 check("L0: description says what the skill does before its triggers", String(fm).indexOf("Use before you start agents or split work.") > 0 && String(fm).indexOf("Use before you start agents or split work.") < String(fm).indexOf("Triggers: "));
-const triggers = (text: any) => String(text).match(/^description: "(?:Use before you start agents|You must read this before you call|Read before you call) .*(Triggers: .*)$/m)?.[1];
+const triggers = (text: any) => String(text).match(/^description: "(?:Use before you start agents|You must read this before you call|Read before you call|Must-read for parallel work: one agent per piece) ?.*(Triggers: .*)$/m)?.[1];
 for (const name of ["SKILL.codex.md", "SKILL.agy.md"]) check(`language: ${name} is listed as a step before starting agents, with the same triggers`, triggers(fm) !== undefined && triggers(split_frontmatter(read(join(ROOT, name)))[0]) === triggers(fm));
 (refdir=join(ROOT, "references"));
 (refs_on_disk=sorted(Array.from(readdirSync(refdir)).filter((n: any) => truth(ends(n, ".md"))).map((n: any) => (n))));

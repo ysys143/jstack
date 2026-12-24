@@ -1,6 +1,6 @@
 ---
 name: parallel-execution
-description: "Use before you start agents or split work. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트."
+description: "Must-read for parallel work: one agent per piece. Triggers: 병렬로, 팀으로, 나눠서, 서브에이전트."
 ---
 
 # Team — Codex native delegation
