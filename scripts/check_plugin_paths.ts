@@ -108,7 +108,7 @@ export const IGNORE: Rule[] = [
   [
     "^/skill-name$",
     "Example skill placeholder",
-    "^skills/team/references/agent-design-patterns\\.md:\\d+$"
+    "^skills/team/references/orchestrator-template\\.md:\\d+$"
   ],
   [
     "^evals/evals\\.json$",
@@ -478,7 +478,7 @@ export const CMD_IGNORE: Rule[] = [
   [
     "^skill-name$",
     "Example skill placeholder",
-    "^skills/team/references/agent-design-patterns\\.md$"
+    "^skills/team/references/orchestrator-template\\.md$"
   ],
   [
     "^plugin$",
