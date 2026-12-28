@@ -1,4 +1,4 @@
-# blob:5f099c44208bfa618efe25809e73ce796d6ac88e
+# blob:5ee0a16529ca7061843b6ec8a60dbf8594f98857
 # Humanize — editing orchestrator
 ## Default direct execution
 Choose the execution level before the language rules. Select `direct` when the
@@ -119,6 +119,7 @@ mode, preserve its terminology, logic, and safety constraints.
 | `references/caption-headnouns.md` | procurement |
 | `references/en-taxonomy.md` | english |
 | `references/en-body.md` | english |
+| `references/prose-lint.md` | Explicit prose lint, writing brief or project check |
 | `references/asd-ste100.md` | technical-clarity |
 | `references/register-axis.md` | All modes: register classification and the `적용_서법:` field |
 | `references/gaejosik.md` | procurement, general: fragment-style thresholds and scope |

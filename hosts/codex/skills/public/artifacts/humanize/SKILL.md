@@ -75,6 +75,9 @@ references directly: `references/ai-tell-taxonomy.md`,
 `references/procurement-playbook.md`, `references/register-axis.md`,
 `references/register-invariants.md`, `references/code-space.md`.
 
+For an explicit LLM-free prose lint, writing brief, revision comparison or project
+check, read `references/prose-lint.md`.
+
 Three explicit editing operations stay outside those genre modes:
 
 - For a clean-current-state rewrite, read `references/clean-rewrite.md` and

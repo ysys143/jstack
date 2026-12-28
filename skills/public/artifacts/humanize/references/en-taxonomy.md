@@ -1,4 +1,4 @@
-# English AI-Tell Taxonomy v1.1 (machine layer)
+# English AI-Tell Taxonomy v1.3 (machine layer)
 
 Machine-readable rule layer for `humanize-en`. Mirrors the prose patterns in `SKILL.md` (IDs `EN-1`..`EN-24`,
 where the number = the original SKILL.md pattern number), `EN-25`..`EN-31` **Abstract Metaphor Lexicon**, and
@@ -278,6 +278,111 @@ irreducibly HOLISTIC (structure/rhythm, no reliable surface form).
 
 ---
 
+## EN-46..EN-57. Context-conditioned patterns
+
+Families that the `blader/humanizer` rules above do not anchor, taken from the rule list of `0xBreadguy/ai-slop-lint`
+and written here as this taxonomy's own surfaces and examples. A rule may narrow its surface with `- position:`
+(`doc-start`, `para-start`, `sent-start`, `clause-end`), `- exclude_near:` (words within eight tokens in the same
+sentence), `- min_hits:`, `- max_per_1000_words:` and `- profiles:`. `- bad:` lines must be detected and `- ok:`
+lines must not; `lint_taxonomy.js` enforces both. `- action:` names the usual repair.
+
+### EN-46. Set-up-and-knock-down contrast templates [S2]
+- class: ANCHORED
+- surface: `(?i)(it'?s not about\b[^.\n]{0,60}?\bit'?s about\b|\bstop \w+ing\b[^.\n]{0,40}?, ?start \w+ing\b|you don'?t need (more|another)\b[^.\n]{0,40}?\byou need\b|\bnot because\b[^.\n]{0,80}?\bbut because\b)`
+- action: state-directly
+- bad: It's not about writing more tests, it's about testing the right boundary.
+- bad: You don't need more dashboards, you need clear alerts.
+- ok: You don't need root privileges to run the local server.
+
+### EN-47. Dramatic cue after a claim [S2]
+- class: ANCHORED
+- surface: `(?i)\b(let that sink in|read that again|full stop|buckle up)\b`
+- position: clause-end
+- action: cut
+- bad: It failed silently for six months. Read that again.
+- ok: Read that again after checking the checksum table.
+
+### EN-48. Self-answered question [S2]
+- class: ANCHORED
+- surface: `(?i)\b(the (result|catch|upshot|verdict|takeaway)\?|why does (this|that|it) matter\?|what does (this|that) mean\?|sound familiar\?)`
+- position: sent-start
+- action: state-directly
+- bad: The result? Cold start dropped under two milliseconds.
+- ok: Readers asked whether we had checked the result?
+
+### EN-49. Era or scene-setting opener [S2]
+- class: ANCHORED
+- surface: `(?i)\bin (today'?s|the modern|this modern|an (increasingly|ever-changing|ever-evolving))\b[^.,\n]{0,40}?\b(world|landscape|era|age|ecosystem|environment)\b`
+- action: cut
+- bad: In today's fast-paced software landscape, build times matter.
+- ok: The terrain renderer updates the landscape mesh on zoom.
+
+### EN-50. Roadmap and wrap-up announcements [S2]
+- class: ANCHORED
+- surface: `(?i)\b(in this (article|post|guide|tutorial|piece),? (we'?ll|we will|i'?ll|i will|we|i) (explore|dive|walk|examine|discuss|cover)|in conclusion\b|to summarize\b|to sum up\b|at the end of the day\b|all in all\b)`
+- position: sent-start
+- action: cut
+- bad: In conclusion, static tables beat runtime compilation.
+- ok: The script exits with a code to sum up the failures.
+
+### EN-51. Product-hype nouns and verbs [S2]
+- class: ANCHORED
+- surface: `(?i)\b(game[- ]changer|paradigm shift|(unlock|unleash|harness)(es|ing|s)? the (full |true |hidden )?(potential|power)|a (plethora|myriad|wealth) of|a wide array of|(holistic|comprehensive) (approach|solution|ecosystem|framework)|(foster|elevate)(s|ing)? (innovation|collaboration|your))\b`
+- exclude_near: test, tests, testing, encryption
+- action: specify
+- bad: This flag unleashes the power of static tables.
+- ok: Release the mutex to unlock the buffer.
+
+### EN-52. Workplace and email filler [S2]
+- class: ANCHORED
+- surface: `(?i)(i hope this (email|message|note) finds you|just circling back|wanted to take a moment to|top of mind|moving the needle|as we move forward|well-positioned to)`
+- action: cut
+- bad: I hope this email finds you well.
+- ok: The mount is positioned two millimeters left of center.
+
+### EN-53. Launch announcement opener [S2]
+- class: ANCHORED
+- surface: `(?i)\b((i'?m|we'?re) (so |incredibly )?)?(excited|thrilled|delighted|proud|honored) to (share|announce|unveil|introduce|launch)\b`
+- position: doc-start
+- action: cut
+- bad: We're thrilled to announce v2 of the parser.
+- ok: We shipped the parser. The team was proud to share the numbers.
+
+### EN-54. Meta label before the claim [S2]
+- class: ANCHORED
+- surface: `(?i)\b(worth noting|the short version|the long and short of it|(important|key) nuance)\b`
+- position: sent-start
+- action: cut
+- bad: Worth noting: the cache expires after sixty seconds.
+- ok: This is the short version of the migration script.
+
+### EN-55. Assistant self-reference [S1]
+- class: ANCHORED
+- surface: `(?i)\bas (an ai (language |assistant )?model|a large language model)\b`
+- action: cut
+- bad: As an AI language model, I cannot verify live pricing.
+- ok: We evaluate the language model on held-out text.
+
+### EN-56. Intensifier cluster [S3]
+- Fires only when the habit repeats.
+- class: ANCHORED
+- surface: `(?i)\b(truly|fundamentally|seamlessly|incredibly|remarkably|profoundly|effortlessly)\b`
+- min_hits: 3
+- action: cut
+- bad: This truly changes builds, fundamentally simplifies tests, and effortlessly ships.
+- ok: The binary builds in two seconds and passes all tests.
+
+### EN-57. Enumerated lecture [S3]
+- class: ANCHORED
+- surface: `(?i)\b(first(ly)?|second(ly)?|third(ly)?|finally|lastly),`
+- position: sent-start
+- min_hits: 3
+- action: vary
+- bad: First, parse. Second, check. Finally, write.
+- ok: The first pass parses the file.
+
+---
+
 ## Detection output contract (Detector → Rewriter)
 
 Same contract as `references/ai-tell-taxonomy.md` v2.0: every ANCHORED candidate from
@@ -288,6 +393,9 @@ Same contract as `references/ai-tell-taxonomy.md` v2.0: every ANCHORED candidate
 
 ## Version
 
+- **v1.3** (2026-12-28): added EN-46..EN-57 and the context conditions `position`, `exclude_near`, `min_hits`,
+  `max_per_1000_words`, `profiles`, `action`, `bad`, `ok`. Surfaces see prose only: front matter, code,
+  block quotes, HTML comments, URLs and quoted text are excluded.
 - **v1.2** (2026-10-30): added EN-43..EN-45 (HOLISTIC: mid-sentence colon, adverb propping a weak verb,
   over-compression). EN-37's fix no longer offers a colon.
 - **v1.1** (2026-07-28): ported upstream `blader/humanizer` v2.9.1 patterns. Added EN-32..EN-37 (ANCHORED:

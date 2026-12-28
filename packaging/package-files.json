@@ -1638,6 +1638,10 @@
       "target": "scripts/install_skill.ts"
     },
     {
+      "source": "scripts/markdown_segment.ts",
+      "target": "scripts/markdown_segment.ts"
+    },
+    {
       "source": "scripts/models_database.ts",
       "target": "scripts/models_database.ts"
     },
@@ -5842,6 +5846,10 @@
       "target": "skills/how/tests/run_tests.ts"
     },
     {
+      "source": "skills/public/artifacts/humanize/LICENSE.ai-slop-lint",
+      "target": "skills/humanize/LICENSE.ai-slop-lint"
+    },
+    {
       "source": "skills/public/artifacts/humanize/LICENSE.dodaeri",
       "target": "skills/humanize/LICENSE.dodaeri"
     },
@@ -5962,6 +5970,10 @@
       "target": "skills/humanize/references/procurement-taxonomy.md"
     },
     {
+      "source": "skills/public/artifacts/humanize/references/prose-lint.md",
+      "target": "skills/humanize/references/prose-lint.md"
+    },
+    {
       "source": "skills/public/artifacts/humanize/references/register-axis.md",
       "target": "skills/humanize/references/register-axis.md"
     },
@@ -6026,12 +6038,24 @@
       "target": "skills/humanize/scripts/prescan.ts"
     },
     {
+      "source": "skills/public/artifacts/humanize/scripts/prose_lint.ts",
+      "target": "skills/humanize/scripts/prose_lint.ts"
+    },
+    {
       "source": "skills/public/artifacts/humanize/scripts/reconcile.ts",
       "target": "skills/humanize/scripts/reconcile.ts"
     },
     {
       "source": "skills/public/artifacts/humanize/scripts/req_coverage.ts",
       "target": "skills/humanize/scripts/req_coverage.ts"
+    },
+    {
+      "source": "skills/public/artifacts/humanize/scripts/revision_diff.ts",
+      "target": "skills/humanize/scripts/revision_diff.ts"
+    },
+    {
+      "source": "skills/public/artifacts/humanize/scripts/rule_match.ts",
+      "target": "skills/humanize/scripts/rule_match.ts"
     },
     {
       "source": "skills/public/artifacts/humanize/scripts/taxonomy_rules.ts",
@@ -6146,6 +6170,10 @@
       "target": "skills/humanize/tests/refs/procurement-taxonomy.md.lines"
     },
     {
+      "source": "skills/public/artifacts/humanize/tests/refs/prose-lint.md.lines",
+      "target": "skills/humanize/tests/refs/prose-lint.md.lines"
+    },
+    {
       "source": "skills/public/artifacts/humanize/tests/refs/register-axis.md.lines",
       "target": "skills/humanize/tests/refs/register-axis.md.lines"
     },
@@ -6192,6 +6220,10 @@
     {
       "source": "skills/public/artifacts/humanize/tests/test_outcomes_schema.ts",
       "target": "skills/humanize/tests/test_outcomes_schema.ts"
+    },
+    {
+      "source": "skills/public/artifacts/humanize/tests/test_prose_diagnostics.ts",
+      "target": "skills/humanize/tests/test_prose_diagnostics.ts"
     },
     {
       "source": "skills/public/artifacts/humanize/tests/test_register_axis.ts",

@@ -103,6 +103,9 @@ hashes, propositions, and evidence spans permits promotion while retaining flags
 as informational. Pass a separate reviewer's JSON with `--review`; executor
 self-report strings are not contract inputs.
 
+Add `--detection _workspace/{run_id}/02_detection.json` so that P5 separates deliberately kept
+findings from remaining ones. P5 lists each finding the rewrite introduced and warns on any.
+
 Four axes plus extensions: **P0** edit rate (WARN 30% / ABORT 50%; `change_rate`
 is SSOT, rewriter self-reports are informational); **P1** lexical S1 z-convergence
 (missed targets and overcorrection); **P2** prevent complete C-8 contrast removal;

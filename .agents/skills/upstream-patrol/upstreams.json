@@ -1495,6 +1495,42 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ai-slop-lint",
+      "repo": "0xBreadguy/ai-slop-lint",
+      "branch": "main",
+      "license": {
+        "spdx_id": "MIT OR Apache-2.0",
+        "class": "MIT"
+      },
+      "lastReviewed": "2026-12-28",
+      "state": "current",
+      "reviews": [],
+      "imports": [
+        {
+          "mode": "reimplemented",
+          "pin": "5c5bec8bc8e09fdbd986ee1574060a2277d9e5b9",
+          "upstreamPaths": [
+            "crates/core/src/md.rs",
+            "crates/core/src/revision.rs",
+            "crates/core/src/pack.rs",
+            "crates/core/packs/core.toml"
+          ],
+          "localPaths": [
+            "scripts/markdown_segment.ts",
+            "skills/public/artifacts/humanize/scripts/rule_match.ts",
+            "skills/public/artifacts/humanize/scripts/revision_diff.ts",
+            "skills/public/artifacts/humanize/scripts/prose_lint.ts",
+            "skills/public/artifacts/humanize/LICENSE.ai-slop-lint"
+          ],
+          "pinRecordedIn": "NOTICE.md",
+          "ownerSkill": "humanize",
+          "notes": [
+            "Rust upstream; behavior reimplemented, no source copied."
+          ]
+        }
+      ]
     }
   ],
   "exclusions": [
