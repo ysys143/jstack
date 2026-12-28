@@ -21426,6 +21426,10 @@
       "target": "skills/type-adoption/tests/run_tests.ts"
     },
     {
+      "source": "skills/public/engineering/web-interface/LICENSE.ui-ux-pro-max",
+      "target": "skills/ui/LICENSE.ui-ux-pro-max"
+    },
+    {
       "source": "skills/public/engineering/web-interface/LICENSE.web-interface-guidelines",
       "target": "skills/ui/LICENSE.web-interface-guidelines"
     },
@@ -21566,12 +21570,20 @@
       "target": "skills/ui/assets/design-packs/web-swiss-grid.md"
     },
     {
+      "source": "skills/public/engineering/web-interface/references/ux-supplement.md",
+      "target": "skills/ui/references/ux-supplement.md"
+    },
+    {
       "source": "skills/public/engineering/web-interface/references/web-interface-guidelines.md",
       "target": "skills/ui/references/web-interface-guidelines.md"
     },
     {
       "source": "skills/public/engineering/web-interface/tests/refs/SKILL.md.lines",
       "target": "skills/ui/tests/refs/SKILL.md.lines"
+    },
+    {
+      "source": "skills/public/engineering/web-interface/tests/refs/ux-supplement.md.lines",
+      "target": "skills/ui/tests/refs/ux-supplement.md.lines"
     },
     {
       "source": "skills/public/engineering/web-interface/tests/refs/web-interface-guidelines.md.lines",

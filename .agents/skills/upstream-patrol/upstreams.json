@@ -1531,6 +1531,36 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "branch": "main",
+      "license": {
+        "spdx_id": "MIT",
+        "class": "MIT"
+      },
+      "lastReviewed": "2026-12-28",
+      "state": "current",
+      "reviews": [],
+      "imports": [
+        {
+          "mode": "adapted",
+          "pin": "336a501bafa5d34c3d91f39b45d35636d410252b",
+          "upstreamPaths": [
+            "src/ui-ux-pro-max/data/ux-guidelines.csv"
+          ],
+          "localPaths": [
+            "skills/public/engineering/web-interface/references/ux-supplement.md",
+            "skills/public/engineering/web-interface/LICENSE.ui-ux-pro-max"
+          ],
+          "pinRecordedIn": "NOTICE.md",
+          "ownerSkill": "web-interface",
+          "notes": [
+            "Only the UX guideline rows absent from the Vercel rules; dispositions are listed in the skill NOTICE. Search engine, other datasets and skills not imported."
+          ]
+        }
+      ]
     }
   ],
   "exclusions": [

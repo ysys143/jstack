@@ -99,3 +99,25 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## nextlevelbuilder/ui-ux-pro-max-skill (MIT)
+
+`references/ux-supplement.md` adapts the UX guideline table of this work. License text:
+`LICENSE.ui-ux-pro-max`.
+
+- Source: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+- Path: `src/ui-ux-pro-max/data/ux-guidelines.csv`
+- Pin: `336a501bafa5d34c3d91f39b45d35636d410252b`
+
+The rules are rewritten, not copied, and the Vercel file stays unaltered. WCAG criterion levels were
+checked against https://www.w3.org/TR/WCAG22/ on 2026-12-28; other thresholds are upstream's. Where
+upstream presented 44px as a general target, the supplement separates the AA minimum (24px) from the
+AAA level (44px). The upstream search engine, other datasets and other skills are not imported.
+
+Disposition of the 141 upstream rows, by their `No` column:
+
+- Adapted into the supplement (80): 3, 4, 11, 15, 19, 20, 21, 22, 23, 24, 30, 31, 34, 36, 37, 41, 46, 48, 51, 53, 54, 55, 56, 59, 60, 62, 65, 66, 67, 68, 70, 71, 72, 73, 75, 76, 78, 79, 81, 82, 83, 84, 88, 90, 92, 96, 97, 99, 102, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 136, 138, 141
+- Already in the Vercel rules (42): 2, 5, 9, 10, 12, 13, 16, 17, 25, 26, 28, 29, 32, 33, 35, 38, 39, 40, 42, 43, 44, 45, 47, 50, 57, 58, 61, 63, 69, 80, 85, 86, 100, 101, 103, 110, 111, 119, 135, 137, 139, 140
+- Not imported (19): 1, 6, 7, 8, 14, 18, 27, 49, 52, 64, 74, 77, 87, 89, 91, 93, 94, 95, 98. Visual direction that design packs own (1, 7, 8, 14, 74, 77); native or
+  visionOS only (27, 94, 95); server or build configuration (49, 52); method or background rather than a
+  checkable defect (18, 64); product feature choices (6, 87, 89, 91, 93, 98).
