@@ -3,7 +3,13 @@ import { isMain } from '../runtime/entry.js';
 import * as fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-const NUMBER=/(?<![A-Za-z0-9])\p{Nd}+(?:[,.]\p{Nd}+)?(?:%|년|월|일|시간|개|건|명|회)?/gu;
+import {segment,spanTexts} from './markdown_segment.js';
+// A sign counts only where it cannot be a range or hyphen; a unit binds to its number with or without a space.
+const NUMBER=/(?:(?<![\p{L}\p{N}_.)\]-])[-−+])?(?<![A-Za-z0-9])\p{Nd}+(?:[,.]\p{Nd}+)*(?:%p|%|년|월|일|시간|개|건|명|회| ?(?:ns|us|µs|ms|sec|min|hr|KiB|MiB|GiB|TiB|KB|MB|GB|TB|kHz|MHz|GHz|Hz|px|km|cm|mm|kg|mg|°C|[smhxBg])(?![A-Za-z0-9_]))?/gu;
+const FLAG=/(?<![\w-])(?:--[A-Za-z][\w-]*|-[A-Za-z](?![\w-]))/g;
+// snake_case, call syntax, paths with an extension or several parts, and dotted version tags.
+const IDENTIFIER=/(?<![\w./-])(?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\(\)|[A-Za-z]\w*_\w+|(?:[\w.-]+\/){2,}[\w.-]*\w|(?:[\w.-]+\/)+[\w-]+\.[A-Za-z]\w*|v\d+(?:\.\d+)+)(?![\w/])/g;
+const ENGLISH_NEG=/\b(?:no|not|none|nor|neither|never|without|cannot|[a-z]+n['’]t)\b/gi;
 const NAME=/(?<![A-Za-z0-9])[A-Z][A-Za-z0-9_-]{2,}(?![A-Za-z0-9])/g;
 const REQ=/\b(?:RFP|REQ|SFR|CNR|PER)-?[A-Z0-9-]*\d[A-Z0-9-]*\b/g;
 const QUOTE=/(?:"([^"]+)"|“([^”]+)”|「([^」]+)」|『([^』]+)』)/g;
@@ -34,12 +40,13 @@ export function pyRepr(value:any):string {
 }
 export const norm=(value:any)=>(typeof value==='string'?value:pyRepr(value)).replace(/\s+/g,' ').trim();
 export const sha256=(file:string)=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-export function anchors(text:string){return {numbers:matches(text,NUMBER),names:unique([...matches(text,NAME),...matches(text,REQ)]),quotes:[...text.matchAll(QUOTE)].map(match=>match.slice(1).find(value=>value!==undefined)!)};}
+export function anchors(text:string){const {spans}=segment(text);return {numbers:matches(text,NUMBER).map(value=>value.replace(' ','')),names:unique([...matches(text,NAME),...matches(text,REQ)]),quotes:[...text.matchAll(QUOTE)].map(match=>match.slice(1).find(value=>value!==undefined)!),urls:spanTexts(spans,'url'),code:spanTexts(spans,'code','fence','indented'),flags:matches(text,FLAG),identifiers:matches(text,IDENTIFIER)};}
 export function counterMissing(before:string[],after:string[]):string[]{const counts=new Map<string,number>();for(const value of before)counts.set(value,(counts.get(value)??0)+1);for(const value of after)counts.set(value,(counts.get(value)??0)-1);return [...counts].flatMap(([value,count])=>Array(Math.max(0,count)).fill(value));}
 export function machineTextCheck(before:string,after:string):any{
   const left=anchors(before),right=anchors(after),failures:string[]=[],review_flags:string[]=[];
-  for(const key of ['numbers','names','quotes'] as const){const missing=counterMissing(left[key],right[key]);if(missing.length)failures.push(`${key}-changed:${pyRepr(missing)}`);}
-  if(matches(before,NEG).length!==matches(after,NEG).length)review_flags.push('negation-changed');
+  for(const key of ['numbers','names','quotes','urls','code','flags','identifiers'] as const){const missing=counterMissing(left[key],right[key]);if(missing.length)failures.push(`${key}-changed:${pyRepr(missing)}`);}
+  if(matches(before,NEG).length!==matches(after,NEG).length||matches(before,ENGLISH_NEG).length!==matches(after,ENGLISH_NEG).length)review_flags.push('negation-changed');
+  const comments=(value:string)=>spanTexts(segment(value).spans,'comment');if(counterMissing(comments(before),comments(after)).length)review_flags.push('html-comment-changed');
   const added=counterMissing(matches(after,STRONG),matches(before,STRONG));if(added.length)review_flags.push(`claim-strength-added:${pyRepr(added)}`);
   for(const [positive,negative] of CONTRADICTIONS){if(after.includes(negative!)&&!before.includes(negative!))review_flags.push(`semantic-polarity-added:${negative}`);if(after.includes(positive!)&&!before.includes(positive!)&&before.includes(negative!))review_flags.push(`semantic-polarity-reversed:${positive}`);}
   return {before:left,after:right,failures,review_flags:unique(review_flags),review_required:Boolean(failures.length||review_flags.length)||before!==after};

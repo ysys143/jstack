@@ -149,6 +149,7 @@ mode, preserve its terminology, logic, and safety constraints.
 | `references/caption-headnouns.md` | procurement |
 | `references/en-taxonomy.md` | english |
 | `references/en-body.md` | english |
+| `references/prose-lint.md` | Explicit prose lint, writing brief or project check |
 | `references/asd-ste100.md` | technical-clarity |
 | `references/register-axis.md` | All modes: register classification and the `적용_서법:` field |
 | `references/gaejosik.md` | procurement, general: fragment-style thresholds and scope |

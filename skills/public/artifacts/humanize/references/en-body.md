@@ -639,7 +639,8 @@ Provide:
 
 The prose patterns above rely on you not forgetting to look. For longer texts, back that up with the deterministic
 scripts in `scripts/`, which **guarantee** no anchored pattern (an em dash, "landscape", "boils down to", a curly
-quote) is silently missed. The machine layer lives in `${JSTACK_PLUGIN_ROOT}/skills/humanize/references/en-taxonomy.md` (rules `EN-1`..`EN-42`).
+quote) is silently missed. The machine layer lives in `${JSTACK_PLUGIN_ROOT}/skills/humanize/references/en-taxonomy.md` (rules `EN-1`..`EN-57`). For an
+LLM-free check, a writing brief or a project check, read `prose-lint.md` in the same directory.
 
 1. Save the input to `_workspace/{run_id}/01_input.txt`.
 2. **Prescan** — deterministically list every anchored candidate:
