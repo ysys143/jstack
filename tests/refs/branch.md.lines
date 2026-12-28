@@ -1,6 +1,6 @@
-# blob:cc51f9cece6c9ea0f57fe01c732f1fdc4abf771d
+# blob:356ac2c7da2b0eca931b67cc47616e458b1205ae
 ---
-description: Create a branch from the right base with a clear name
+description: Create a well-named branch from the right base
 ---
 # /branch — check the base first
 ## Sequence

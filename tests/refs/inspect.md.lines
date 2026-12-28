@@ -1,6 +1,6 @@
-# blob:029c1a67e370b40ba60935c5e6f259a6ad7b32c3
+# blob:58ea89d6e130535bf3e4b899e858c9d25f4c868b
 ---
-description: Inspect one skill's layers, references and check counts
+description: Inspect one skill's layers and check counts
 ---
 # /inspect — examine one skill
 ## Run
