@@ -151,8 +151,8 @@ const SKILL_FLOOR = 2073;
 const GUIDE_FLOOR = 6147;
 const SUPPLEMENT_FLOOR = 4000;
 const BODY_MIN = 16;
-const TOTAL = 105;
+const TOTAL = 111;
 const RULE_COUNT = 103;
-const PER_FILE = {"LICENSE.web-interface-guidelines": 1, "LICENSE.ui-ux-pro-max": 1, "references/ux-supplement.md": 3, "SKILL.md": 16, "NOTICE": 4, "UPSTREAM.sha256": 2, "references/web-interface-guidelines.md": 8, ...Object.fromEntries(readdirSync(join(ROOT, "assets", "design-packs")).filter(name => name.endsWith(".md")).map(name => [`assets/design-packs/${name}`, 1])) };
+const PER_FILE = {"LICENSE.web-interface-guidelines": 1, "LICENSE.ui-ux-pro-max": 1, "references/ux-supplement.md": 3, "SKILL.md": 16, "NOTICE": 5, "UPSTREAM.sha256": 2, "references/web-interface-guidelines.md": 8, ...Object.fromEntries(readdirSync(join(ROOT, "assets", "design-packs")).filter(name => name.endsWith(".md")).map(name => [`assets/design-packs/${name}`, 1])) };
 if (isMain(import.meta.url))
     process.exitCode = main();
