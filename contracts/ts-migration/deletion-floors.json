@@ -25,7 +25,7 @@
     "skills/help": 2,
     "skills/host-audit": 2,
     "skills/how": 5,
-    "skills/humanize": 54,
+    "skills/humanize": 56,
     "skills/hwpx": 32,
     "skills/image": 8,
     "skills/issue-report": 1,
@@ -177,6 +177,12 @@
       "baselineRecords": 45,
       "nativeRecords": 50,
       "reason": "NOTICE and four upstream MIT license texts (im-not-ai, noslop-ko, fluent-korean, kordoc) each have a provenance contract."
+    },
+    {
+      "suite": "skills/humanize",
+      "baselineRecords": 54,
+      "nativeRecords": 56,
+      "reason": "The ai-slop-lint license text and the prose-lint reference each have a measured contract."
     },
     {
       "suite": "skills/hwpx",
