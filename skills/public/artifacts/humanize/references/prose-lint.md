@@ -26,9 +26,9 @@ node ${JSTACK_PLUGIN_ROOT}/skills/humanize/scripts/revision_diff.js --before FIL
 
 ## Optional project check
 
-A project that wants the check on edit or commit declares it in `.jstack/project.json`. The command
-runs without a shell, so write the installed script path out in full; the path changes with the
-installed plugin version. The declaration takes effect only after the existing project-check
+A project that wants the check on edit or commit declares it in its jstack project-check
+configuration. The command runs without a shell, so replace `PROSE_LINT` below with the full
+installed path of `prose_lint.js`; the path changes with the installed plugin version. The declaration takes effect only after the existing project-check
 approval.
 
 ```json
@@ -38,7 +38,7 @@ approval.
   "checks": [
     {
       "id": "prose-lint",
-      "run": ["node", "/ABSOLUTE/PLUGIN/payload/skills/humanize/scripts/prose_lint.js", "--fail-on", "S1", "{files}"],
+      "run": ["node", "PROSE_LINT", "--fail-on", "S1", "{files}"],
       "cwd": "",
       "paths": ["README.md", "docs/**/*.md"],
       "on": ["edit", "commit"],

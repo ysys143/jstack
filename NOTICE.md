@@ -42,7 +42,7 @@ local path.
 | 도대리의 서랍장, humanize-ko ([EP.01](https://dodaeri.vercel.app/ep/1)) | MIT, declared on the page; no individual holder named | — | `humanize` references and the `naturalness-reviewer` agent |
 | [blader/humanizer](https://github.com/blader/humanizer) | MIT | — | `humanize` English references and Korean structure rules |
 | [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) | MIT | — | `naturalness-reviewer` reader rubric |
-| [0xBreadguy/ai-slop-lint](https://github.com/0xBreadguy/ai-slop-lint) | MIT OR Apache-2.0 | `5c5bec8` | `humanize` prose diagnostics and `scripts/markdown_segment.ts`, reimplemented in TypeScript |
+| [0xBreadguy/ai-slop-lint](https://github.com/0xBreadguy/ai-slop-lint) | MIT OR Apache-2.0 | `5c5bec8` | `humanize` prose diagnostics and the shared prose segmenter, reimplemented in TypeScript |
 | [tjboudreaux/cc-thinking-skills](https://github.com/tjboudreaux/cc-thinking-skills) | MIT | `7b8fece` | `verify`, `plan` and `skill-creator` references |
 | [OWASP/CheatSheetSeries](https://github.com/OWASP/CheatSheetSeries) | CC BY-SA 4.0 | `6b6a66b` | `skills/public/workflow/review/references/owasp-cheatsheet-map.md` |
 | hyperresearch | MIT | — | `skills/public/research/research` references and wrapper contract |
