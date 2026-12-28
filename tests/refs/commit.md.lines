@@ -1,6 +1,6 @@
-# blob:ad8c5b6f2ef82664213abfb1c1af7ebc5520d349
+# blob:f4b9930fc87d3549d5cbb6fe8bdc4a69bd90b4cf
 ---
-description: Commit related changes with the repository's conventions
+description: Commit changes with the repository's conventions
 ---
 # /commit — decide what belongs in one commit
 ## Sequence

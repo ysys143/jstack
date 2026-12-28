@@ -1,6 +1,6 @@
-# blob:64a61ea12ade678a3f4076c66ad5b66fb1b320a2
+# blob:f00090cc9dda17c4a5fe5083f5aeb633181f071c
 ---
-description: "Check the environment jstack expects; changes nothing"
+description: "Check the environment; changes nothing"
 ---
 # /doctor — inventory, explain, and stop
 ## Diagnose profiles and user skills
