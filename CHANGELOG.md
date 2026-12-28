@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## 0.0.21 — 2026-12-28
+
+### Added
+
+- `humanize` checks prose without an LLM: style rules skip code, quotations and URLs, each finding
+  of a rewrite is reported as resolved, remaining, introduced or kept, and `prose_lint.js` lints
+  documents or compiles a writing brief. English rules EN-46 to EN-57 are new.
+- `web-interface` applies a UX supplement after the Vercel rules: contrast and target size, dialog
+  focus, input-method composition, form recovery, reflow, chips and maps.
+
+### Changed
+
+- The content check now rejects a rewrite that changes a unit, sign, URL, code span, CLI flag or
+  identifier, and flags English negation changes.
+
 ## 0.0.20 — 2026-12-24
 
 ### Changed
