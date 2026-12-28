@@ -32,6 +32,8 @@ export interface PlanInput {
   baseTree?: string | null;
   headTree?: string | null;
   initialReasons?: string[];
+  /** Package metadata files whose only difference is the version number. */
+  versionOnly?: string[];
 }
 export interface ContractSuitePlan {
   schemaVersion: 1;
@@ -71,6 +73,17 @@ const ROOT_SUITE = /^tests\/(test_[^/]+)\.(?:py|js|ts)$/;
 
 function compare(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
 function uniqueSorted(values: Iterable<string>): string[] { return [...new Set(values)].sort(compare); }
+
+/** Files that no owner suite reads as input: documents, repository records and Node tests run by another lane. */
+const RECORD = /^(?:(?:README(?:\.ko)?|CHANGELOG|CAPABILITIES|NOTICE|AGENTS|CLAUDE)\.md|docs\/.+|\.github\/.+|packaging\/package-files\.json|contracts\/(?:claims\.yaml|skill-catalog\.json)|(?:cli|runtime|scripts|packaging|hosts\/[a-z]+\/hooks|skills\/.+\/tests)\/.*\.test\.ts)$/;
+const HOST_DOCUMENT = /^hosts\/claude\/(?:agents|commands|output-styles)\/.*\.md$/;
+/** An owner's instructions and its own assertions. Its code still needs a reviewed source root. */
+function instructionFile(path: string, prefix: string): boolean {
+  const root = [prefix, `hosts/codex/${prefix}`, `hosts/agy/${prefix}`].find(value => path.startsWith(`${value}/`));
+  return Boolean(root) && /^(?:SKILL\.md|NOTICE(?:\.md)?|references\/.*\.md|tests\/refs\/.*\.lines|tests\/run_tests\.(?:ts|py))$/.test(path.slice(root!.length + 1));
+}
+/** Suites that check the whole population, so they run whenever a change is narrowed. */
+const GLOBAL_OWNERS = ['help', 'host-audit'];
 
 /** Only instruction and owner-suite assertion edits can defer integration controls. */
 export function integrationModeForPaths(paths: string[]): 'quick' | 'full' {
@@ -253,15 +266,20 @@ export function planContractSuites(input: PlanInput): ContractSuitePlan {
       if (ref.kind === 'owner') {
         owners.add(ref.selector);
         const eligible = snapshot.dependencies.eligibleSourceRoots[ref.selector] ?? [];
-        if (!eligible.some(root => path === root || path.startsWith(`${root}/`))) reasons.add(`Full run: ${path} is outside the reviewed scoped source roots for ${ref.selector}.`);
+        if (!eligible.some(root => path === root || path.startsWith(`${root}/`)) && !instructionFile(path, snapshot.ownerPrefixes.get(ref.selector)!)) reasons.add(`Full run: ${path} is outside the reviewed scoped source roots for ${ref.selector}.`);
       } else {
         rootSuites.add(ref.selector);
         reasons.add(`Full run: root contract source ${path} changed; run the full root population.`);
       }
     }
   };
+  const versionOnly = new Set(input.versionOnly ?? []);
+  const narrowedByRule = (path: string) => RECORD.test(path) || HOST_DOCUMENT.test(path) || versionOnly.has(path);
+  let population = false;
   if (baseSnapshot && headSnapshot) {
     for (const row of diff) {
+      const paths = [row.oldPath, row.newPath].filter((path): path is string => Boolean(path));
+      if (paths.every(narrowedByRule)) { population = true; continue; }
       const status = row.status[0];
       if (status === 'A') {
         if (!row.newPath) { reasons.add('Full run: add diff record has no new path.'); continue; }
@@ -281,6 +299,12 @@ export function planContractSuites(input: PlanInput): ContractSuitePlan {
       } else {
         reasons.add(`Full run: unsupported Git diff status ${row.status || '(empty)'}.`);
       }
+    }
+
+    // A remapped member whose file did not change would otherwise go unnoticed.
+    const changed = new Set(changedPaths);
+    for (const source of new Set([...baseSnapshot.members.keys(), ...headSnapshot.members.keys()])) {
+      if (!changed.has(source) && JSON.stringify(baseSnapshot.members.get(source)) !== JSON.stringify(headSnapshot.members.get(source))) reasons.add(`Full run: package membership of unchanged ${source} differs.`);
     }
 
     // Host instruction files have root consumers rather than a skill owner.
@@ -308,6 +332,11 @@ export function planContractSuites(input: PlanInput): ContractSuitePlan {
         }
         for (const consumer of snapshot.dependencies.rootConsumers[owner] ?? []) rootSuites.add(consumer);
       }
+    }
+    // Added after the closure: these run for their own sake, not because what they cover changed.
+    if (population || owners.size) {
+      for (const label of headSnapshot.floorLabels) if (label.startsWith('tests/')) rootSuites.add(label);
+      for (const owner of GLOBAL_OWNERS) if (headSnapshot.owners.has(owner)) owners.add(owner);
     }
     for (const owner of owners) {
       if (!hasOwnerSuite(headSnapshot, owner)) reasons.add(`Full run: selected owner suite skills/${owner} is absent from head membership or deletion floors.`);
@@ -424,10 +453,21 @@ export function createContractSuitePlan(options: CreatePlanOptions): ContractSui
       catch (error) { initialReasons.push(`Full run: Git diff could not be parsed (${String(error)}).`); }
     }
   }
+  const versionless = (commit: string, path: string) => {
+    const value = readBlob(root, commit, path) as { version?: unknown; packages?: Record<string, { version?: unknown }> } | null | undefined;
+    if (!value) return undefined;
+    delete value.version;
+    if (value.packages?.['']) delete value.packages[''].version;
+    return JSON.stringify(value);
+  };
+  const versionOnly = !baseCommit || !headCommit ? [] : ['package.json', 'package-lock.json', 'packaging/product.json'].filter(path => {
+    const before = versionless(baseCommit, path);
+    return before !== undefined && before === versionless(headCommit, path);
+  });
   const baseSnapshot = baseCommit ? snapshotAt(root, baseCommit) : undefined;
   const headSnapshot = headCommit ? snapshotAt(root, headCommit) : undefined;
   if (!baseSnapshot || !headSnapshot) initialReasons.push('Full run: package membership, skill catalog, or deletion floors could not be read from both revisions.');
-  return planContractSuites({ base: options.base, head: options.head, mode: options.mode, diff, baseSnapshot, headSnapshot, baseCommit, headCommit, baseTree, headTree, initialReasons });
+  return planContractSuites({ base: options.base, head: options.head, mode: options.mode, diff, baseSnapshot, headSnapshot, baseCommit, headCommit, baseTree, headTree, initialReasons, versionOnly });
 }
 
 export function main(argv = process.argv.slice(2)): number {
