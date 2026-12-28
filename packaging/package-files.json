@@ -6170,6 +6170,10 @@
       "target": "skills/humanize/tests/refs/procurement-taxonomy.md.lines"
     },
     {
+      "source": "skills/public/artifacts/humanize/tests/refs/prose-lint.md.lines",
+      "target": "skills/humanize/tests/refs/prose-lint.md.lines"
+    },
+    {
       "source": "skills/public/artifacts/humanize/tests/refs/register-axis.md.lines",
       "target": "skills/humanize/tests/refs/register-axis.md.lines"
     },
