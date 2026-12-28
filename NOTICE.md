@@ -43,6 +43,7 @@ local path.
 | [blader/humanizer](https://github.com/blader/humanizer) | MIT | — | `humanize` English references and Korean structure rules |
 | [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) | MIT | — | `naturalness-reviewer` reader rubric |
 | [0xBreadguy/ai-slop-lint](https://github.com/0xBreadguy/ai-slop-lint) | MIT OR Apache-2.0 | `5c5bec8` | `humanize` prose diagnostics and the shared prose segmenter, reimplemented in TypeScript |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | `336a501` | `web-interface` UX supplement, adapted from its UX guideline table |
 | [tjboudreaux/cc-thinking-skills](https://github.com/tjboudreaux/cc-thinking-skills) | MIT | `7b8fece` | `verify`, `plan` and `skill-creator` references |
 | [OWASP/CheatSheetSeries](https://github.com/OWASP/CheatSheetSeries) | CC BY-SA 4.0 | `6b6a66b` | `skills/public/workflow/review/references/owasp-cheatsheet-map.md` |
 | hyperresearch | MIT | — | `skills/public/research/research` references and wrapper contract |

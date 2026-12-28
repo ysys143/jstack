@@ -118,7 +118,11 @@ function main(): any {
     [fm, body] = split_frontmatter(body_all);
     check_body_paths(check, ROOT, body, { fm_of_skill: fm });
     check_skill_body(check, ROOT, { needles: ["The rules are not ours.", "**What we changed is one thing: we vendored them.**", "**Do not\nparaphrase it from memory**", "a review that says \"no findings\" means a person or a model\n  read the files", "**No machine checks this.**", "these are findings, not preferences", "React Native is out of scope."], floor: SKILL_FLOOR });
-    check_ref_contracts(check, ROOT, [["web-interface-guidelines.md", "upstream rule source (vendored unaltered)", ["Icon-only buttons need `aria-label`", "### Anti-patterns (flag these)", "## Output Format"], GUIDE_FLOOR]]);
+    check_ref_contracts(check, ROOT, [["web-interface-guidelines.md", "upstream rule source (vendored unaltered)", ["Icon-only buttons need `aria-label`", "### Anti-patterns (flag these)", "## Output Format"], GUIDE_FLOOR], ["ux-supplement.md", "checks the Vercel rules lack", ["When the\ntwo disagree, the Vercel rules win", "isComposing", "(2.5.8, AA)"], SUPPLEMENT_FLOOR]]);
+    const ledger = read(join(ROOT, "NOTICE")).split("Disposition of the 141 upstream rows")[1] ?? "";
+    const rowsListed = [...ledger.matchAll(/^- [^(\n]+\((\d+)\): ([\d, ]+)/gm)].map(match => ({ declared: Number(match[1]), ids: match[2].split(",").map(part => part.trim()).filter(Boolean).map(Number) }));
+    const ids = rowsListed.flatMap(row => row.ids).sort((a, b) => a - b);
+    check("supplement: every upstream row has exactly one disposition", rowsListed.length === 3 && rowsListed.every(row => row.declared === row.ids.length) && equal(ids, Array.from({ length: 141 }, (_, index) => index + 1)), `${ids.length} rows in ${rowsListed.length} groups`);
     const designPackDir = join(ROOT, "assets", "design-packs");
     const designPackNames = readdirSync(designPackDir).filter(name => name.endsWith(".md")).sort();
     for (const name of designPackNames) {
@@ -131,7 +135,7 @@ function main(): any {
             continue;
         __items.push(1);
     } return __items; })().reduce((sum: number, value: any) => sum + Number(value), 0);
-    for (const [file, needles] of [["LICENSE.web-interface-guidelines", ["MIT License", "Permission is hereby granted", "WITHOUT WARRANTY"]]] as [string, string[]][]) { const path = join(ROOT, file), text = existsSync(path) ? readFileSync(path, 'utf8') : ''; check(`Provenance: ${file} keeps its attribution and license terms`, needles.every(needle => text.includes(needle)), needles.filter(needle => !text.includes(needle)).join(', ')); }
+    for (const [file, needles] of [["LICENSE.web-interface-guidelines", ["MIT License", "Permission is hereby granted", "WITHOUT WARRANTY"]], ["LICENSE.ui-ux-pro-max", ["MIT License", "Next Level Builder", "Permission is hereby granted", "WITHOUT WARRANTY"]]] as [string, string[]][]) { const path = join(ROOT, file), text = existsSync(path) ? readFileSync(path, 'utf8') : ''; check(`Provenance: ${file} keeps its attribution and license terms`, needles.every(needle => text.includes(needle)), needles.filter(needle => !text.includes(needle)).join(', ')); }
     check_contract_coverage(check, __file__, ROOT, { per_file: PER_FILE, live_ran: live_ran });
     check_body_deletion(check, __file__, ROOT, { minimum: BODY_MIN, live_ran: live_ran });
     check_total(check, results, TOTAL);
@@ -145,9 +149,10 @@ function main(): any {
 }
 const SKILL_FLOOR = 2073;
 const GUIDE_FLOOR = 6147;
+const SUPPLEMENT_FLOOR = 4000;
 const BODY_MIN = 16;
-const TOTAL = 105;
+const TOTAL = 111;
 const RULE_COUNT = 103;
-const PER_FILE = {"LICENSE.web-interface-guidelines": 1,  "SKILL.md": 16, "NOTICE": 4, "UPSTREAM.sha256": 2, "references/web-interface-guidelines.md": 8, ...Object.fromEntries(readdirSync(join(ROOT, "assets", "design-packs")).filter(name => name.endsWith(".md")).map(name => [`assets/design-packs/${name}`, 1])) };
+const PER_FILE = {"LICENSE.web-interface-guidelines": 1, "LICENSE.ui-ux-pro-max": 1, "references/ux-supplement.md": 3, "SKILL.md": 16, "NOTICE": 5, "UPSTREAM.sha256": 2, "references/web-interface-guidelines.md": 8, ...Object.fromEntries(readdirSync(join(ROOT, "assets", "design-packs")).filter(name => name.endsWith(".md")).map(name => [`assets/design-packs/${name}`, 1])) };
 if (isMain(import.meta.url))
     process.exitCode = main();

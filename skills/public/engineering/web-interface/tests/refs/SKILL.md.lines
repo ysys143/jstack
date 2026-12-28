@@ -1,4 +1,4 @@
-# blob:a8a58f12a2401a0fa752a127597bb14a5bb7c32b
+# blob:542ebb0b1e5f1e28cf72aad9f9f9e62be73b33b4
 # UI — review the interface, not the architecture
 ## Choose a visual direction when requested
 When the user names a design-pack slug, load
@@ -21,6 +21,10 @@ version and what we changed.
 **What we changed is one thing: we vendored them.** Vercel's own skill fetches
 the rules over the network on every run. Ours reads a file. The cost of that
 choice — staleness — and the three reasons for it are in `NOTICE`.
+## Supplement
+After the Vercel rules, read `references/ux-supplement.md` and apply it too: contrast and target-size
+thresholds, dialog focus, input-method composition, form recovery, reflow, chips and maps. It adapts
+`nextlevelbuilder/ui-ux-pro-max-skill` (MIT; see `NOTICE`). The Vercel rules win on conflict.
 ## What this reviews
 103 rules across 16 areas. The ones people forget:
 | Area | The rule that gets missed |
@@ -35,7 +39,7 @@ Read `references/web-interface-guidelines.md` for the full set. **Do not
 paraphrase it from memory** — the rules are specific and the file is short.
 ## How to run a review
 1. Take the files or glob the user named. If none, ask — do not guess a scope.
-2. Read `references/web-interface-guidelines.md`.
+2. Read `references/web-interface-guidelines.md` and `references/ux-supplement.md`.
 3. Check each file against every area. The anti-pattern list is a checklist,
 not a vibe.
 4. Report as `file:line` with the rule, one finding per line. Terse over

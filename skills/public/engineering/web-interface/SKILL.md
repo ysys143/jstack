@@ -32,6 +32,12 @@ version and what we changed.
 the rules over the network on every run. Ours reads a file. The cost of that
 choice — staleness — and the three reasons for it are in `NOTICE`.
 
+## Supplement
+
+After the Vercel rules, read `references/ux-supplement.md` and apply it too: contrast and target-size
+thresholds, dialog focus, input-method composition, form recovery, reflow, chips and maps. It adapts
+`nextlevelbuilder/ui-ux-pro-max-skill` (MIT; see `NOTICE`). The Vercel rules win on conflict.
+
 ## What this reviews
 
 103 rules across 16 areas. The ones people forget:
@@ -51,7 +57,7 @@ paraphrase it from memory** — the rules are specific and the file is short.
 ## How to run a review
 
 1. Take the files or glob the user named. If none, ask — do not guess a scope.
-2. Read `references/web-interface-guidelines.md`.
+2. Read `references/web-interface-guidelines.md` and `references/ux-supplement.md`.
 3. Check each file against every area. The anti-pattern list is a checklist,
    not a vibe.
 4. Report as `file:line` with the rule, one finding per line. Terse over

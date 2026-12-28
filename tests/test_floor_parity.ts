@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './_fixtures.js';
 const designPackFloors = Array.from({ length: 31 }, (_, index) => [`assets/design-packs/fixture-${index}.md`, 1] as [string, number]);
-const label = 'skills/ui', floorLines = [['SKILL.md', 16], ['NOTICE', 4], ['UPSTREAM.sha256', 2], ['references/web-interface-guidelines.md', 8], ['LICENSE.web-interface-guidelines', 1], ...designPackFloors].map(([file, count]) => `[PASS] 계약 커버리지: ${file} — ${count}건 실패 (하한 ${count})`).join('\n') + '\n[PASS] 자기검사: SKILL.md 본문 삭제 시 계약 검사가 실패한다 — 16건 실패 (하한 16)';
+const label = 'skills/ui', floorLines = [['SKILL.md', 16], ['NOTICE', 5], ['UPSTREAM.sha256', 2], ['references/web-interface-guidelines.md', 8], ['LICENSE.web-interface-guidelines', 1], ['LICENSE.ui-ux-pro-max', 1], ['references/ux-supplement.md', 3], ...designPackFloors].map(([file, count]) => `[PASS] 계약 커버리지: ${file} — ${count}건 실패 (하한 ${count})`).join('\n') + '\n[PASS] 자기검사: SKILL.md 본문 삭제 시 계약 검사가 실패한다 — 16건 실패 (하한 16)';
 function run(stdout: string, selected = label) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'jstack-root-floor-'));
   try { writeFileSync(join(root, 'ui.out'), stdout); return spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/check_floor_parity.js', import.meta.url)), selected, '--root', ROOT, '--from-dir', root], { cwd: ROOT, encoding: 'utf8' }); }
